@@ -7,15 +7,18 @@
     { id: 'energy', name: 'Энергетик', icon: '⚡', price: 140, sat: 20 },
     { id: 'beer', name: 'Пиво (Алкоголь)', icon: '🍺', price: 160, sat: 10, alc: true }
   ];
-  let cart = {};
-
+    let nearCashier = false;
   Game.onTickHooks.push(function() {
-    if (Game.location === 'shop_247' && Game.x > canvas.width - 250) {
+    const wantCashier = Game.location === 'shop_247' && Game.x > canvas.width - 250;
+    if (wantCashier && !nearCashier) {
+      nearCashier = true;
       Game.addButton({ id: 'open_cashier', icon: '🛒', label: 'Касса', onClick: () => Game.openShopCashier() });
-    } else {
+    } else if (!wantCashier && nearCashier) {
+      nearCashier = false;
       Game.removeButton('open_cashier');
     }
   });
+
 
   Game.modCart = function(id, delta) {
     cart[id] = Math.max(0, (cart[id] || 0) + delta);
