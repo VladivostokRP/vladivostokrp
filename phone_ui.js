@@ -1,6 +1,6 @@
 (function() {
   let scr = 'home', tab = 'all', dial = '', call = null, tmr = null;
-  Game.phoneApps = {};
+  Game.phoneApps = Game.phoneApps || {};
   Game.setPhoneScreen = (s, t = 'all') => { scr = s; tab = t; Game.openPhone(); };
   Game.dialKey = k => { if (dial.length < 12) dial += k; Game.openPhone(); };
   Game.clearDial = () => { dial = dial.slice(0, -1); Game.openPhone(); };
