@@ -1,16 +1,37 @@
 (function() {
   let lastDay = Game.day;
   const shown = {};
-  const syncBtn = (id, cond, icon, label, color, onClick) => {
+  const syncBtn = (id, cond, icon, label, color) => {
     if (cond && !shown[id]) {
       shown[id] = true;
-      Game.addButton({ id, icon, label, color, onClick });
+      Game.addButton({ id, icon, label, color, onClick: () => {} });
     } else if (!cond && shown[id]) {
       shown[id] = false;
       Game.removeButton(id);
     }
   };
   const clearAll = () => Object.keys(shown).forEach(k => { if (shown[k]) { shown[k] = false; Game.removeButton(k); } });
+
+  document.getElementById('panel').addEventListener('click', function(e) {
+    const item = e.target.closest('.neon-item');
+    if (!item) return;
+    const id = item.id;
+    if (id === 'btn-mod-to_yard') {
+      clearAll(); Game.setLocation('yard', 'Жилой Двор', false, canvas.width - 100);
+    } else if (id === 'btn-mod-yard_hosp') {
+      clearAll(); Game.setLocation('hospital_street', 'Улица Больницы', false, 90);
+    } else if (id === 'btn-mod-porch') {
+      Game.openPorchMenu();
+    } else if (id === 'btn-mod-apt_light') {
+      Game.houseLight = !Game.houseLight;
+    } else if (id === 'btn-mod-apt_sleep') {
+      Game.openPhone('alarm');
+    } else if (id === 'btn-mod-apt_deal') {
+      Game.openPorchMenu();
+    } else if (id === 'btn-mod-apt_exit') {
+      clearAll(); Game.setLocation('yard', 'Жилой Двор', false, 242);
+    }
+  });
 
   Game.onTickHooks.push(function() {
     if (Game.day !== lastDay) {
@@ -22,20 +43,14 @@
     }
 
     const w = canvas.width, loc = Game.location;
-    syncBtn('to_yard', loc === 'hospital_street' && Game.x < 65, '🏘️', 'Во Двор', 'blue', () => {
-      clearAll(); Game.setLocation('yard', 'Жилой Двор', false, w - 100);
-    });
-    syncBtn('yard_hosp', loc === 'yard' && Game.x > w - 75, '🏥', 'К Больнице', 'blue', () => {
-      clearAll(); Game.setLocation('hospital_street', 'Улица Больницы', false, 90);
-    });
-    syncBtn('porch', loc === 'yard' && Math.abs(Game.x - 242) < 55, '🏢', 'Подъезд', 'green', () => Game.openPorchMenu());
+    syncBtn('to_yard', loc === 'hospital_street' && Game.x < 75, '🏘️', 'Во Двор', 'blue');
+    syncBtn('yard_hosp', loc === 'yard' && Game.x > w - 85, '🏥', 'К Больнице', 'blue');
+    syncBtn('porch', loc === 'yard' && Math.abs(Game.x - 242) < 65, '🏢', 'Подъезд', 'green');
 
-    syncBtn('apt_light', loc === 'apartment', '💡', 'Свет Вкл/Выкл', 'blue', () => { Game.houseLight = !Game.houseLight; });
-    syncBtn('apt_sleep', loc === 'apartment', '🛏️', 'Спать', 'blue', () => Game.openPhone('alarm'));
-    syncBtn('apt_deal', loc === 'apartment', '📋', 'Договор', 'blue', () => Game.openPorchMenu());
-    syncBtn('apt_exit', loc === 'apartment' && Game.x < 105, '🚪', 'Выйти', 'red', () => {
-      clearAll(); Game.setLocation('yard', 'Жилой Двор', false, 242);
-    });
+    syncBtn('apt_light', loc === 'apartment', '💡', 'Свет Вкл/Выкл', 'blue');
+    syncBtn('apt_sleep', loc === 'apartment', '🛏️', 'Спать', 'blue');
+    syncBtn('apt_deal', loc === 'apartment', '📋', 'Договор', 'blue');
+    syncBtn('apt_exit', loc === 'apartment' && Game.x < 115, '🚪', 'Выйти', 'red');
   });
 
   Game.openPorchMenu = function() {
