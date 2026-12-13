@@ -8,26 +8,18 @@
   };
   const clearZoneBtn = () => { if (activeBtn) { Game.removeButton(activeBtn); activeBtn = ''; } };
 
-  // Интеграция со звонком 103 / 03 (доставка в палату)
   const origCall = Game.startCall;
   Game.startCall = function(num) {
     origCall(num);
     const n = num || (Game.getPhoneState ? Game.getPhoneState().dial : '');
     if (n === '103' || n === '03') {
       setTimeout(() => {
-        if (!document.getElementById('modal-layer').innerHTML) return;
-        const body = document.querySelector('#modal-layer > div > div:nth-child(2)');
-        if (!body) return;
-        const b = document.createElement('button');
-        b.textContent = '🚑 Госпитализация в палату';
-        b.style.cssText = 'background:#0284c7;color:#fff;border:none;padding:8px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:bold;margin-top:6px;';
-        b.onclick = () => {
-          Game.endCall(); Game.closeModal(); clearZoneBtn();
-          Game.setLocation('hospital_ward', 'Палата №4', true, 160);
-          Game.notify('🚑 Бригада скорой доставила вас на каталке в палату!');
-        };
-        body.appendChild(b);
-      }, 1600);
+        Game.endCall();
+        Game.closeModal();
+        clearZoneBtn();
+        Game.setLocation('hospital_ward', 'Палата №4', true, 160);
+        Game.notify('🚑 Бригада скорой помощи завезла вас на каталке в палату!');
+      }, 2800);
     }
   };
 
