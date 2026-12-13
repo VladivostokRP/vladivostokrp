@@ -111,3 +111,16 @@
     } else if (scr === 'alarm') {
       const sel = el('select', 'background:#1e293b;color:#fff;padding:8px;border-radius:8px;border:1px solid #38bdf8;'); sel.id = 'alarm-hour';
       for (let h=0; h<24; h++) { const o = el('option', '', String(h).padStart(2,'0')+':00'); o.value=h; if(h===8) o.selected=true; sel.appendChild(o); }
+      body.append(sel, btn('✅ ОК (Спать)', '#16a34a', ()=>Game.startSleep()), btn('Отмена', '#334155', ()=>Game.setPhoneScreen('home')));
+    } else if (scr === 'admin') {
+      const g = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;');
+      [['+ Деньги','addMoney'],['- Деньги','subMoney'],['🕒 Время','setTime'],['⛅ Погода','weather'],['+ Медкарта','giveMed'],['- Медкарта','delMed'],['+ В/У','giveVU'],['- В/У','delVU'],['❤️ 100% ХП/Еда','heal']].forEach(([l,a])=>g.appendChild(btn(l,'#1e293b',()=>Game.adminAct(a))));
+      body.appendChild(g);
+    }
+
+    const foot = el('div', 'background:#0f172a;padding:8px;display:flex;justify-content:space-around;border-top:1px solid #1e293b;');
+    foot.append(btn('⌂ Домой', '#1e293b', ()=>Game.setPhoneScreen('home')), btn('✕ Закрыть', '#7f1d1d', ()=>Game.closeModal()));
+    box.append(top, body, foot); layer.appendChild(box);
+  };
+  Game.addButton({ id: 'phone', icon: '📱', label: 'Телефон', onClick: () => Game.openPhone('home') });
+})();
