@@ -1,40 +1,52 @@
 (function() {
-  let nearEnter = false, nearExit = false;
+  let nearEnter = false, nearExit = false, nearCashier = false;
+
+  document.getElementById('panel').addEventListener('click', function(e) {
+    const item = e.target.closest('.neon-item');
+    if (!item) return;
+    if (item.id === 'btn-mod-enter_shop') {
+      nearEnter = false;
+      Game.removeButton('enter_shop');
+      Game.setLocation('shop_247', 'Магазин 24/7', true, 120);
+    } else if (item.id === 'btn-mod-exit_shop') {
+      nearExit = false;
+      nearCashier = false;
+      Game.removeButton('exit_shop');
+      Game.removeButton('open_cashier');
+      Game.setLocation('station_square', 'Вокзал', false, canvas.width - 152);
+    } else if (item.id === 'btn-mod-open_cashier') {
+      if (Game.openShopCashier) Game.openShopCashier();
+    }
+  });
 
   Game.onTickHooks.push(function() {
     const w = canvas.width;
     if (Game.location === 'station_square') {
-      const wantEnter = Math.abs(Game.x - (w - 152)) < 48;
+      const wantEnter = Math.abs(Game.x - (w - 152)) < 55;
       if (wantEnter && !nearEnter) {
         nearEnter = true;
-        Game.addButton({
-          id: 'enter_shop', icon: '🚪', label: 'Войти', color: 'green',
-          onClick: () => {
-            nearEnter = false;
-            Game.removeButton('enter_shop');
-            Game.setLocation('shop_247', 'Магазин 24/7', true, 120);
-          }
-        });
+        Game.addButton({ id: 'enter_shop', icon: '🚪', label: 'Войти', color: 'green', onClick: () => {} });
       } else if (!wantEnter && nearEnter) {
         nearEnter = false;
         Game.removeButton('enter_shop');
       }
     } else if (Game.location === 'shop_247') {
-      const wantExit = Game.x < 115;
+      const wantExit = Game.x < 120;
       if (wantExit && !nearExit) {
         nearExit = true;
-        Game.addButton({
-          id: 'exit_shop', icon: '🚪', label: 'Выйти', color: 'red',
-          onClick: () => {
-            nearExit = false;
-            Game.removeButton('exit_shop');
-            Game.removeButton('open_cashier');
-            Game.setLocation('station_square', 'Вокзал', false, w - 152);
-          }
-        });
+        Game.addButton({ id: 'exit_shop', icon: '🚪', label: 'Выйти', color: 'red', onClick: () => {} });
       } else if (!wantExit && nearExit) {
         nearExit = false;
         Game.removeButton('exit_shop');
+      }
+
+      const wantCashier = Game.x > w - 250;
+      if (wantCashier && !nearCashier) {
+        nearCashier = true;
+        Game.addButton({ id: 'open_cashier', icon: '🛒', label: 'Касса', onClick: () => {} });
+      } else if (!wantCashier && nearCashier) {
+        nearCashier = false;
+        Game.removeButton('open_cashier');
       }
     }
   });
