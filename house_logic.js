@@ -1,5 +1,17 @@
 (function() {
   let lastDay = Game.day;
+  const shown = {};
+  const syncBtn = (id, cond, icon, label, color, onClick) => {
+    if (cond && !shown[id]) {
+      shown[id] = true;
+      Game.addButton({ id, icon, label, color, onClick });
+    } else if (!cond && shown[id]) {
+      shown[id] = false;
+      Game.removeButton(id);
+    }
+  };
+  const clearAll = () => Object.keys(shown).forEach(k => { if (shown[k]) { shown[k] = false; Game.removeButton(k); } });
+
   Game.onTickHooks.push(function() {
     if (Game.day !== lastDay) {
       lastDay = Game.day;
@@ -10,41 +22,20 @@
     }
 
     const w = canvas.width, loc = Game.location;
-    if (loc === 'hospital_street' && Game.x < 65) {
-      Game.addButton({ id: 'to_yard', icon: '🏘️', label: 'Во Двор', onClick: () => { Game.removeButton('to_yard'); Game.setLocation('yard', 'Жилой Двор', false, w - 100); } });
-    } else {
-      Game.removeButton('to_yard');
-    }
+    syncBtn('to_yard', loc === 'hospital_street' && Game.x < 65, '🏘️', 'Во Двор', 'blue', () => {
+      clearAll(); Game.setLocation('yard', 'Жилой Двор', false, w - 100);
+    });
+    syncBtn('yard_hosp', loc === 'yard' && Game.x > w - 75, '🏥', 'К Больнице', 'blue', () => {
+      clearAll(); Game.setLocation('hospital_street', 'Улица Больницы', false, 90);
+    });
+    syncBtn('porch', loc === 'yard' && Math.abs(Game.x - 242) < 55, '🏢', 'Подъезд', 'green', () => Game.openPorchMenu());
 
-    if (loc === 'yard') {
-      if (Game.x > w - 75) {
-        Game.addButton({ id: 'yard_hosp', icon: '🏥', label: 'К Больнице', onClick: () => { Game.removeButton('yard_hosp'); Game.removeButton('porch'); Game.setLocation('hospital_street', 'Улица Больницы', false, 90); } });
-      } else {
-        Game.removeButton('yard_hosp');
-      }
-
-      if (Math.abs(Game.x - 242) < 50) {
-        Game.addButton({ id: 'porch', icon: '🏢', label: 'Подъезд', color: 'green', onClick: () => Game.openPorchMenu() });
-      } else {
-        Game.removeButton('porch');
-      }
-    } else {
-      Game.removeButton('porch');
-    }
-
-    if (loc === 'apartment') {
-      Game.addButton({ id: 'apt_light', icon: '💡', label: Game.houseLight ? 'Свет: Вкл' : 'Свет: Выкл', onClick: () => { Game.houseLight = !Game.houseLight; } });
-      Game.addButton({ id: 'apt_sleep', icon: '🛏️', label: 'Спать', onClick: () => Game.openPhone('alarm') });
-      Game.addButton({ id: 'apt_deal', icon: '📋', label: 'Договор', onClick: () => Game.openPorchMenu() });
-      if (Game.x < 105) {
-        Game.addButton({ id: 'apt_exit', icon: '🚪', label: 'Выйти', color: 'red', onClick: () => {
-          ['apt_light','apt_sleep','apt_deal','apt_exit'].forEach(id => Game.removeButton(id));
-          Game.setLocation('yard', 'Жилой Двор', false, 242);
-        }});
-      } else {
-        Game.removeButton('apt_exit');
-      }
-    }
+    syncBtn('apt_light', loc === 'apartment', '💡', 'Свет Вкл/Выкл', 'blue', () => { Game.houseLight = !Game.houseLight; });
+    syncBtn('apt_sleep', loc === 'apartment', '🛏️', 'Спать', 'blue', () => Game.openPhone('alarm'));
+    syncBtn('apt_deal', loc === 'apartment', '📋', 'Договор', 'blue', () => Game.openPorchMenu());
+    syncBtn('apt_exit', loc === 'apartment' && Game.x < 105, '🚪', 'Выйти', 'red', () => {
+      clearAll(); Game.setLocation('yard', 'Жилой Двор', false, 242);
+    });
   });
 
   Game.openPorchMenu = function() {
@@ -56,22 +47,22 @@
     box.appendChild(el('div', 'font-weight:700;font-size:15px;', '🏢 Подъезд №1 • ул. Светланская, 45'));
 
     if (Game.houseOwned || Game.houseRentDays > 0) {
-      const st = Game.houseOwned ? 'В вашей собственности (есть прописка в паспорте)' : ('Арендована (осталось дней: ' + Game.houseRentDays + ')');
+      const st = Game.houseOwned ? 'В собственности (есть прописка в паспорте)' : ('Арендована (осталось дней: ' + Game.houseRentDays + ')');
       box.appendChild(el('div', 'font-size:12px;color:#38bdf8;', 'Статус: ' + st));
       if (Game.location === 'yard') {
-        box.appendChild(mkBtn('🚪 Войти в квартиру №12', '#16a34a', () => { Game.closeModal(); Game.removeButton('porch'); Game.setLocation('apartment', 'Квартира №12', true, 95); }));
+        box.appendChild(mkBtn('🚪 Войти в квартиру №12', '#16a34a', () => { Game.closeModal(); clearAll(); Game.setLocation('apartment', 'Квартира №12', true, 95); }));
       }
       if (Game.houseOwned) {
         box.appendChild(mkBtn('💰 Продать квартиру (280 000 ₽)', '#dc2626', () => {
           Game.houseOwned = false; Game.money += 280000;
           if (Game.logBank) Game.logBank('Продажа квартиры', 280000);
           Game.closeModal(); Game.notify('Вы продали квартиру за 280 000 ₽!');
-          if (Game.location === 'apartment') { ['apt_light','apt_sleep','apt_deal','apt_exit'].forEach(id => Game.removeButton(id)); Game.setLocation('yard', 'Жилой Двор', false, 242); }
+          if (Game.location === 'apartment') { clearAll(); Game.setLocation('yard', 'Жилой Двор', false, 242); }
         }));
       } else {
         box.appendChild(mkBtn('❌ Прекратить аренду', '#dc2626', () => {
           Game.houseRentDays = 0; Game.closeModal(); Game.notify('Аренда прекращена.');
-          if (Game.location === 'apartment') { ['apt_light','apt_sleep','apt_deal','apt_exit'].forEach(id => Game.removeButton(id)); Game.setLocation('yard', 'Жилой Двор', false, 242); }
+          if (Game.location === 'apartment') { clearAll(); Game.setLocation('yard', 'Жилой Двор', false, 242); }
         }));
       }
     } else {
