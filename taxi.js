@@ -2,14 +2,12 @@
   Game.taxiShift = false;
   let activeOrder = null, taxiCar = null;
 
-  const allRoutes = [
+  Game.taxiRoutes = [
     { id: 'station_square', name: 'Вокзал Владивосток', price: 250, x: 220 },
     { id: 'shop_247_out', realLoc: 'station_square', name: 'Супермаркет 24/7', price: 200, x: 640 },
     { id: 'hospital_street', name: 'Больница ВКБ №1', price: 320, x: 300 },
     { id: 'yard', name: 'Жилой Двор', price: 380, x: 240 },
-    { id: 'police', name: 'УМВД / ГИБДД', price: 350, x: 260 },
-    { id: 'autoschool', name: 'Автошкола ДОСААФ', price: 400, x: 260 },
-    { id: 'autosalon', name: 'Автосалон', price: 450, x: 260 }
+    { id: 'police', name: 'УМВД / ГИБДД', price: 350, x: 260 }
   ];
 
   Game.onTickHooks.push(function() {
@@ -93,7 +91,7 @@
         body.appendChild(btn('🔴 Закончить смену', '#dc2626', () => { Game.taxiShift = false; activeOrder = null; Game.openPhone(); }));
         if (!activeOrder) {
           body.appendChild(btn('🔎 Взять заказ', '#0284c7', () => {
-            const r = allRoutes[Math.floor(Math.random() * 3)];
+            const r = Game.taxiRoutes[Math.floor(Math.random() * Game.taxiRoutes.length)];
             activeOrder = { dest: r.name, pay: r.price + Math.floor(Math.random() * 200) }; Game.openPhone();
           }));
         } else {
@@ -108,7 +106,7 @@
         }
       }
     } else {
-      allRoutes.filter(r => r.id === 'station_square' || r.id === 'shop_247_out' || Game.customScenes[r.id]).forEach(r => {
+      Game.taxiRoutes.forEach(r => {
         body.appendChild(btn('🚕 ' + r.name + ' • ' + r.price + ' ₽', '#1e293b', () => {
           if (Game.isIndoors) return Game.notify('Сначала выйдите на улицу!');
           Game.requestPayment('Такси Максим (' + r.name + ')', r.price, () => {
