@@ -9,24 +9,19 @@
   body { background: #0b0e14; color: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
   #app { width: 100vw; max-width: 1180px; height: 92vh; max-height: 640px; display: flex; background: #141923; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.75); border: 1px solid #263042; position: relative; }
   
-  /* Левая часть — игровая сцена */
   #scene-wrap { flex: 1; position: relative; overflow: hidden; background: #1c2838; }
   canvas#gameCanvas { width: 100%; height: 100%; display: block; }
   
-  /* Верхние пилюли статуса */
   #top-bar { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; z-index: 5; }
   .pill { background: rgba(13, 18, 28, 0.78); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.12); padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; color: #eef2f7; }
   
-  /* Круглые стрелки управления */
   #move-controls { position: absolute; bottom: 16px; left: 16px; display: flex; gap: 10px; z-index: 6; }
   .arrow-btn { width: 42px; height: 42px; border-radius: 50%; background: rgba(15, 22, 34, 0.72); border: 1px solid rgba(255,255,255,0.22); color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); transition: 0.15s; }
   .arrow-btn:active { transform: scale(0.92); background: rgba(56, 189, 248, 0.35); border-color: #38bdf8; }
 
-  /* Узкая правая панель управления (без баланса) */
   #side-panel { width: 155px; background: #181e29; border-left: 1px solid #283244; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 14px 8px; z-index: 10; }
   #loc-title { font-size: 13px; font-weight: 700; text-align: center; color: #f8fafc; line-height: 1.25; }
   
-  /* Очередь неоновых кнопок */
   #panel { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; padding: 6px 0; max-height: 75%; }
   .neon-item { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; transition: 0.15s; }
   .neon-circle { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #1e293b, #0f172a); border: 1.5px solid #38bdf8; box-shadow: 0 0 10px rgba(56, 189, 248, 0.45), inset 0 0 6px rgba(56, 189, 248, 0.25); display: flex; align-items: center; justify-content: center; font-size: 18px; color: #e0f2fe; transition: 0.15s; position: relative; }
@@ -37,7 +32,7 @@
 
   #city-footer { text-align: center; font-size: 11px; color: #94a3b8; line-height: 1.35; }
   #toast { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.92); border: 1px solid #38bdf8; padding: 8px 16px; border-radius: 10px; font-size: 12px; display: none; z-index: 30; text-align: center; }
-  #modal-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+  #modal-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; display: flex; align-items: center; justify-content: center; }
   #modal-layer > * { pointer-events: auto; }
 </style>
 </head>
@@ -66,7 +61,6 @@
 </div>
 
 <script>
-// ОБЩАЯ ДОСКА ОБЪЯВЛЕНИЙ ДЛЯ ВСЕХ БУДУЩИХ МОДУЛЕЙ
 window.Game = {
   x: 340,
   dir: 1,
@@ -108,7 +102,7 @@ window.Game = {
     const el = document.createElement('div');
     el.className = 'neon-item' + (color === 'green' ? ' neon-green' : color === 'red' ? ' neon-red' : '');
     el.id = 'btn-mod-' + id;
-    el.innerHTML = `<div class="neon-circle">${icon}</div><div class="neon-label">${label}</div>`;
+    el.innerHTML = '<div class="neon-circle">' + icon + '</div><div class="neon-label">' + label + '</div>';
     el.onclick = onClick;
     p.appendChild(el);
   },
@@ -116,6 +110,14 @@ window.Game = {
   removeButton(id) {
     const old = document.getElementById('btn-mod-' + id);
     if (old) old.remove();
+  },
+
+  openModal(html) {
+    document.getElementById('modal-layer').innerHTML = html;
+  },
+
+  closeModal() {
+    document.getElementById('modal-layer').innerHTML = '';
   },
 
   setLocation(locId, locName, indoors = false, startX = 200) {
@@ -139,8 +141,8 @@ window.Game = {
     const mm = String(this.month).padStart(2, '0');
     const hh = String(this.hour).padStart(2, '0');
     const min = String(this.minute).padStart(2, '0');
-    document.getElementById('st-datetime').textContent = `📅 ${dd}.${mm}.${this.year} • ${hh}:${min}`;
-    document.getElementById('footer-date').textContent = `${dd}.${mm}.${this.year}`;
+    document.getElementById('st-datetime').textContent = '📅 ' + dd + '.' + mm + '.' + this.year + ' • ' + hh + ':' + min;
+    document.getElementById('footer-date').textContent = dd + '.' + mm + '.' + this.year;
 
     let dp = '🌙 Ночь';
     if (this.hour >= 7 && this.hour < 12) dp = '🌅 Утро';
@@ -148,14 +150,13 @@ window.Game = {
     else if (this.hour >= 18 && this.hour < 23) dp = '🌆 Вечер';
     document.getElementById('st-daypart').textContent = dp;
 
-    const dispTemp = this.isIndoors ? '+22°C' : (this.temp > 0 ? `+${this.temp}°C` : `${this.temp}°C`);
-    const wIcon = this.isIndoors ? '🏠 Помещение' : `${this.getSeason()} • ${this.weather}`;
-    document.getElementById('st-weather').textContent = `${wIcon} • ${dispTemp}`;
-    document.getElementById('st-stats').innerHTML = `❤️ ${Math.round(this.health)}% &nbsp;|&nbsp; 🍔 ${Math.round(this.hunger)}%`;
+    const dispTemp = this.isIndoors ? '+22°C' : (this.temp > 0 ? '+' + this.temp + '°C' : this.temp + '°C');
+    const wIcon = this.isIndoors ? '🏠 Помещение' : (this.getSeason() + ' • ' + this.weather);
+    document.getElementById('st-weather').textContent = wIcon + ' • ' + dispTemp;
+    document.getElementById('st-stats').innerHTML = '❤️ ' + Math.round(this.health) + '% &nbsp;|&nbsp; 🍔 ' + Math.round(this.hunger) + '%';
   }
 };
 
-// Игровое время: 1 игровой час = 1 реальная минута (1 игровая минута = 1 секунда)
 setInterval(() => {
   Game.minute++;
   if (Game.minute >= 60) {
@@ -177,20 +178,19 @@ setInterval(() => {
   Game.updateHUD();
 }, 1000);
 
-// Отрисовка сцены
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let keys = { left: false, right: false };
 let trainX = -300;
 
 function resize() {
-  canvas.width = canvas.parentElement.clientWidth;
-  canvas.height = canvas.parentElement.clientHeight;
+  const wrap = document.getElementById('scene-wrap');
+  canvas.width = wrap.clientWidth || 800;
+  canvas.height = wrap.clientHeight || 560;
 }
 window.addEventListener('resize', resize);
-resize();
+setTimeout(resize, 50);
 
-// Управление
 const bL = document.getElementById('btn-left');
 const bR = document.getElementById('btn-right');
 bL.onpointerdown = () => keys.left = true; bL.onpointerup = bL.onpointerleave = () => keys.left = false;
@@ -204,11 +204,13 @@ window.addEventListener('keyup', e => {
   if (['ArrowRight','KeyD'].includes(e.code)) keys.right = false;
 });
 
-function drawCharacter(x, y) {
-  ctx.save();
-  ctx.translate(x, y);
-  // Имя над головой
-  ctx.fillStyle = 'rgba(15,23,42,0.78)';
-  ctx.beginPath(); ctx.roundRect(-54, -108, 108, 20, 10); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Дёса Барбарис', 0, -94);
+function rRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
