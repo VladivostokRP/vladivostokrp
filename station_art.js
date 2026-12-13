@@ -216,3 +216,6 @@ Game.customScenes['station_square'] = function(ctx, w, h) {
   ctx.fillStyle = '#38bdf8'; rRect(sx + 92, sy + 44, 52, sh - 44, 4); ctx.fill();
   ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(sx + 118, sy + 44); ctx.lineTo(sx + 118, sy + sh); ctx.stroke();
+  ctx.fillStyle = '#dc2626'; rRect(sx + 84, sy + 36, 68, 9, 3); ctx.fill();
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(sx + 86, sy + sh - 4, 64, 6);
+};
