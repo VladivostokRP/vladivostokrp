@@ -23,7 +23,7 @@
     if (force) scr = force;
     const layer = document.getElementById('modal-layer'); layer.innerHTML = '';
     const el = (t, c, txt) => { const d = document.createElement(t); if (c) d.style.cssText = c; if (txt !== undefined) d.textContent = txt; return d; };
-    const btn = (txt, bg, fn) => { const b = el('button', 'background:'+bg+';color:#fff;border:1px solid rgba(255,255,255,0.12);padding:8px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:600;', txt); b.onclick = fn; return b; };
+    const btn = (txt, bg, fn) => { const b = el('button', 'background:'+bg+';color:#fff;border:1px solid rgba(255,255,255,0.12);padding:7px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:600;', txt); b.onclick = fn; return b; };
 
     const box = el('div', 'width:275px;height:465px;background:#0b1120;border:4px solid #334155;border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,0.85);display:flex;flex-direction:column;overflow:hidden;color:#fff;');
     const top = el('div', 'background:#0f172a;padding:8px 14px;font-size:11px;display:flex;justify-content:space-between;border-bottom:1px solid #1e293b;');
@@ -39,14 +39,41 @@
       });
       body.appendChild(g);
     } else if (scr === 'bank') {
-      const card = el('div', 'background:linear-gradient(135deg,#059669,#047857);padding:12px;border-radius:10px;');
-      card.append(el('div', 'font-size:10px;', 'ДВБанк • '+(Game.bankBlocked?'БЛОК':'Активна')), el('div', 'font-size:20px;font-weight:bold;margin:4px 0;', Game.money.toLocaleString()+' ₽'), el('div', 'font-size:10px;', 'Кредит: '+Game.credit+' ₽'));
-      body.append(card,
-        btn('💸 Перевести', '#1e293b', () => { const s = parseInt(prompt('Сумма ₽:','1000')); if (!Game.bankBlocked && s>0 && Game.money>=s) { Game.money-=s; Game.openPhone(); } }),
-        btn('🏦 Кредит (+15%)', '#1e293b', () => { const s = parseInt(prompt('Сумма до 100000:','20000')); if (s>0 && s<=100000) { Game.money+=s; Game.credit+=Math.round(s*1.15); Game.openPhone(); } }),
-        btn('✅ Погасить', '#1e293b', () => { const s = parseInt(prompt('Сумма ₽:', Game.credit)); if (Game.credit>0 && s>0 && Game.money>=s) { const p=Math.min(s,Game.credit); Game.money-=p; Game.credit-=p; Game.openPhone(); } }),
-        btn(Game.bankBlocked?'🔓 Разблокировать':'🔒 Заблокировать', '#7f1d1d', () => { Game.bankBlocked=!Game.bankBlocked; Game.openPhone(); })
-      );
+      const card = el('div', 'background:linear-gradient(135deg,#059669,#047857);padding:11px;border-radius:10px;');
+      card.append(el('div', 'font-size:10px;', 'ДВБанк • '+(Game.bankBlocked?'БЛОК':'Активна')), el('div', 'font-size:19px;font-weight:bold;margin:3px 0;', Game.money.toLocaleString()+' ₽'), el('div', 'font-size:10px;', 'Долг: '+Game.credit+' ₽'));
+      const tabs = el('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:3px;');
+      [['all','Карта'],['cred','Кредит'],['stocks','Акции'],['hist','История']].forEach(([k,l]) => {
+        const b = btn(l, tab===k?'#059669':'#1e293b', ()=>Game.setPhoneScreen('bank',k)); b.style.padding='5px 2px'; b.style.fontSize='10px'; tabs.appendChild(b);
+      });
+      body.append(card, tabs);
+
+      if (tab === 'cred') {
+        body.append(
+          btn('🏦 Взять кредит (+15%)', '#1e293b', () => { const s = parseInt(prompt('Сумма до 100000:','20000')); if (s>0 && s<=100000) { Game.money+=s; Game.credit+=Math.round(s*1.15); Game.logBank('Выдача кредита', s); Game.openPhone(); } }),
+          btn('✅ Погасить кредит', '#1e293b', () => { const s = parseInt(prompt('Сумма ₽:', Game.credit)); if (Game.credit>0 && s>0 && Game.money>=s) { const p=Math.min(s,Game.credit); Game.money-=p; Game.credit-=p; Game.logBank('Погашение кредита', -p); Game.openPhone(); } })
+        );
+      } else if (tab === 'stocks') {
+        Game.stocks.forEach(st => {
+          const row = el('div', 'background:#1e293b;padding:7px;border-radius:8px;font-size:11px;');
+          row.append(el('div', 'font-weight:bold;', st.name + ' • ' + st.price + ' ₽'), el('div', 'color:#94a3b8;font-size:10px;margin:2px 0;', 'В портфеле: ' + st.owned + ' шт.'));
+          const br = el('div', 'display:flex;gap:4px;margin-top:4px;');
+          const b1 = btn('Купить', '#16a34a', () => { if (!Game.bankBlocked && Game.money>=st.price) { Game.money-=st.price; st.owned++; Game.logBank('Покупка акций '+st.name, -st.price); Game.openPhone(); } });
+          const b2 = btn('Продать', '#dc2626', () => { if (!Game.bankBlocked && st.owned>0) { Game.money+=st.price; st.owned--; Game.logBank('Продажа акций '+st.name, st.price); Game.openPhone(); } });
+          b1.style.flex='1'; b2.style.flex='1'; br.append(b1, b2); row.appendChild(br); body.appendChild(row);
+        });
+      } else if (tab === 'hist') {
+        if (!Game.bankHistory.length) body.appendChild(el('div', 'text-align:center;color:#64748b;padding:16px;', 'Операций пока нет'));
+        Game.bankHistory.forEach(h => {
+          const r = el('div', 'background:#1e293b;padding:6px 8px;border-radius:7px;font-size:10px;display:flex;justify-content:space-between;');
+          r.append(el('div', '', h.title + ' (' + h.time + ')'), el('div', 'font-weight:bold;color:'+(h.amount>=0?'#4ade80':'#f87171'), (h.amount>=0?'+':'')+h.amount+' ₽'));
+          body.appendChild(r);
+        });
+      } else {
+        body.append(
+          btn('💸 Перевести по номеру', '#1e293b', () => { const s = parseInt(prompt('Сумма ₽:','1000')); if (!Game.bankBlocked && s>0 && Game.money>=s) { Game.money-=s; Game.logBank('Перевод по номеру', -s); Game.openPhone(); } }),
+          btn(Game.bankBlocked?'🔓 Разблокировать карту':'🔒 Заблокировать карту', '#7f1d1d', () => { Game.bankBlocked=!Game.bankBlocked; Game.openPhone(); })
+        );
+      }
     } else if (scr === 'sms') {
       const r1 = el('div', 'display:flex;gap:4px;'), r2 = el('div', 'display:flex;gap:4px;');
       r1.append(btn('Все', tab==='all'?'#2563eb':'#1e293b', ()=>Game.setPhoneScreen('sms','all')), btn('Избранные', tab==='fav'?'#2563eb':'#1e293b', ()=>Game.setPhoneScreen('sms','fav')));
@@ -84,17 +111,3 @@
     } else if (scr === 'alarm') {
       const sel = el('select', 'background:#1e293b;color:#fff;padding:8px;border-radius:8px;border:1px solid #38bdf8;'); sel.id = 'alarm-hour';
       for (let h=0; h<24; h++) { const o = el('option', '', String(h).padStart(2,'0')+':00'); o.value=h; if(h===8) o.selected=true; sel.appendChild(o); }
-      body.append(sel, btn('✅ ОК (Спать)', '#16a34a', ()=>Game.startSleep()), btn('Отмена', '#334155', ()=>Game.setPhoneScreen('home')));
-    } else if (scr === 'admin') {
-      const g = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;');
-      [['+ Деньги','addMoney'],['- Деньги','subMoney'],['🕒 Время','setTime'],['⛅ Погода','weather'],['+ Медкарта','giveMed'],['- Медкарта','delMed'],['+ В/У','giveVU'],['- В/У','delVU'],['❤️ 100% ХП/Еда','heal']].forEach(([l,a])=>g.appendChild(btn(l,'#1e293b',()=>Game.adminAct(a))));
-      body.appendChild(g);
-    }
-
-    const foot = el('div', 'background:#0f172a;padding:8px;display:flex;justify-content:space-around;border-top:1px solid #1e293b;');
-    foot.append(btn('⌂ Домой', '#1e293b', ()=>Game.setPhoneScreen('home')), btn('✕ Закрыть', '#7f1d1d', ()=>Game.closeModal()));
-    box.append(top, body, foot); layer.appendChild(box);
-  };
-
-  Game.addButton({ id: 'phone', icon: '📱', label: 'Телефон', onClick: () => Game.openPhone('home') });
-})();
