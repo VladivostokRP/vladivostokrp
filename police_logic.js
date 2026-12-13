@@ -8,19 +8,24 @@
   };
   const clear = () => Object.keys(shown).forEach(k => { if (shown[k]) { shown[k] = false; Game.removeButton(k); } });
 
-  // Звонок 101 / 01 доставляет в дежурную часть
-  const origCall = Game.startCall;
-  Game.startCall = function(num) {
-    origCall(num);
-    const n = num || (Game.getPhoneState ? Game.getPhoneState().dial : '');
-    if (n === '101' || n === '01') {
-      setTimeout(() => {
-        Game.endCall(); Game.closeModal(); clear();
-        Game.setLocation('police_hall', 'Дежурная часть УМВД', true, 160);
-        Game.notify('🚓 Наряд ППС доставил вас в дежурную часть УМВД.');
-      }, 2600);
+  // Надёжный перехват звонка 01 / 101 по экрану активного вызова
+  let policeDelivered = false;
+  Game.onTickHooks.push(() => {
+    if (Game.getPhoneState) {
+      const st = Game.getPhoneState();
+      if (st.scr === 'calling' && st.call && (st.call.num === '01' || st.call.num === '101')) {
+        if (!policeDelivered) {
+          policeDelivered = true;
+          setTimeout(() => {
+            Game.endCall(); Game.closeModal(); clear();
+            Game.setLocation('police_hall', 'Дежурная часть УМВД', true, 160);
+            Game.notify('🚓 Наряд ППС доставил вас в дежурную часть УМВД.');
+            policeDelivered = false;
+          }, 2200);
+        }
+      }
     }
-  };
+  });
 
   document.getElementById('panel').addEventListener('click', e => {
     const it = e.target.closest('.neon-item');
@@ -68,7 +73,6 @@
     const box = el('div', 'background:#181e29;border:1.5px solid #38bdf8;border-radius:14px;width:380px;max-width:94vw;padding:16px;color:#fff;display:flex;flex-direction:column;gap:9px;');
     box.appendChild(el('div', 'font-weight:700;font-size:15px;', '👮 Дежурная часть и МРЭО ГИБДД'));
 
-    // Постановка авто на учёт (госномер 125 региона + СТС)
     box.appendChild(btn('🚘 Поставить авто на учёт (Номера 125 + СТС • 2 500 ₽)', '#16a34a', () => {
       if (!Game.carName) return Game.notify('У вас нет автомобиля для регистрации!');
       if (Game.items.some(i => i.id === 'sts')) return Game.notify('Автомобиль уже зарегистрирован: ' + Game.carPlate);
