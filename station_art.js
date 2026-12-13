@@ -1,0 +1,134 @@
+// Модуль детальной отрисовки Привокзальной площади Владивостока
+Game.customScenes['station_square'] = function(ctx, w, h) {
+  // 1. Небо с плавным атмосферным градиентом
+  let sky1 = '#0a0f1d', sky2 = '#1e293b';
+  if (Game.hour >= 7 && Game.hour < 12) { sky1 = '#2563eb'; sky2 = '#93c5fd'; }
+  else if (Game.hour >= 12 && Game.hour < 18) { sky1 = '#0284c7'; sky2 = '#e0f2fe'; }
+  else if (Game.hour >= 18 && Game.hour < 23) { sky1 = '#1e1b4b'; sky2 = '#f97316'; }
+  const grad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+  grad.addColorStop(0, sky1); grad.addColorStop(1, sky2);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+  // 2. Бухта Золотой Рог и вантовый Золотой мост
+  const seaGrad = ctx.createLinearGradient(0, h * 0.52, 0, h * 0.68);
+  seaGrad.addColorStop(0, '#0284c7'); seaGrad.addColorStop(1, '#0369a1');
+  ctx.fillStyle = seaGrad; ctx.fillRect(0, h * 0.52, w, h * 0.16);
+
+  // Пилоны V-образной формы и ванты моста
+  const drawPylon = (px) => {
+    ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(px - 22, h * 0.54); ctx.lineTo(px - 5, h * 0.30);
+    ctx.moveTo(px + 22, h * 0.54); ctx.lineTo(px + 5, h * 0.30);
+    ctx.moveTo(px - 12, h * 0.43); ctx.lineTo(px + 12, h * 0.43);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
+    for (let i = 1; i <= 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(px - 5, h * 0.30 + i * 8); ctx.lineTo(px - 22 - i * 16, h * 0.48);
+      ctx.moveTo(px + 5, h * 0.30 + i * 8); ctx.lineTo(px + 22 + i * 16, h * 0.48);
+      ctx.stroke();
+    }
+  };
+  drawPylon(w * 0.50); drawPylon(w * 0.74);
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(w * 0.32, h * 0.48); ctx.lineTo(w * 0.92, h * 0.48); ctx.stroke();
+
+  // 3. Детализированная электричка / поезд РЖД
+  trainX += 1.4; if (trainX > w + 340) trainX = -360;
+  ctx.fillStyle = '#e2e8f0';
+  rRect(trainX, h * 0.55, 310, 32, 6); ctx.fill();
+  ctx.fillStyle = '#dc2626'; ctx.fillRect(trainX + 4, h * 0.61, 302, 7);
+  ctx.fillStyle = '#64748b'; ctx.fillRect(trainX + 4, h * 0.64, 302, 4);
+  ctx.fillStyle = '#0f172a';
+  for (let wx = 18; wx < 280; wx += 34) {
+    rRect(trainX + wx, h * 0.57, 22, 11, 3); ctx.fill();
+  }
+
+  // 4. Брусчатка и бордюр площади
+  ctx.fillStyle = '#334155'; ctx.fillRect(0, h * 0.68, w, h * 0.32);
+  ctx.fillStyle = '#475569'; ctx.fillRect(0, h * 0.68, w, 6);
+
+  // 5. ИСТОРИЧЕСКОЕ ЗДАНИЕ Ж/Д ВОКЗАЛА ВЛАДИВОСТОКА (русский стиль с теремами и кокошниками)
+  const vx = 24, vy = h * 0.32, vw = 310, vh = h * 0.36;
+  // Основной фасад (охристо-кремовый с зелёным декором)
+  ctx.fillStyle = '#fef3c7'; rRect(vx, vy + 24, vw, vh - 24, 4); ctx.fill();
+  ctx.fillStyle = '#15803d'; ctx.fillRect(vx, vy + 24, vw, 14);
+  ctx.fillRect(vx, vy + vh - 18, vw, 18);
+
+  // Скатные зелёные крыши и боковые башенки-терема
+  const drawRoof = (rx, ry, rw, rh) => {
+    ctx.fillStyle = '#166534';
+    ctx.beginPath(); ctx.moveTo(rx - 6, ry + rh); ctx.lineTo(rx + rw / 2, ry); ctx.lineTo(rx + rw + 6, ry + rh); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
+  };
+  drawRoof(vx - 4, vy - 18, 70, 42);
+  drawRoof(vx + vw - 66, vy - 18, 70, 42);
+  drawRoof(vx + 62, vy - 6, vw - 124, 30);
+
+  // Центральный ризалит с часами и двуглавым орлом/шпилем
+  ctx.fillStyle = '#fef9c3'; ctx.fillRect(vx + 115, vy + 4, 80, vh - 4);
+  drawRoof(vx + 110, vy - 38, 90, 42);
+  ctx.fillStyle = '#eab308'; ctx.fillRect(vx + 153, vy - 56, 4, 20);
+  // Циферблат часов
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(vx + 155, vy + 24, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#15803d'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(vx + 155, vy + 24); ctx.lineTo(vx + 155, vy + 14); ctx.moveTo(vx + 155, vy + 24); ctx.lineTo(vx + 163, vy + 24); ctx.stroke();
+
+  // Арочные окна с наличниками и центральный арочный вход
+  for (let i = 0; i < 6; i++) {
+    if (i === 2 || i === 3) continue;
+    const winX = vx + 18 + i * 48;
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(winX + 12, vy + 66, 12, Math.PI, 0); ctx.lineTo(winX + 24, vy + 106); ctx.lineTo(winX, vy + 106); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#15803d'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // Главный арочный портал входа
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(vx + 155, vy + 86, 24, Math.PI, 0); ctx.lineTo(vx + 179, vy + vh); ctx.lineTo(vx + 131, vy + vh); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#eab308'; ctx.lineWidth = 3; ctx.stroke();
+
+  // Вывеска вокзала
+  ctx.fillStyle = '#14532d'; rRect(vx + 72, vy + 46, 166, 20, 4); ctx.fill();
+  ctx.fillStyle = '#fef08a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('ВОКЗАЛ ВЛАДИВОСТОК', vx + 155, vy + 60);
+
+  // 6. СОВРЕМЕННЫЙ СУПЕРМАРКЕТ «24/7» С ПАНОРАМНЫМИ ВИТРИНАМИ И КОЗЫРЬКОМ
+  const sx = w - 270, sy = h * 0.37, sw = 235, sh = h * 0.31;
+  // Фасад из композитных панелей и кирпича
+  ctx.fillStyle = '#1e293b'; rRect(sx, sy, sw, sh, 8); ctx.fill();
+  // Объёмный фриз с неоновой подсветкой
+  ctx.fillStyle = '#0f172a'; rRect(sx - 6, sy - 6, sw + 12, 34, 8); ctx.fill();
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = '#ef4444'; rRect(sx + 14, sy, 145, 22, 5); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('СУПЕРМАРКЕТ', sx + 86, sy + 15);
+  ctx.fillStyle = '#22c55e'; rRect(sx + 168, sy, 52, 22, 5); ctx.fill();
+  ctx.fillStyle = '#052e16'; ctx.fillText('24 / 7', sx + 194, sy + 15);
+
+  // Панорамные стеклянные витрины с тёплым светом и полками внутри
+  const drawWindow = (wx, ww) => {
+    const winGrad = ctx.createLinearGradient(wx, sy + 40, wx, sy + sh - 12);
+    winGrad.addColorStop(0, '#fef08a'); winGrad.addColorStop(1, '#f59e0b');
+    ctx.fillStyle = winGrad; rRect(wx, sy + 40, ww, sh - 52, 4); ctx.fill();
+    // Силуэты стеллажей с товарами внутри
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+    ctx.fillRect(wx + 6, sy + 58, ww - 12, 5);
+    ctx.fillRect(wx + 6, sy + 78, ww - 12, 5);
+    ctx.fillRect(wx + 6, sy + 98, ww - 12, 5);
+    // Блик на стекле
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(wx + 8, sy + 46); ctx.lineTo(wx + 22, sy + 64); ctx.stroke();
+  };
+  drawWindow(sx + 14, 62);
+  drawWindow(sx + sw - 76, 62);
+
+  // Стеклянная входная группа с козырьком и ступеньками
+  ctx.fillStyle = '#38bdf8'; rRect(sx + 92, sy + 44, 52, sh - 44, 4); ctx.fill();
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx + 118, sy + 44); ctx.lineTo(sx + 118, sy + sh); ctx.stroke();
+  // Козырёк над входом
+  ctx.fillStyle = '#dc2626'; rRect(sx + 84, sy + 36, 68, 9, 3); ctx.fill();
+  // Ступеньки
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(sx + 86, sy + sh - 4, 64, 6);
+};
