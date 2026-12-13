@@ -19,7 +19,6 @@ Game.customScenes['station_square'] = function(ctx, w, h) {
   grad.addColorStop(0, sky1); grad.addColorStop(1, sky2);
   ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
 
-  // Чайки в небе
   ctx.strokeStyle = (Game.hour >= 7 && Game.hour < 22) ? '#ffffff' : '#94a3b8';
   ctx.lineWidth = 1.8;
   gulls.forEach(g => {
@@ -34,7 +33,6 @@ Game.customScenes['station_square'] = function(ctx, w, h) {
     ctx.stroke();
   });
 
-  // Детализированная вода бухты Золотой Рог
   const seaY = h * 0.52, seaH = h * 0.16;
   const seaGrad = ctx.createLinearGradient(0, seaY, 0, seaY + seaH);
   seaGrad.addColorStop(0, '#0369a1');
@@ -42,11 +40,9 @@ Game.customScenes['station_square'] = function(ctx, w, h) {
   seaGrad.addColorStop(1, '#075985');
   ctx.fillStyle = seaGrad; ctx.fillRect(0, seaY, w, seaH);
 
-  // Линия горизонта
   ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
   ctx.fillRect(0, seaY, w, 1.5);
 
-  // Грузовые корабли (контейнеровозы)
   ships.forEach(s => {
     s.x += s.speed;
     if (s.speed > 0 && s.x > w + 150) s.x = -150;
@@ -56,24 +52,19 @@ Game.customScenes['station_square'] = function(ctx, w, h) {
     ctx.translate(s.x, seaY + 18);
     ctx.scale(s.scale * (s.speed > 0 ? 1 : -1), s.scale);
 
-    // Корпус судна
     ctx.fillStyle = s.color;
     ctx.beginPath();
     ctx.moveTo(-60, 0); ctx.lineTo(65, 0); ctx.lineTo(50, 14); ctx.lineTo(-55, 14);
     ctx.closePath(); ctx.fill();
-    // Красная ватерлиния
     ctx.fillStyle = '#991b1b'; ctx.fillRect(-55, 11, 106, 3);
-    // Капитанский мостик (надстройка)
     ctx.fillStyle = '#f8fafc'; ctx.fillRect(-45, -16, 18, 16);
     ctx.fillStyle = '#0f172a'; ctx.fillRect(-42, -13, 12, 4);
-    // Разноцветные контейнеры на палубе
     ctx.fillStyle = s.cargoColor; ctx.fillRect(-20, -10, 22, 10);
     ctx.fillStyle = '#eab308'; ctx.fillRect(4, -10, 22, 10);
     ctx.fillStyle = '#16a34a'; ctx.fillRect(-14, -18, 20, 8);
     ctx.restore();
   });
 
-  // Рябь и световые блики на воде
   ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
   for (let i = 0; i < 18; i++) {
     const rx = ((i * 83 + Game.minute * 15) % (w - 40)) + 10;
@@ -82,7 +73,6 @@ Game.customScenes['station_square'] = function(ctx, w, h) {
     ctx.fillRect(rx, ry, rw, 1.5);
   }
 
-  // Вантовый Золотой мост
   const drawPylon = (px) => {
     ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
     ctx.beginPath();
@@ -102,11 +92,9 @@ Game.customScenes['station_square'] = function(ctx, w, h) {
   ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(w * 0.32, h * 0.48); ctx.lineTo(w * 0.92, h * 0.48); ctx.stroke();
 
-  // Брусчатка и бордюр площади
   ctx.fillStyle = '#334155'; ctx.fillRect(0, h * 0.68, w, h * 0.32);
   ctx.fillStyle = '#475569'; ctx.fillRect(0, h * 0.68, w, 6);
 
-  // ИСТОРИЧЕСКОЕ ЗДАНИЕ Ж/Д ВОКЗАЛА ВЛАДИВОСТОКА
   const vx = 24, vy = h * 0.32, vw = 310, vh = h * 0.36;
   ctx.fillStyle = '#fef3c7'; rRect(vx, vy + 24, vw, vh - 24, 4); ctx.fill();
   ctx.fillStyle = '#15803d'; ctx.fillRect(vx, vy + 24, vw, 14);
@@ -144,7 +132,6 @@ Game.customScenes['station_square'] = function(ctx, w, h) {
   ctx.fillStyle = '#fef08a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('ВОКЗАЛ ВЛАДИВОСТОК', vx + 155, vy + 60);
 
-  // СОВРЕМЕННЫЙ СУПЕРМАРКЕТ «24/7»
   const sx = w - 270, sy = h * 0.37, sw = 235, sh = h * 0.31;
   ctx.fillStyle = '#1e293b'; rRect(sx, sy, sw, sh, 8); ctx.fill();
   ctx.fillStyle = '#0f172a'; rRect(sx - 6, sy - 6, sw + 12, 34, 8); ctx.fill();
