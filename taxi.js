@@ -105,7 +105,7 @@
           body.appendChild(c);
         }
       }
-    } else {
+       } else {
       Game.taxiRoutes.forEach(r => {
         body.appendChild(btn('🚕 ' + r.name + ' • ' + r.price + ' ₽', '#1e293b', () => {
           if (Game.isIndoors) return Game.notify('Сначала выйдите на улицу!');
