@@ -1,6 +1,30 @@
 (function() {
   Game.bankBlocked = false;
   Game.credit = 0;
+  Game.bankHistory = [];
+  Game.stocks = [
+    { id: 'dvmp', name: 'ДВМП (Порт)', price: 1200, owned: 0 },
+    { id: 'rzd', name: 'РЖД-Восток', price: 2500, owned: 0 },
+    { id: 'dalzavod', name: 'Дальзавод', price: 850, owned: 0 }
+  ];
+
+  Game.logBank = function(title, amount) {
+    const hh = String(Game.hour).padStart(2, '0'), mm = String(Game.minute).padStart(2, '0');
+    const dd = String(Game.day).padStart(2, '0'), mo = String(Game.month).padStart(2, '0');
+    Game.bankHistory.unshift({ title, amount, time: dd + '.' + mo + ' ' + hh + ':' + mm });
+    if (Game.bankHistory.length > 30) Game.bankHistory.pop();
+  };
+
+  let lastHour = Game.hour;
+  Game.onTickHooks.push(function() {
+    if (Game.hour !== lastHour) {
+      lastHour = Game.hour;
+      Game.stocks.forEach(s => {
+        const delta = Math.round((Math.random() - 0.48) * s.price * 0.14);
+        s.price = Math.max(200, s.price + delta);
+      });
+    }
+  });
 
   Game.requestPayment = function(title, amount, onConfirm) {
     if (Game.bankBlocked) return Game.notify('Карта ДВБанка заблокирована!');
@@ -16,6 +40,7 @@
     Game.money -= msg.amount;
     msg.confirmed = true;
     msg.text += ' [ОПЛАЧЕНО]';
+    Game.logBank(msg.text.replace(' [ОПЛАЧЕНО]', ''), -msg.amount);
     Game.notify('✅ Оплата ' + msg.amount + ' ₽ подтверждена!');
     if (msg.callback) msg.callback();
     Game.openPhone('sms');
@@ -35,8 +60,8 @@
   };
 
   Game.adminAct = function(act) {
-    if (act === 'addMoney') { const v = parseInt(prompt('Сколько выдать ₽?', '50000')); if (v > 0) { Game.money += v; Game.notify('+' + v + ' ₽'); } }
-    if (act === 'subMoney') { const v = parseInt(prompt('Сколько снять ₽?', '10000')); if (v > 0) { Game.money = Math.max(0, Game.money - v); Game.notify('-' + v + ' ₽'); } }
+    if (act === 'addMoney') { const v = parseInt(prompt('Сколько выдать ₽?', '50000')); if (v > 0) { Game.money += v; Game.logBank('Пополнение (Админ)', v); Game.notify('+' + v + ' ₽'); } }
+    if (act === 'subMoney') { const v = parseInt(prompt('Сколько снять ₽?', '10000')); if (v > 0) { Game.money = Math.max(0, Game.money - v); Game.logBank('Списание (Админ)', -v); Game.notify('-' + v + ' ₽'); } }
     if (act === 'setTime') { const v = parseInt(prompt('Введите час (0-23):', '12')); if (v >= 0 && v <= 23) { Game.hour = v; Game.minute = 0; Game.updateHUD(); } }
     if (act === 'weather') { const l = ['Ясно', 'Облачно', 'Дождь', 'Морозно', 'Туман']; Game.weather = l[(l.indexOf(Game.weather) + 1) % l.length]; Game.updateHUD(); }
     if (act === 'heal') { Game.health = 100; Game.hunger = 100; Game.updateHUD(); Game.notify('100% ХП и Сытость'); }
