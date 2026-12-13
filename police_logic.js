@@ -95,7 +95,7 @@
       Game.setPhoneScreen('sms', 'all');
     }));
 
-    box.appendChild(btn('✍️ Отметиться у участкового', '#334155', () => {
+        box.appendChild(btn('✍️ Отметиться у участкового', '#334155', () => {
       Game.notify('✅ Отметка в журнале УМВД поставлена!'); Game.closeModal();
     }));
 
@@ -104,3 +104,4 @@
     layer.appendChild(box);
   };
 })();
+
