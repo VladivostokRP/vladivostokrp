@@ -3,247 +3,223 @@
   Game.houseRentDays = 0;
   Game.houseLight = true;
 
-  function isWinterSeason() {
-    const m = Game.month || 1;
-    const w = String(Game.weather || '').toLowerCase();
-    const t = typeof Game.temp === 'number' ? Game.temp : 0;
-    return m === 12 || m === 1 || m === 2 || w.includes('снег') || w.includes('snow') || t <= 0;
+  // Генератор стабильных случайных значений для окон и белья
+  function hash(n) {
+    return Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5453) % 1;
   }
 
-  function isAutumnSeason() {
-    const m = Game.month || 1;
-    return m === 9 || m === 10 || m === 11;
-  }
-
-  function isRaining() {
-    const w = String(Game.weather || '').toLowerCase();
-    return w.includes('дожд') || w.includes('rain') || w.includes('ливень');
-  }
-
-  function isSnowing() {
-    const w = String(Game.weather || '').toLowerCase();
-    return w.includes('снег') || w.includes('snow') || w.includes('метель');
-  }
+  // Снежинки для двора
+  const snowFlakes = Array.from({ length: 55 }, (_, i) => ({
+    x: hash(i * 3) * 1100,
+    y: hash(i * 7) * 600,
+    r: 1.5 + hash(i * 11) * 2.2,
+    s: 0.7 + hash(i * 13) * 1.1
+  }));
 
   // 1. Детализированный Жилой Двор с пятиэтажкой
   Game.customScenes['yard'] = function(ctx, w, h) {
-    const hr = typeof Game.hour === 'number' ? Game.hour : 12;
-    const isNight = hr >= 19 || hr < 7;
-    const isEvening = hr >= 17 && hr < 20;
-    const isMorning = hr >= 6 && hr < 10;
-    const winter = isWinterSeason();
-    const autumn = isAutumnSeason();
-    const groundY = h * 0.67;
+    const season = Game.getSeason ? Game.getSeason() : 'Зима';
+    const isWinter = season === 'Зима';
+    const isAutumn = season === 'Осень';
+    const isNight = Game.hour >= 18 || Game.hour < 7;
+    const isEvening = Game.hour >= 18 && Game.hour < 22;
 
-    // --- НЕБО И АТМОСФЕРА ---
-    let sky1 = '#060913', sky2 = '#172554';
-    if (isMorning) { sky1 = '#3b82f6'; sky2 = '#fed7aa'; }
-    else if (hr >= 10 && hr < 17) { sky1 = '#0284c7'; sky2 = '#bae6fd'; }
-    else if (isEvening) { sky1 = '#1e1b4b'; sky2 = '#ea580c'; }
-
-    if (isSnowing() || isRaining()) {
-      sky1 = isNight ? '#0f172a' : '#475569';
-      sky2 = isNight ? '#1e293b' : '#94a3b8';
+    // --- 1. ЖИВОЕ НЕБО ---
+    let sky1 = '#060a14', sky2 = '#162038', sky3 = '#243454';
+    if (Game.hour >= 7 && Game.hour < 11) {
+      sky1 = '#1d4ed8'; sky2 = '#60a5fa'; sky3 = '#fde68a'; // Рассвет
+    } else if (Game.hour >= 11 && Game.hour < 17) {
+      sky1 = '#0284c7'; sky2 = '#38bdf8'; sky3 = '#e0f2fe'; // Ясный день
+    } else if (Game.hour >= 17 && Game.hour < 20) {
+      sky1 = '#1e1b4b'; sky2 = '#9d174d'; sky3 = '#fb923c'; // Закат
     }
-
-    const grad = ctx.createLinearGradient(0, 0, 0, groundY);
+    const grad = ctx.createLinearGradient(0, 0, 0, h * 0.68);
     grad.addColorStop(0, sky1);
-    grad.addColorStop(1, sky2);
+    grad.addColorStop(0.65, sky2);
+    grad.addColorStop(1, sky3);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, groundY);
+    ctx.fillRect(0, 0, w, h * 0.68);
 
-    // Звёзды ночью (если ясно)
-    if (isNight && !isSnowing() && !isRaining()) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-      for (let i = 0; i < 28; i++) {
-        const sx = (i * 97 + 19) % w;
-        const sy = (i * 43 + 11) % (groundY * 0.45);
-        ctx.fillRect(sx, sy, (i % 3 === 0) ? 2 : 1.2, (i % 3 === 0) ? 2 : 1.2);
+    // Звёзды и луна ночью / Солнце днём
+    if (isNight) {
+      ctx.fillStyle = '#f8fafc';
+      for (let i = 0; i < 38; i++) {
+        const sx = (hash(i + 10) * w);
+        const sy = (hash(i + 50) * h * 0.35);
+        ctx.globalAlpha = 0.4 + 0.6 * Math.sin(Date.now() * 0.002 + i);
+        ctx.fillRect(sx, sy, 2, 2);
       }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(w - 110, 68, 20, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+      ctx.beginPath();
+      ctx.arc(w - 120, 74, 24, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Облака / сопки Владивостока на фоне
-    ctx.fillStyle = isNight ? '#0f172a' : (winter ? '#cbd5e1' : '#64748b');
+    // Облака
+    ctx.fillStyle = isNight ? 'rgba(30, 41, 59, 0.55)' : 'rgba(255, 255, 255, 0.55)';
+    const cloudShift = (Date.now() * 0.008) % (w + 260);
+    for (let c = 0; c < 4; c++) {
+      const cx = ((c * 280 + cloudShift) % (w + 260)) - 130;
+      const cy = 48 + (c % 2) * 32;
+      rRect(cx, cy, 110, 22, 11); ctx.fill();
+      rRect(cx + 18, cy - 10, 64, 22, 11); ctx.fill();
+    }
+
+    // Сопки Владивостока на заднем плане
+    ctx.fillStyle = isNight ? '#0f172a' : (isWinter ? '#94a3b8' : '#475569');
     ctx.beginPath();
-    ctx.moveTo(0, groundY);
-    ctx.lineTo(0, groundY - 55);
-    ctx.quadraticCurveTo(w * 0.25, groundY - 95, w * 0.55, groundY - 48);
-    ctx.quadraticCurveTo(w * 0.8, groundY - 82, w, groundY - 50);
-    ctx.lineTo(w, groundY);
+    ctx.moveTo(0, h * 0.68);
+    ctx.lineTo(0, h * 0.48);
+    ctx.quadraticCurveTo(w * 0.25, h * 0.36, w * 0.55, h * 0.49);
+    ctx.quadraticCurveTo(w * 0.8, h * 0.39, w, h * 0.46);
+    ctx.lineTo(w, h * 0.68);
     ctx.fill();
 
-    // --- ПАНЕЛЬНАЯ ПЯТИЭТАЖКА ---
-    const bx = 42, by = h * 0.12, bw = 406, bh = groundY - by;
+    const groundY = h * 0.68;
 
-    // Основной фасад (тёплый бетонно-песочный оттенок)
-    const wallGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-    wallGrad.addColorStop(0, isNight ? '#475569' : '#d6d3d1');
-    wallGrad.addColorStop(1, isNight ? '#334155' : '#a8a29e');
+    // --- 2. ДЕТАЛИЗИРОВАННАЯ ПАНЕЛЬНАЯ ПЯТИЭТАЖКА ---
+    const bx = 42, by = h * 0.11, bw = 440, bh = groundY - by;
+    // Основной корпус (тёплый серо-бежевый панельный бетон)
+    const wallGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+    wallGrad.addColorStop(0, '#cbd5e1');
+    wallGrad.addColorStop(0.5, '#d6dee8');
+    wallGrad.addColorStop(1, '#b8c4d4');
     ctx.fillStyle = wallGrad;
     rRect(bx, by, bw, bh, 3);
     ctx.fill();
 
-    // Панельные швы (сетка плит)
-    ctx.strokeStyle = isNight ? 'rgba(15, 23, 42, 0.55)' : 'rgba(87, 83, 78, 0.35)';
+    // Панельные швы (плиты)
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
     ctx.lineWidth = 1.2;
-    for (let fl = 1; fl < 5; fl++) {
-      const sy = by + (bh / 5) * fl;
-      ctx.beginPath(); ctx.moveTo(bx, sy); ctx.lineTo(bx + bw, sy); ctx.stroke();
-    }
     for (let col = 1; col < 5; col++) {
-      const sx = bx + (bw / 5) * col;
-      ctx.beginPath(); ctx.moveTo(sx, by); ctx.lineTo(sx, by + bh); ctx.stroke();
+      const lx = bx + col * (bw / 5);
+      ctx.beginPath(); ctx.moveTo(lx, by); ctx.lineTo(lx, groundY); ctx.stroke();
+    }
+    for (let fl = 1; fl < 5; fl++) {
+      const ly = by + fl * (bh / 5);
+      ctx.beginPath(); ctx.moveTo(bx, ly); ctx.lineTo(bx + bw, ly); ctx.stroke();
     }
 
-    // Крыша, карниз, вентшахты и антенны
-    ctx.fillStyle = isNight ? '#1e293b' : '#57534e';
-    ctx.fillRect(bx - 7, by - 9, bw + 14, 10);
-    // Вентиляционные будки на крыше
-    ctx.fillRect(bx + 45, by - 22, 34, 13);
-    ctx.fillRect(bx + bw - 95, by - 20, 28, 11);
-    // ТВ-антенна
-    ctx.strokeStyle = isNight ? '#64748b' : '#44403c';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(bx + 150, by - 9); ctx.lineTo(bx + 150, by - 32);
-    ctx.moveTo(bx + 138, by - 26); ctx.lineTo(bx + 162, by - 26);
-    ctx.moveTo(bx + 142, by - 20); ctx.lineTo(bx + 158, by - 20);
-    ctx.stroke();
-
-    // Снежная шапка на крыше зимой
-    if (winter) {
+    // Крыша, парапет, антенны и сугробы
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(bx - 6, by - 10, bw + 12, 11);
+    if (isWinter) {
       ctx.fillStyle = '#f8fafc';
-      rRect(bx - 8, by - 13, bw + 16, 6, 3);
+      rRect(bx - 6, by - 14, bw + 12, 6, 3);
       ctx.fill();
     }
+    // Антенны на крыше
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bx + 70, by - 10); ctx.lineTo(bx + 70, by - 36);
+    ctx.moveTo(bx + 56, by - 28); ctx.lineTo(bx + 84, by - 28);
+    ctx.moveTo(bx + 360, by - 10); ctx.lineTo(bx + 360, by - 32);
+    ctx.stroke();
 
-    // Водосточные трубы по краям дома
-    ctx.fillStyle = isNight ? '#334155' : '#78716c';
-    ctx.fillRect(bx + 4, by, 5, bh);
-    ctx.fillRect(bx + bw - 9, by, 5, bh);
+    // Водосточные трубы
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(bx + 6, by, 6, bh);
+    ctx.fillRect(bx + bw - 12, by, 6, bh);
 
-    // --- ОКНА, БАЛКОНЫ, БЕЛЬЁ И ЗИМНИЙ ДЕКОР ---
-    const winW = 44, winH = 30;
+    // Окна, балконы, бельевые верёвки, снежинки и гирлянды
+    const clothColors = ['#ef4444', '#38bdf8', '#facc15', '#ffffff', '#a855f7', '#22c55e'];
     for (let fl = 0; fl < 5; fl++) {
       for (let col = 0; col < 5; col++) {
-        if (fl === 4 && col === 2) continue; // место под подъезд
-        const wx = bx + 19 + col * 78;
-        const wy = by + 13 + fl * ((bh - 10) / 5);
-        const isMyWin = (fl === 2 && col === 3); // 3 этаж, 4 окно — квартира игрока
+        if (fl === 4 && col === 2) continue; // Подъезд
 
-        // Определяем, горит ли свет в окне
-        const hash = (fl * 13 + col * 7) % 5;
-        let lit = false;
-        let warmLight = true;
-        if (isMyWin) {
-          lit = Game.houseLight;
-        } else if (isNight || isEvening) {
-          lit = (hash === 0 || hash === 2 || (fl === 1 && col === 1));
-          warmLight = (hash !== 2);
-        }
+        const cellW = bw / 5;
+        const cellH = bh / 5;
+        const wx = bx + col * cellW + 20;
+        const wy = by + fl * cellH + 12;
+        const ww = 48, wh = 30;
 
-        // Стекло окна
-        ctx.fillStyle = lit ? (warmLight ? '#fef08a' : '#e0f2fe') : (isNight ? '#0f172a' : '#334155');
-        rRect(wx, wy, winW, winH, 2);
+        const isMyWin = fl === 2 && col === 3;
+        const winSeed = fl * 11 + col * 5;
+        const lit = isMyWin
+          ? Game.houseLight
+          : (isNight && hash(winSeed) > 0.38);
+
+        // Рама и стекло окна
+        ctx.fillStyle = lit ? '#fef08a' : '#1e293b';
+        rRect(wx, wy, ww, wh, 2);
         ctx.fill();
 
-        // Шторы по бокам окна
-        ctx.fillStyle = lit
-          ? (warmLight ? 'rgba(217, 119, 6, 0.35)' : 'rgba(56, 189, 248, 0.3)')
-          : 'rgba(15, 23, 42, 0.45)';
-        ctx.fillRect(wx + 1, wy + 1, 8, winH - 2);
-        ctx.fillRect(wx + winW - 9, wy + 1, 8, winH - 2);
+        // Тёплое свечение из окна вечером/ночью
+        if (lit) {
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.16)';
+          ctx.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
+        }
 
-        // Рама окна (переплёт)
-        ctx.strokeStyle = isNight ? '#64748b' : '#f5f5f4';
+        // Переплёт окна (створки)
+        ctx.strokeStyle = '#f8fafc';
         ctx.lineWidth = 1.6;
-        rRect(wx, wy, winW, winH, 2);
-        ctx.stroke();
+        ctx.strokeRect(wx, wy, ww, wh);
         ctx.beginPath();
-        ctx.moveTo(wx + winW * 0.58, wy);
-        ctx.lineTo(wx + winW * 0.58, wy + winH);
-        ctx.moveTo(wx + winW * 0.58, wy + winH * 0.42);
-        ctx.lineTo(wx + winW, wy + winH * 0.42);
+        ctx.moveTo(wx + ww * 0.55, wy); ctx.lineTo(wx + ww * 0.55, wy + wh);
+        ctx.moveTo(wx + ww * 0.55, wy + wh * 0.4); ctx.lineTo(wx + ww, wy + wh * 0.4);
         ctx.stroke();
 
-        // Подоконник
-        ctx.fillStyle = isNight ? '#475569' : '#e7e5e4';
-        ctx.fillRect(wx - 2, wy + winH, winW + 4, 3);
-
-        // Зимой: снежинки и светящиеся гирлянды на части окон
-        if (winter) {
-          if ((fl + col) % 3 === 0) {
-            // Снежинка в углу стекла
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-            ctx.lineWidth = 1;
-            const cx = wx + 13, cy = wy + 11;
+        // Зимой: снежинки и цветные гирлянды на части окон
+        if (isWinter && hash(winSeed + 2) > 0.45) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('❄', wx + 13, wy + 18);
+          // Гирлянда сверху окна
+          const gColors = ['#ef4444', '#22c55e', '#38bdf8', '#facc15'];
+          for (let g = 0; g < 5; g++) {
+            ctx.fillStyle = gColors[(g + fl) % gColors.length];
             ctx.beginPath();
-            ctx.moveTo(cx - 4, cy); ctx.lineTo(cx + 4, cy);
-            ctx.moveTo(cx, cy - 4); ctx.lineTo(cx, cy + 4);
-            ctx.moveTo(cx - 3, cy - 3); ctx.lineTo(cx + 3, cy + 3);
-            ctx.moveTo(cx - 3, cy + 3); ctx.lineTo(cx + 3, cy - 3);
-            ctx.stroke();
-          }
-          if ((fl * 3 + col) % 4 === 1) {
-            // Новогодняя гирлянда по верху окна
-            const colors = ['#ef4444', '#22c55e', '#3b82f6', '#eab308', '#ec4899'];
-            for (let g = 0; g < 6; g++) {
-              const gx = wx + 5 + g * 6.8;
-              const gy = wy + 4 + (g % 2) * 2.5;
-              ctx.fillStyle = colors[(g + fl) % colors.length];
-              ctx.beginPath();
-              ctx.arc(gx, gy, isNight ? 1.8 : 1.3, 0, Math.PI * 2);
-              ctx.fill();
-            }
+            ctx.arc(wx + 6 + g * 9, wy + 4 + (g % 2) * 2, 1.8, 0, Math.PI * 2);
+            ctx.fill();
           }
         }
+
+        // Подоконник
+        ctx.fillStyle = isWinter ? '#f1f5f9' : '#64748b';
+        ctx.fillRect(wx - 3, wy + wh, ww + 6, 4);
 
         // Балконы на 2–5 этажах (колонки 1 и 3)
         if (fl < 4 && (col === 1 || col === 3)) {
-          const balX = wx - 6, balY = wy + 16, balW = winW + 12, balH = 18;
-          const isGlazed = (fl === 1 && col === 1) || (fl === 3 && col === 3);
+          const balX = wx - 8;
+          const balY = wy + 16;
+          const balW = ww + 16;
+          const balH = 22;
 
-          // Бельевые верёвки с вещами на открытых балконах
-          if (!isGlazed) {
-            ctx.strokeStyle = isNight ? '#94a3b8' : '#57534e';
-            ctx.lineWidth = 0.9;
+          // Бельевые верёвки с одеждой над балконом
+          if (hash(winSeed + 9) > 0.35) {
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(balX + 2, wy + 5);
-            ctx.quadraticCurveTo(balX + balW / 2, wy + 9, balX + balW - 2, wy + 5);
+            ctx.moveTo(balX + 2, wy + 4);
+            ctx.quadraticCurveTo(balX + balW / 2, wy + 9, balX + balW - 2, wy + 4);
             ctx.stroke();
 
-            // Висящие вещи (футболка, полотенце, штаны)
-            const clothes = ['#38bdf8', '#f87171', '#facc15', '#a78bfa'];
-            ctx.fillStyle = clothes[(fl + col) % clothes.length];
-            ctx.fillRect(balX + 7, wy + 6, 8, 9);
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(balX + 20, wy + 7, 10, 8);
-            ctx.fillStyle = clothes[(fl + col + 2) % clothes.length];
-            ctx.fillRect(balX + 35, wy + 6, 7, 10);
-          } else {
-            // Застеклённый балкон (верхняя рама)
-            ctx.fillStyle = lit ? 'rgba(254, 240, 138, 0.5)' : 'rgba(148, 163, 184, 0.35)';
-            ctx.fillRect(balX + 1, wy + 1, balW - 2, 15);
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(balX + 1, wy + 1, balW - 2, 15);
+            // Вещи на верёвке (футболки, полотенца, штаны)
+            for (let item = 0; item < 3; item++) {
+              const ix = balX + 10 + item * 16;
+              const iy = wy + 6 + (item === 1 ? 2 : 0);
+              ctx.fillStyle = clothColors[(winSeed + item) % clothColors.length];
+              ctx.fillRect(ix, iy, 9, item === 1 ? 11 : 8);
+            }
           }
 
           // Ограждение балкона
-          ctx.fillStyle = isNight ? '#475569' : '#94a3b8';
+          ctx.fillStyle = col === 1 ? '#64748b' : '#475569';
           rRect(balX, balY, balW, balH, 2);
           ctx.fill();
-          ctx.strokeStyle = isNight ? '#1e293b' : '#64748b';
+          ctx.strokeStyle = '#1e293b';
           ctx.lineWidth = 1.2;
-          ctx.stroke();
+          ctx.strokeRect(balX, balY, balW, balH);
 
-          // Вертикальные ребра плиты балкона
-          ctx.beginPath();
-          ctx.moveTo(balX + balW * 0.33, balY); ctx.lineTo(balX + balW * 0.33, balY + balH);
-          ctx.moveTo(balX + balW * 0.66, balY); ctx.lineTo(balX + balW * 0.66, balY + balH);
-          ctx.stroke();
-
-          if (winter) {
+          // Снег на перилах балкона
+          if (isWinter) {
             ctx.fillStyle = '#f8fafc';
             ctx.fillRect(balX - 1, balY - 2, balW + 2, 3);
           }
@@ -251,17 +227,59 @@
       }
     }
 
-    // --- ПОДЪЕЗД С КОЗЫРЬКОМ И ДОМОФОНОМ ---
-    const px = bx + 174, py = groundY - 58;
-    // Портал подъезда
+    // Подъезд с козырьком, домофоном и табличкой адреса
+    const px = bx + bw * 0.5 - 32, py = groundY - 64;
     ctx.fillStyle = '#334155';
-    rRect(px - 4, py - 4, 64, 62, 3);
+    rRect(px - 6, py - 6, 76, 70, 3);
     ctx.fill();
-    // Металлическая дверь
+    // Металлическая дверь подъезда
     ctx.fillStyle = '#1e293b';
-    rRect(px + 2, py + 2, 52, 56, 2);
+    rRect(px + 6, py + 6, 52, 58, 2);
     ctx.fill();
-    // Домофон с зелёным индикатором
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(px + 42, py + 26, 6, 11);
+    // Стекло в двери и домофон
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(px + 24, py + 14, 16, 18);
     ctx.fillStyle = '#22c55e';
+    ctx.fillRect(px + 48, py + 32, 5, 8); // Огонёк домофона
+    // Козырёк
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(px - 14, py - 10, 92, 8);
+    if (isWinter) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(px - 14, py - 14, 92, 4);
+    }
+    // Табличка улицы
+    ctx.fillStyle = '#0369a1';
+    rRect(px - 22, py - 30, 108, 16, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('СВЕТЛАНСКАЯ, 45', px + 32, py - 19);
+
+    // --- 3. ДЕТАЛИЗИРОВАННЫЙ ДВОР И ДОРОГА ---
+    // Тротуар у дома
+    ctx.fillStyle = isWinter ? '#cbd5e1' : '#64748b';
+    ctx.fillRect(0, groundY, w, 26);
+    // Плитка на тротуаре
+    ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+    ctx.lineWidth = 1;
+    for (let tx = 0; tx < w; tx += 36) {
+      ctx.beginPath(); ctx.moveTo(tx, groundY); ctx.lineTo(tx, groundY + 26); ctx.stroke();
+    }
+
+    // Бордюр
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(0, groundY + 26, w, 6);
+
+    // Дворовая дорога (асфальт с текстурой, люком и разметкой)
+    const roadY = groundY + 32;
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, roadY, w, h - roadY);
+
+    // Пятна и трещинки на асфальте
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+    ctx.fillRect(110, roadY + 18, 46, 12);
+    ctx.fillRect(420, roadY + 42, 65, 14);
+    ctx.fillRect(710, roadY + 24, 52, 10);
+
+    // Канализационный люк
