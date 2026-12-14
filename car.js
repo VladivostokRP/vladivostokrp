@@ -5,7 +5,7 @@
   if (!Array.isArray(Game.cars)) Game.cars = [];
   Game.activeCar = null;
   Game.driveStyle = Game.driveStyle || 'normal';
-  let keys = {}, hornOsc = null, hornCtx = null, savedPlayerX = null;
+  let keys = {}, hornOsc = null, hornCtx = null;
 
   function startHorn() {
     if (hornOsc || !Game.activeCar) return;
@@ -31,15 +31,12 @@
     if (t.neon && t.neonOn) { ctx.shadowColor = t.neonColor || '#38bdf8'; ctx.shadowBlur = 18; ctx.fillStyle = t.neonColor || '#38bdf8'; ctx.fillRect(cx - w * 0.46, cy - 2, w * 0.92, 5); ctx.shadowBlur = 0; }
     else { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(cx - w / 2, cy - 3, w, 8); }
 
-    // Кузов, бамперы и сплиттер
     ctx.fillStyle = car.color || '#38bdf8'; rRect(cx - w / 2, cy - h - 6, w, h, 6); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(cx - w / 2 + 1, cy - h - 5, w - 2, h - 2);
-    ctx.fillStyle = '#090d16'; ctx.fillRect(cx - w * 0.48, cy - 8, w * 0.96, 4); // Нижний обвес
-    ctx.fillStyle = '#94a3b8'; ctx.fillRect(cx - w / 2 - 2, cy - 8, 8, 3); // Выхлопная труба
-
+    ctx.fillStyle = '#090d16'; ctx.fillRect(cx - w * 0.48, cy - 8, w * 0.96, 4);
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(cx - w / 2 - 2, cy - 8, 8, 3);
     if (t.spoiler) { ctx.fillStyle = '#090d16'; ctx.fillRect(cx - w / 2 - 4, cy - h - 16, 18, 4); ctx.fillRect(cx - w / 2 + 2, cy - h - 12, 4, 6); }
 
-    // Крыша, стойки и стёкла
     const winCol = t.tint ? '#090d16' : '#93c5fd';
     ctx.fillStyle = car.color || '#38bdf8';
     if (b === 'wagon' || b === 'suv') {
@@ -50,9 +47,8 @@
       ctx.fillRect(cx - w * 0.27, cy - h - 19, w * 0.22, 12); ctx.fillRect(cx + w * 0.01, cy - h - 19, w * 0.22, 12);
     }
 
-    // Дверные ручки, зеркало, решётка и фирменная оптика
     ctx.fillStyle = '#cbd5e1'; ctx.fillRect(cx - 10, cy - h + 2, 8, 2); ctx.fillRect(cx + 14, cy - h + 2, 8, 2);
-    ctx.fillStyle = car.color || '#38bdf8'; ctx.fillRect(cx + w * 0.2, cy - h - 10, 6, 5); // Боковое зеркало
+    ctx.fillStyle = car.color || '#38bdf8'; ctx.fillRect(cx + w * 0.2, cy - h - 10, 6, 5);
     if (mid === 'rolls') { ctx.fillStyle = '#f8fafc'; ctx.fillRect(cx + w / 2 - 7, cy - h - 5, 7, h - 2); ctx.fillRect(cx + w / 2 - 3, cy - h - 10, 2, 5); }
     else if (mid === 'merc' || mid === 'bmw') { ctx.fillStyle = '#090d16'; ctx.fillRect(cx + w / 2 - 6, cy - h - 3, 6, h - 5); ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2; ctx.strokeRect(cx + w / 2 - 6, cy - h - 3, 6, h - 5); }
     ctx.fillStyle = mid === 'bmw' ? '#38bdf8' : '#fef08a'; ctx.fillRect(cx + w / 2 - 5, cy - h - 3, 5, 5);
@@ -64,7 +60,6 @@
       if (fl) { ctx.fillStyle = 'rgba(59,130,246,0.45)'; ctx.beginPath(); ctx.arc(cx, cy - h - 27, 22, 0, 7); ctx.fill(); }
     }
 
-    // Колёса с тормозными суппортами и дисками
     const r = b === 'suv' ? 12 : 10;
     [cx - w * 0.31, cx + w * 0.31].forEach(wx => {
       ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(wx, cy, r, 0, 7); ctx.fill();
@@ -98,7 +93,7 @@
     if ((car.hp || 100) <= 10) return Game.notify('🔧 Машина разбита! Нужен ремонт в СТО.');
     if (!car.tuning) car.tuning = {};
     Game.activeCar = car;
-    Game.x = -9999; // Прячем фигурку игрока внутрь салона
+    Game.x = -9999;
     Game.carName = car.name;
     Game.carPlate = car.plate || '';
     if (typeof renderCarDash === 'function') renderCarDash();
@@ -109,7 +104,7 @@
     if (!Game.activeCar) return;
     stopHorn();
     Game.activeCar.loc = Game.location;
-    Game.x = Math.round(Game.activeCar.x); // Возвращаем игрока рядом с авто
+    Game.x = Math.round(Game.activeCar.x);
     Game.notify('🅿️ Припарковано: ' + Game.activeCar.name);
     Game.activeCar = null;
     const d = document.getElementById('car-dash-hud');
@@ -132,6 +127,7 @@
       stopHorn();
       Game.money = (Game.money || 0) + sellPrice;
       Game.x = Math.round(car.x);
+      if (Array.isArray(Game.items)) Game.items = Game.items.filter(i => i.id !== 'sts_' + car.id);
       Game.cars = Game.cars.filter(x => x.id !== car.id);
       Game.activeCar = null;
       if (!Game.cars.length) { Game.carName = ''; Game.carPlate = ''; }
@@ -151,14 +147,16 @@
     const fMult = st === 'calm' ? 0.8 : (st === 'aggr' ? 1.5 : 1.0);
     const crashRisk = st === 'calm' ? 0.02 : (st === 'aggr' ? 0.25 : 0.08);
     const layer = document.getElementById('modal-layer'); layer.innerHTML = '';
-    const box = mk('div', 'background:#0f172a;border:2px solid #38bdf8;border-radius:14px;padding:16px;width:360px;color:#fff;');
+    const box = mk('div', 'background:#0f172a;border:2px solid #38bdf8;border-radius:14px;padding:16px;width:360px;max-height:82vh;overflow-y:auto;color:#fff;');
     box.append(
       mk('div', 'font-size:15px;font-weight:800;color:#38bdf8;margin-bottom:4px;', '🗺️ Маршруты • ' + car.name),
       mk('div', 'font-size:11px;color:#94a3b8;margin-bottom:8px;', `Стиль: ${st === 'calm' ? 'Спокойный' : st === 'aggr' ? 'Агрессивный' : 'Нормальный'} • Риск ДТП: ${Math.round(crashRisk * 100)}%`)
     );
     [
-      { id: 'home', name: 'Вокзал / Центр города', fuel: 2.5, mins: 12 },
-      { id: 'yard', name: 'Жилой Двор (к УМВД)', fuel: 2.0, mins: 10 },
+      { id: 'station_square', name: 'Вокзал Владивосток', fuel: 2.5, mins: 12 },
+      { id: 'hospital_street', name: 'Больница ВКБ №1', fuel: 2.0, mins: 10 },
+      { id: 'police', name: 'УМВД / ГИБДД', fuel: 2.0, mins: 10 },
+      { id: 'yard', name: 'Жилой Двор', fuel: 2.0, mins: 10 },
       { id: 'parking', name: 'Городская Парковка', fuel: 2.0, mins: 10 },
       { id: 'car_salon', name: 'Автосалон Владивосток', fuel: 2.5, mins: 12 },
       { id: 'driving_school', name: 'Автошкола ВОА', fuel: 2.0, mins: 10 },
@@ -175,11 +173,14 @@
         Game.minute = (Game.minute || 0) + d.mins;
         while (Game.minute >= 60) { Game.minute -= 60; Game.hour = (Game.hour + 1) % 24; }
         car.loc = d.id; car.x = 280; Game.closeModal(); Game.setLocation(d.id, d.name, false, -9999);
+        setTimeout(() => { if (Game.activeCar) Game.x = -9999; }, 30);
+
+        const hasSts = car.reg || (Array.isArray(Game.items) && Game.items.some(i => i.id === 'sts_' + car.id || i.id === 'sts' || String(i.name || '').includes('СТС')));
         if (Math.random() < crashRisk) {
           const dmg = st === 'aggr' ? 28 : 15; car.hp = Math.max(5, (car.hp || 100) - dmg);
           Game.fines = (Game.fines || 0) + 1500;
           Game.notify(`💥 ДТП по пути! Прочность -${dmg}%, штраф ГИБДД +1 500 ₽.`);
-        } else if (!car.reg && Math.random() < 0.35) {
+        } else if (!hasSts && Math.random() < 0.35) {
           const fine = (car.regDays || 7) <= 0 ? 5000 : 1500; Game.fines = (Game.fines || 0) + fine;
           Game.notify(`👮 ДПС: Авто без учёта! Штраф +${fine} ₽ (всего: ${Game.fines} ₽).`);
         }
@@ -219,7 +220,10 @@
   setInterval(() => {
     const c = document.querySelector('canvas'), maxW = c ? c.width : 800, car = Game.activeCar;
     if (car) {
-      if (!car.reg && Game.carPlate && Game.carName === car.name) { car.reg = true; car.plate = Game.carPlate; }
+      if (!car.reg && Array.isArray(Game.items)) {
+        const stsItem = Game.items.find(i => i.id === 'sts_' + car.id || i.id === 'sts' || String(i.name || '').includes('СТС'));
+        if (stsItem) { car.reg = true; car.plate = car.plate || Game.carPlate || 'А 777 АА | 125 RUS'; }
+      }
       const t = car.tuning || {}, st = Game.driveStyle || 'normal';
       const spd = (st === 'calm' ? 3.8 : st === 'aggr' ? 8.2 : 5.5) * (t.stage1 ? 1.25 : 1);
       const burn = (st === 'calm' ? 0.01 : st === 'aggr' ? 0.026 : 0.016) * (t.stage1 ? 0.7 : 1);
