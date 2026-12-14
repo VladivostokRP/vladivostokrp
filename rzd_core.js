@@ -166,7 +166,12 @@
   let rzdTab = 1, openedRouteDetail = null;
   Game.setRzdTab = function(t) { rzdTab = t; openedRouteDetail = null; Game.refreshRzdUI(); };
   Game.viewRzdRoute = function(id) { openedRouteDetail = id; Game.refreshRzdUI(); };
-  Game.selectRzdRoute = function(id) { Game.rzd.selectedRouteId = id; Game.notify('✅ Рейс выбран! Идите в Депо и пройдите ТО в КПК.'); Game.refreshRzdUI(); };
+    Game.selectRzdRoute = function(id) {
+    Game.rzd.selectedRouteId = id;
+    Game.rzd.routeAssigned = true;
+    Game.notify('✅ Рейс назначен! Идите в Депо и пройдите ТО в КПК.');
+    Game.refreshRzdUI();
+  };
 
   Game.buildRzdAppHTML = function() {
     const r = Game.rzd;
