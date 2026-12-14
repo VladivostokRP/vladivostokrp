@@ -74,3 +74,92 @@
     }
   };
 })();
+(function() {
+  const EXTRA_SAVE_KEY = 'vladivostok_rp_extra_v1';
+
+  function saveExtraData() {
+    try {
+      const payload = {
+        money: Game.money,
+        bankPiggy: Game.bankPiggy || 0,
+        bankCredits: Game.bankCredits || [],
+        bankStocks: Game.bankStocks || {},
+        items: Game.items || [],
+        outfit: Game.outfit || {},
+        equippedLook: Game.equippedLook || {},
+        equippedItems: Game.equippedItems || {},
+        wearingHeadphones: !!Game.wearingHeadphones,
+        wearingGlasses: !!Game.wearingGlasses,
+        mallBuyCounts: Game.mallBuyCounts || { remi: 0, sportmaster: 0, m1000: 0 },
+        laptopBattery: Game.laptopBattery ?? 100,
+        selfEmployed: !!Game.selfEmployed,
+        portfolio: Game.portfolio || {},
+        rentFlats: Game.rentFlats || [],
+        rzd: Game.rzd || null,
+        rzdCab: (Game.rzdCab && Game.rzdCab.active && Game.rzdCab.route) ? {
+          active: true,
+          routeId: Game.rzdCab.route.id,
+          stopIdx: Game.rzdCab.stopIdx,
+          distToNext: Game.rzdCab.distToNext,
+          segmentTotal: Game.rzdCab.segmentTotal,
+          speed: Game.rzdCab.speed,
+          targetSpeed: Game.rzdCab.targetSpeed,
+          doorsOpen: Game.rzdCab.doorsOpen,
+          boardingProg: Game.rzdCab.boardingProg,
+          boardingDone: Game.rzdCab.boardingDone,
+          assistantOn: Game.rzdCab.assistantOn,
+          goingToDepo: Game.rzdCab.goingToDepo,
+          tripFines: Game.rzdCab.tripFines,
+          missedStops: Game.rzdCab.missedStops
+        } : null
+      };
+      localStorage.setItem(EXTRA_SAVE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+  function loadExtraData() {
+    try {
+      const raw = localStorage.getItem(EXTRA_SAVE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (typeof d.money === 'number') Game.money = d.money;
+      if (typeof d.bankPiggy === 'number') Game.bankPiggy = d.bankPiggy;
+      if (Array.isArray(d.bankCredits)) Game.bankCredits = d.bankCredits;
+      if (d.bankStocks) Game.bankStocks = d.bankStocks;
+      if (Array.isArray(d.items)) Game.items = d.items;
+      if (d.outfit) Game.outfit = d.outfit;
+      if (d.equippedLook) Game.equippedLook = d.equippedLook;
+      if (d.equippedItems) Game.equippedItems = d.equippedItems;
+      if (typeof d.wearingHeadphones === 'boolean') Game.wearingHeadphones = d.wearingHeadphones;
+      if (typeof d.wearingGlasses === 'boolean') Game.wearingGlasses = d.wearingGlasses;
+      if (d.mallBuyCounts) Game.mallBuyCounts = d.mallBuyCounts;
+      if (typeof d.laptopBattery === 'number') Game.laptopBattery = d.laptopBattery;
+      if (typeof d.selfEmployed === 'boolean') Game.selfEmployed = d.selfEmployed;
+      if (d.portfolio) Game.portfolio = d.portfolio;
+      if (Array.isArray(d.rentFlats)) Game.rentFlats = d.rentFlats;
+      if (d.rzd && Game.rzd) Object.assign(Game.rzd, d.rzd);
+
+      if (d.rzdCab && d.rzdCab.active && Game.rzdCab && Array.isArray(Game.rzdRoutes)) {
+        const rt = Game.rzdRoutes.find(x => x.id === d.rzdCab.routeId) || Game.rzdRoutes[0];
+        Object.assign(Game.rzdCab, d.rzdCab, { route: rt });
+        Game.setLocation('rzd_cab', 'Кабина ЭП3Д-0033 • ' + (rt.stops[d.rzdCab.stopIdx] || ''), true, -9999);
+        setTimeout(() => {
+          const sl = document.getElementById('cab-speed-slider');
+          const lb = document.getElementById('cab-target-lbl');
+          if (sl) sl.value = Math.round(Game.rzdCab.targetSpeed || 0);
+          if (lb) lb.textContent = Math.round(Game.rzdCab.targetSpeed || 0) + ' км/ч';
+        }, 150);
+      }
+      if (typeof Game.updateHUD === 'function') Game.updateHUD();
+    } catch (e) {}
+  }
+
+  const origSave = Game.save;
+  Game.save = function() {
+    if (origSave) origSave();
+    saveExtraData();
+  };
+
+  setInterval(saveExtraData, 3000);
+  window.addEventListener('beforeunload', saveExtraData);
+  window.addEventListener('load', () => setTimeout(loadExtraData, 120));
+})();
