@@ -338,4 +338,55 @@
     }
     ctx.restore();
   });
+    Game.equippedItems = Game.equippedItems || {};
+  const defaultCloth = {
+    head: { id: 'cloth_head', name: 'Вязаная шапка', icon: '🧢', type: 'cloth', slot: 'head' },
+    body: { id: 'cloth_body', name: 'Красная куртка', icon: '🧥', type: 'cloth', slot: 'body' },
+    legs: { id: 'cloth_legs', name: 'Синие джинсы', icon: '👖', type: 'cloth', slot: 'legs' },
+    shoes: { id: 'cloth_shoes', name: 'Зимние ботинки', icon: '🥾', type: 'cloth', slot: 'shoes' }
+  };
+
+  const prevUseForCloth = Game.useSelectedItem;
+  Game.useSelectedItem = function() {
+    const cells = document.querySelectorAll('#modal-layer div[onclick^="Game.selectInvSlot"]');
+    let selIdx = 0;
+    cells.forEach((el, i) => {
+      if (el.style.background.includes('30, 58, 138') || el.style.background.includes('#1e3a8a')) selIdx = i;
+    });
+    const item = Game.items[selIdx];
+    if (item && item.type === 'cloth' && item.slot && !Game.outfit[item.slot]) {
+      Game.equippedItems[item.slot] = Object.assign({}, item);
+    }
+    if (prevUseForCloth) prevUseForCloth();
+  };
+
+  Game.toggleEquip = function(slot) {
+    if (Game.outfit[slot]) {
+      const saved = Game.equippedItems[slot] || defaultCloth[slot];
+      Game.outfit[slot] = false;
+      delete Game.equippedItems[slot];
+      delete Game.equippedLook[slot];
+      Game.items.push(Object.assign({}, saved));
+      Game.notify('Снято: ' + saved.name);
+    }
+    Game.openInventory();
+  };
+
+  const origOpenInv = Game.openInventory;
+  Game.openInventory = function() {
+    origOpenInv();
+    const slotKeys = ['head', 'body', 'legs', 'shoes'];
+    const slotCards = document.querySelectorAll('#modal-layer div[onclick^="Game.toggleEquip"]');
+    slotKeys.forEach(k => {
+      if (Game.outfit[k] && Game.equippedItems[k]) {
+        const it = Game.equippedItems[k];
+        slotCards.forEach(card => {
+          if (card.getAttribute('onclick') === `Game.toggleEquip('${k}')`) {
+            card.children[0].textContent = it.icon;
+            card.children[1].children[1].textContent = it.name;
+          }
+        });
+      }
+    });
+  };
 })();
