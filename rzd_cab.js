@@ -345,9 +345,11 @@
     ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif';
     const nextStops = cab.route ? cab.route.stops.slice(stopIdx + 1, stopIdx + 4).join(' → ') : '';
     ctx.fillText('Далее по маршруту: ' + (nextStops || 'Конечная (возврат в ДЕПО)'), navX + 10, pY + 67);
-    if (cab.doorsOpen && !cab.boardingDone) {
+        if (cab.doorsOpen && !cab.boardingDone) {
       ctx.fillStyle = '#4ade80';
       ctx.fillText(`Посадка пассажиров: ${cab.boardingProg}%`, navX + 10, pY + 84);
     }
   };
+  Game.rzdCab = cab;
 })();
+
