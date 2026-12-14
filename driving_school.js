@@ -43,6 +43,15 @@
       layer.appendChild(box);
       return;
     }
+    if (Game.drivingPaid) {
+      const exGo = mk('button', 'background:#16a34a;color:#fff;border:none;padding:9px 14px;border-radius:8px;font-weight:700;cursor:pointer;margin-right:8px;', 'Начать экзамен');
+      exGo.onclick = () => Game.startTheoryExam();
+      const exClose = mk('button', 'background:#334155;color:#fff;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;', 'Выйти');
+      exClose.onclick = () => Game.closeModal();
+      box.append(mk('div', 'font-size:16px;font-weight:800;color:#4ade80;margin-bottom:8px;', '🎓 Обучение оплачено!'), mk('div', 'font-size:12px;margin-bottom:12px;', 'Вы допущены к сдаче теории ПДД и автодрома.'), exGo, exClose);
+      layer.appendChild(box);
+      return;
+    }
     const medOk = hasMed();
     box.append(
       mk('div', 'font-size:16px;font-weight:800;color:#38bdf8;margin-bottom:8px;', '🎓 Автошкола (Кат. B)'),
@@ -53,12 +62,17 @@
     pay.onclick = () => {
       if (!medOk) return Game.notify('❌ Сначала получите Медкарту в Больнице!');
       if (typeof Game.requestPayment === 'function') {
-        Game.requestPayment('Автошкола ВОА', 15000, () => Game.startTheoryExam());
+        Game.requestPayment('Автошкола ВОА', 15000, () => {
+          Game.drivingPaid = true;
+          setTimeout(() => Game.startTheoryExam(), 150);
+        });
         Game.closeModal();
         Game.setPhoneScreen('sms', 'all');
+        Game.notify('📩 Подтвердите оплату в СМС от ДВБанка!');
       } else {
         if (Game.money < 15000) return Game.notify('❌ Недостаточно денег!');
         Game.money -= 15000;
+        Game.drivingPaid = true;
         Game.startTheoryExam();
       }
     };
@@ -82,10 +96,10 @@
       qs[i].a.forEach((txt, idx) => {
         const b = mk('button', 'width:100%;text-align:left;background:#1e293b;color:#fff;border:1px solid #38bdf8;padding:9px;border-radius:8px;margin-top:6px;cursor:pointer;font-size:12px;', txt);
         b.onclick = () => {
-          if (idx !== qs[i].ok) { Game.closeModal(); return Game.notify('❌ Теория не сдана!'); }
+          if (idx !== qs[i].ok) { Game.closeModal(); return Game.notify('❌ Теория не сдана! Нажмите «Автошкола» для пересдачи.'); }
           i++;
           if (i < qs.length) show();
-          else { Game.notify('✅ Теория сдана! Практика на автодроме...'); Game.startAutodromeMiniGame(); }
+          else { Game.notify('✅ Теория сдана! Практика на автодроме...'); setTimeout(() => Game.startAutodromeMiniGame(), 150); }
         };
         box.appendChild(b);
       });
@@ -122,7 +136,7 @@
       const r = c.getBoundingClientRect(), nx = (e.clientX - r.left) * (360 / r.width), ny = (e.clientY - r.top) * (260 / r.height);
       car.ang = Math.atan2(ny - car.y, nx - car.x); car.x = nx; car.y = ny;
       const onRoad = (car.x >= 15 && car.x <= 345 && car.y >= 95 && car.y <= 175) || (car.x >= 285 && car.x <= 345 && car.y >= 25 && car.y <= 175);
-      if (!onRoad || cones.some(k => Math.hypot(car.x - k.x, car.y - k.y) < 16)) { alive = false; Game.closeModal(); return Game.notify('❌ Авария на автодроме! Экзамен провален.'); }
+      if (!onRoad || cones.some(k => Math.hypot(car.x - k.x, car.y - k.y) < 16)) { alive = false; Game.closeModal(); return Game.notify('❌ Авария на автодроме! Нажмите «Автошкола» для пересдачи.'); }
       if (car.x >= 292 && car.x <= 338 && car.y >= 30 && car.y <= 70) {
         alive = false; Game.items.push({ id: 'vu', name: 'В/У Категория B', icon: '🪪', type: 'doc' });
         Game.hour = (Game.hour + 2) % 24; Game.updateHUD(); Game.closeModal(); Game.notify('🎉 Права категории B получены!');
