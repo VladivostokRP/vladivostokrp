@@ -29,7 +29,7 @@
   const INDOORS = new Set(['apartment', 'shop', 'shop_247', 'hospital_lobby', 'hospital_ward', 'hospital_in', 'police_in', 'police_office', 'depot', 'cab']);
   const isIn = (k) => Boolean(Game.isIndoors || (k && (INDOORS.has(k) || /_in|interior|room/.test(k))));
 
-  Game.weatherState = { clouds: 0.3, precip: 'none', baseTemp: -9, outTemp: -9, outWeather: 'Морозно', lastHr: -1 };
+  Game.weatherState = { clouds: 0.35, precip: 'none', baseTemp: -9, outTemp: -9, outWeather: 'Морозно', lastHr: -1 };
   const drops = Array.from({ length: 90 }, (_, i) => ({ x: (i * 97) % 1200, y: (i * 53) % 650, r: 1.5 + (i % 4) * 0.6, s: 0.9 + (i % 5) * 0.35 }));
   const clouds = Array.from({ length: 8 }, (_, i) => ({ x: i * 190, y: 28 + (i % 4) * 24, w: 120 + (i % 3) * 42, h: 24 + (i % 2) * 8, s: 0.12 + (i % 4) * 0.04 }));
 
@@ -43,14 +43,23 @@
     this.weatherState.outTemp = this.weatherState.baseTemp + shift;
     this.temp = isIn(this.location) ? 22 : this.weatherState.outTemp;
     this.weather = isIn(this.location) ? 'Комнатная' : this.weatherState.outWeather;
-    if (this.updateHUD) this.updateHUD();
   };
+
+  if (typeof Game.updateHUD === 'function') {
+    const origHUD = Game.updateHUD.bind(Game);
+    Game.updateHUD = function() {
+      this.temp = isIn(this.location) ? 22 : this.weatherState.outTemp;
+      this.weather = isIn(this.location) ? 'Комнатная' : this.weatherState.outWeather;
+      origHUD();
+    };
+  }
 
   if (typeof Game.setLocation === 'function') {
     const origSet = Game.setLocation.bind(Game);
     Game.setLocation = function(id, name, indoors, x) {
       origSet(id, name, Boolean(indoors || isIn(id)), x);
       this.updateWeatherCycle(false);
+      if (this.updateHUD) this.updateHUD();
     };
   }
 
@@ -59,6 +68,7 @@
     if (Game.hour !== prevHr) {
       prevHr = Game.hour;
       Game.updateWeatherCycle(((Game.hour - Game.weatherState.lastHr + 24) % 24) >= 4);
+      if (Game.updateHUD) Game.updateHUD();
     }
   });
 
@@ -137,5 +147,5 @@
       }
     }
   }
-  setInterval(wrap, 1000); wrap(); Game.updateWeatherCycle(true);
+  setInterval(wrap, 1000); wrap(); Game.updateWeatherCycle(true); Game.updateHUD();
 })();
