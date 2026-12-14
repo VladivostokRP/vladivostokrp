@@ -17,16 +17,12 @@
   Game.phoneApps.gosuslugi = function(body, el, btn, tab) {
     const curTab = (tab === 'docs' || tab === 'services' || tab === 'notices') ? tab : 'docs';
 
-    // Шапка в стиле Госуслуг
     const head = el('div', 'background:linear-gradient(135deg,#0052b4,#1d4ed8);padding:9px 10px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;');
-    head.append(
-      el('div', 'font-weight:800;font-size:13px;letter-spacing:0.3px;', 'гос'),
-      el('div', 'font-size:10px;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:10px;', '✓ Подтверждена')
-    );
-    head.firstChild.innerHTML = 'гос<span style="color:#f87171;">услуги</span>';
+    const logo = el('div', 'font-weight:800;font-size:13px;letter-spacing:0.3px;');
+    logo.innerHTML = 'гос<span style="color:#f87171;">услуги</span>';
+    head.append(logo, el('div', 'font-size:10px;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:10px;', '✓ Подтверждена'));
     body.appendChild(head);
 
-    // Карточка гражданина
     const userCard = el('div', 'background:#1e293b;padding:8px;border-radius:9px;border:1px solid #334155;font-size:11px;line-height:1.35;');
     userCard.append(
       el('div', 'font-weight:700;color:#f8fafc;', 'Барбарис Дёса Григорьевич'),
@@ -35,7 +31,6 @@
     );
     body.appendChild(userCard);
 
-    // Вкладки
     const tabs = el('div', 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;');
     tabs.append(
       btn('📄 Документы', curTab === 'docs' ? '#2563eb' : '#1e293b', () => Game.setPhoneScreen('gosuslugi', 'docs')),
@@ -48,11 +43,10 @@
       const docs = [
         { title: 'Паспорт гражданина РФ', sub: 'Серия 05 20 № 482910 • МФЦ г. Владивостока', ok: true, badge: 'Действителен' },
         { title: 'Медицинский полис и карта', sub: hasDoc('мед') ? 'КГБУЗ ВКБ №1 • Оформлена' : 'Не оформлена (обратитесь в Больницу)', ok: hasDoc('мед'), badge: hasDoc('мед') ? 'Активен' : 'Нет данных' },
-        { title: 'Водительское удостоверение', sub: hasDoc('в/у') || hasDoc('прав') ? 'Категория B • ГИБДД Приморского края' : 'Не получено (пройдите Автошколу)', ok: hasDoc('в/у') || hasDoc('прав'), badge: (hasDoc('в/у') || hasDoc('прав')) ? 'Активно' : 'Не выдано' },
+        { title: 'Водительское удостоверение', sub: (hasDoc('в/у') || hasDoc('прав')) ? 'Категория B • ГИБДД Приморского края' : 'Не получено (пройдите Автошколу)', ok: hasDoc('в/у') || hasDoc('прав'), badge: (hasDoc('в/у') || hasDoc('прав')) ? 'Активно' : 'Не выдано' },
         { title: 'Свидетельство о рег. ТС (СТС)', sub: hasDoc('стс') ? '125 RUS • Зарегистрировано в УМВД' : 'Транспорт не зарегистрирован', ok: hasDoc('стс'), badge: hasDoc('стс') ? '125 RUS' : 'Нет авто' },
         { title: 'Недвижимость (ЕГРН)', sub: Game.houseOwned ? 'Кв. на ул. Светланская, 45' : 'В собственности объектов нет', ok: Boolean(Game.houseOwned), badge: Game.houseOwned ? 'Собственник' : 'Нет' }
       ];
-
       docs.forEach(d => {
         const card = el('div', 'background:#1e293b;padding:8px;border-radius:8px;border-left:3px solid ' + (d.ok ? '#22c55e' : '#64748b') + ';display:flex;justify-content:space-between;align-items:center;gap:6px;');
         const info = el('div', '');
@@ -71,7 +65,6 @@
         { name: 'Запись на приём к врачу', dept: 'Минздрав Приморского края', res: 'Вы записаны в регистратуру городской больницы Владивостока.' },
         { name: 'Подача заявления в ЗАГС', dept: 'Управление ЗАГС г. Владивостока', res: 'Заявление принято в обработку. Семейное положение: ' + (Game.married ? 'В браке' : 'Холост') + '.' }
       ];
-
       services.forEach(s => {
         const card = el('div', 'background:#1e293b;padding:8px;border-radius:8px;display:flex;flex-direction:column;gap:5px;');
         card.append(
@@ -100,23 +93,29 @@
     }
   };
 
-  // Автоматически добавляем иконку "Госуслуги" на главный экран телефона
-  if (typeof Game.openPhone === 'function') {
-    const origOpenPhone = Game.openPhone;
-    Game.openPhone = function(force) {
-      origOpenPhone.apply(this, arguments);
-      const st = Game.getPhoneState ? Game.getPhoneState() : { scr: 'home' };
-      if (st.scr === 'home') {
-        const grid = document.querySelector('#modal-layer div[style*="grid-template-columns:repeat(3,1fr)"]');
-        if (grid && !grid.querySelector('#app-icon-gosuslugi')) {
-          const it = document.createElement('div');
-          it.id = 'app-icon-gosuslugi';
-          it.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;';
-          it.innerHTML = '<div style="width:48px;height:48px;border-radius:13px;background:linear-gradient(135deg,#0052b4,#dc2626);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 12px rgba(37,99,235,0.45);">🏛️</div><div style="font-size:10px;font-weight:600;">Госуслуги</div>';
-          it.onclick = () => Game.setPhoneScreen('gosuslugi', 'docs');
-          grid.appendChild(it);
-        }
+  function injectIcon() {
+    const st = Game.getPhoneState ? Game.getPhoneState() : { scr: 'home' };
+    if (st.scr !== 'home') return;
+    const divs = document.querySelectorAll('#modal-layer div');
+    for (const d of divs) {
+      if (d.style && d.style.display === 'grid' && d.children.length >= 6 && !d.querySelector('#app-icon-gosuslugi')) {
+        const it = document.createElement('div');
+        it.id = 'app-icon-gosuslugi';
+        it.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;';
+        it.innerHTML = '<div style="width:48px;height:48px;border-radius:13px;background:linear-gradient(135deg,#0052b4,#dc2626);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 12px rgba(37,99,235,0.45);">🏛️</div><div style="font-size:10px;font-weight:600;">Госуслуги</div>';
+        it.onclick = () => Game.setPhoneScreen('gosuslugi', 'docs');
+        d.appendChild(it);
+        break;
       }
+    }
+  }
+
+  if (typeof Game.openPhone === 'function') {
+    const origOpen = Game.openPhone;
+    Game.openPhone = function(force) {
+      origOpen.apply(this, arguments);
+      injectIcon();
     };
   }
+  setInterval(injectIcon, 250);
 })();
