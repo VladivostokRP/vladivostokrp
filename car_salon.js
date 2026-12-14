@@ -23,7 +23,7 @@
     const sx = w - 185, sy = gY - 72;
     ctx.fillStyle = '#334155'; ctx.fillRect(sx + 68, sy + 38, 6, 36);
     ctx.fillStyle = '#0369a1'; rRect(sx, sy, 142, 40, 5); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('ПАРКОВКА →', sx + 71, sy + 16);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('ПАРКОВКА ->', sx + 71, sy + 16);
     ctx.font = '9px sans-serif'; ctx.fillStyle = '#bae6fd'; ctx.fillText('40 минут пешком', sx + 71, sy + 30);
   };
 
@@ -52,16 +52,32 @@
     layer.appendChild(box);
   };
 
-  Game.onTickHooks.push(function() {
-    if (Game.location === 'car_salon') {
-      if (Game.x >= 140 && Game.x <= 380) Game.addButton({ id: 'ctx_salon', icon: '🚘', label: 'Автосалон', color: 'green', onClick: () => Game.openCarSalon() });
-      else Game.removeButton('ctx_salon');
-      if (Game.x >= canvas.width - 230) Game.addButton({ id: 'ctx_walk_park', icon: '🚶', label: 'На Парковку (40м)', onClick: () => {
-        Game.minute += 40; while (Game.minute >= 60) { Game.minute -= 60; Game.hour = (Game.hour + 1) % 24; }
-        Game.hunger = Math.max(0, Game.hunger - 3); Game.setLocation('parking', 'Городская Парковка', false, 180);
+  setInterval(() => {
+    const inSalon = Game.location === 'car_salon';
+    const cEl = document.querySelector('canvas');
+    const maxW = (typeof canvas !== 'undefined' && canvas.width) ? canvas.width : (cEl ? cEl.width : 800);
+
+    const nearSalon = inSalon && Game.x >= 65 && Game.x <= 455;
+    const btnSalon = document.getElementById('btn-mod-ctx_salon');
+    if (nearSalon && !btnSalon) {
+      Game.addButton({ id: 'ctx_salon', icon: '🚘', label: 'Автосалон', color: 'green', onClick: () => Game.openCarSalon() });
+    } else if (!nearSalon && btnSalon) {
+      Game.removeButton('ctx_salon');
+    }
+
+    const nearWalk = inSalon && Game.x >= maxW - 240;
+    const btnWalk = document.getElementById('btn-mod-ctx_walk_park');
+    if (nearWalk && !btnWalk) {
+      Game.addButton({ id: 'ctx_walk_park', icon: '🚶', label: 'На Парковку (40м)', onClick: () => {
+        Game.minute = (Game.minute || 0) + 40;
+        while (Game.minute >= 60) { Game.minute -= 60; Game.hour = (Game.hour + 1) % 24; }
+        if (typeof Game.hunger === 'number') Game.hunger = Math.max(0, Game.hunger - 3);
+        if (typeof Game.updateHUD === 'function') Game.updateHUD();
+        Game.setLocation('parking', 'Городская Парковка', false, 180);
         Game.notify('🚶 Вы дошли пешком до Парковки (40 мин.)');
       }});
-      else Game.removeButton('ctx_walk_park');
-    } else { Game.removeButton('ctx_salon'); Game.removeButton('ctx_walk_park'); }
-  });
+    } else if (!nearWalk && btnWalk) {
+      Game.removeButton('ctx_walk_park');
+    }
+  }, 200);
 })();
