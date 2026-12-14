@@ -74,46 +74,50 @@
     Game.setLocation('station_platform1', curStop.includes('Владивосток') ? 'Платформа 1' : 'Станция: ' + curStop, false, 320);
     Game.notify('🚉 Вы вышли на платформу: ' + curStop);
   };
+    const cabBtnIds = ['cab_kpk', 'cab_horn', 'cab_doors', 'cab_asst', 'cab_stop', 'cab_depo', 'cab_exit'];
+
   function removeCabControls() {
-    const bar = document.getElementById('rzd-cab-hud'); if (bar) bar.remove();
-    ['cab_kpk', 'cab_exit'].forEach(id => Game.removeButton(id));
+    const slBox = document.getElementById('cab-panel-slider');
+    if (slBox) slBox.remove();
+    cabBtnIds.forEach(id => Game.removeButton(id));
   }
 
   function renderCabControls() {
     removeCabControls();
     if (!cab.active) return;
+
     Game.addButton({ id: 'cab_kpk', icon: '📟', label: 'КПК', color: 'blue', onClick: () => Game.openKPK() });
-    Game.addButton({ id: 'cab_exit', icon: '🚪', label: 'Выйти', color: 'red', onClick: () => Game.rzdExitCab() });
+    Game.addButton({ id: 'cab_horn', icon: '📯', label: 'Гудок', color: 'blue', onClick: () => playTrainHorn() });
+    Game.addButton({ id: 'cab_doors', icon: '🚪', label: 'Двери', color: 'blue', onClick: () => Game.rzdToggleDoors() });
+    Game.addButton({ id: 'cab_asst', icon: '👨‍✈️', label: 'Помощник', color: 'green', onClick: () => Game.rzdToggleAssistant() });
+    Game.addButton({ id: 'cab_stop', icon: '🛑', label: 'СТОП-КРАН', color: 'red', onClick: () => Game.rzdStopCrane() });
+    Game.addButton({ id: 'cab_depo', icon: '🏭', label: 'ДЕПО', color: 'blue', onClick: () => Game.rzdRequestDepo() });
+    Game.addButton({ id: 'cab_exit', icon: '🚶', label: 'Выйти', color: 'red', onClick: () => Game.rzdExitCab() });
 
-    const bar = document.createElement('div');
-    bar.id = 'rzd-cab-hud';
-    bar.style.cssText = 'position:fixed;bottom:8px;left:340px;right:175px;z-index:99999;background:rgba(15,23,42,0.95);border:1.5px solid #38bdf8;border-radius:10px;padding:5px 8px;display:flex;align-items:center;gap:6px;color:#fff;font-size:11px;flex-wrap:wrap;justify-content:center;';
-    bar.innerHTML = `
-      <div style="display:flex;align-items:center;gap:4px;background:#1e293b;padding:3px 7px;border-radius:6px;">
-        <span>🎚️</span><input id="cab-speed-slider" type="range" min="0" max="90" value="0" style="width:85px;cursor:pointer;">
-        <b id="cab-target-lbl" style="color:#38bdf8;min-width:42px;">0 км/ч</b>
-      </div>
-      <button id="cab-btn-horn" style="background:#eab308;color:#0f172a;border:none;padding:5px 8px;border-radius:5px;font-weight:800;cursor:pointer;">📯 Гудок</button>
-      <button id="cab-btn-doors" style="background:#0284c7;color:#fff;border:none;padding:5px 8px;border-radius:5px;font-weight:800;cursor:pointer;">🚪 Двери</button>
-      <button id="cab-btn-asst" style="background:#16a34a;color:#fff;border:none;padding:5px 8px;border-radius:5px;font-weight:800;cursor:pointer;">👨‍✈️ Помощник</button>
-      <button id="cab-btn-stop" style="background:#dc2626;color:#fff;border:none;padding:5px 8px;border-radius:5px;font-weight:900;cursor:pointer;">🛑 СТОП</button>
-      <button id="cab-btn-depo" style="background:#7c3aed;color:#fff;border:none;padding:5px 8px;border-radius:5px;font-weight:800;cursor:pointer;">🏭 ДЕПО</button>
-    `;
-    document.body.appendChild(bar);
+    const panel = document.getElementById('panel');
+    if (panel) {
+      const box = document.createElement('div');
+      box.id = 'cab-panel-slider';
+      box.style.cssText = 'width:132px;background:#0f172a;border:1.5px solid #38bdf8;border-radius:10px;padding:7px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:2px;';
+      box.innerHTML = `
+        <div style="font-size:10px;color:#94a3b8;font-weight:700;">🎚️ СКОРОСТЬ</div>
+        <b id="cab-target-lbl" style="font-size:12px;color:#38bdf8;">0 км/ч</b>
+        <input id="cab-speed-slider" type="range" min="0" max="90" value="0" style="width:116px;cursor:pointer;">
+      `;
+      panel.appendChild(box);
 
-    const sl = document.getElementById('cab-speed-slider');
-    sl.oninput = () => {
-      if (cab.doorsOpen && Number(sl.value) > 0) { sl.value = 0; return Game.notify('⛔ Сначала закройте двери!'); }
-      cab.assistantOn = false; cab.targetSpeed = Number(sl.value);
-      document.getElementById('cab-target-lbl').textContent = cab.targetSpeed + ' км/ч';
-    };
-    document.getElementById('cab-btn-horn').onclick = () => playTrainHorn();
-    document.getElementById('cab-btn-doors').onclick = () => Game.rzdToggleDoors();
-    document.getElementById('cab-btn-asst').onclick = () => Game.rzdToggleAssistant();
-    document.getElementById('cab-btn-stop').onclick = () => Game.rzdStopCrane();
-    document.getElementById('cab-btn-depo').onclick = () => Game.rzdRequestDepo();
+      const sl = document.getElementById('cab-speed-slider');
+      sl.oninput = () => {
+        if (cab.doorsOpen && Number(sl.value) > 0) {
+          sl.value = 0;
+          return Game.notify('⛔ Сначала закройте двери!');
+        }
+        cab.assistantOn = false;
+        cab.targetSpeed = Number(sl.value);
+        document.getElementById('cab-target-lbl').textContent = cab.targetSpeed + ' км/ч';
+      };
+    }
   }
-
   function finishRzdTrip() {
     const r = Game.rzd, rt = cab.route;
     cab.active = false; r.routeAssigned = false; removeCabControls();
