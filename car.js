@@ -152,7 +152,7 @@
       mk('div', 'font-size:15px;font-weight:800;color:#38bdf8;margin-bottom:4px;', '🗺️ Маршруты • ' + car.name),
       mk('div', 'font-size:11px;color:#94a3b8;margin-bottom:8px;', `Стиль: ${st === 'calm' ? 'Спокойный' : st === 'aggr' ? 'Агрессивный' : 'Нормальный'} • Риск ДТП: ${Math.round(crashRisk * 100)}%`)
     );
-    [
+        [
       { id: 'station_square', name: 'Вокзал Владивосток', fuel: 2.5, mins: 12 },
       { id: 'hospital_street', name: 'Больница ВКБ №1', fuel: 2.0, mins: 10 },
       { id: 'police', name: 'УМВД / ГИБДД', fuel: 2.0, mins: 10 },
@@ -162,8 +162,10 @@
       { id: 'driving_school', name: 'Автошкола ВОА', fuel: 2.0, mins: 10 },
       { id: 'gas_station', name: 'АЗС ННК (Заправка)', fuel: 1.5, mins: 8 },
       { id: 'car_service', name: 'Автосервис (СТО)', fuel: 2.0, mins: 10 },
-      { id: 'garages', name: 'Гаражный кооператив', fuel: 2.0, mins: 10 }
+      { id: 'garages', name: 'Гаражный кооператив', fuel: 2.0, mins: 10 },
+      { id: 'sedanka_city', name: 'ТРК «Седанка Сити»', fuel: 3.0, mins: 15 }
     ].forEach(d => {
+
       const chip = (car.tuning && car.tuning.stage1) ? 0.7 : 1.0;
       const needF = +(d.fuel * fMult * chip).toFixed(1);
       const btn = mk('button', 'width:100%;text-align:left;background:#1e293b;color:#fff;border:1px solid #38bdf8;padding:8px 10px;border-radius:8px;margin-top:6px;cursor:pointer;font-size:12px;', `🚘 ${d.name} (-${needF} л • ${d.mins} мин)`);
