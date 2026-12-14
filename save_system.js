@@ -5,7 +5,8 @@
     'day', 'month', 'year', 'hour', 'minute', 'weather', 'temp', 'outfit', 'items',
     'sms', 'contacts', 'calls', 'bankBlocked', 'credit', 'bankHistory', 'stocks',
     'houseOwned', 'houseRentDays', 'houseLight', 'fines', 'probationDays',
-    'carName', 'carPlate', 'taxiShift'
+    'carName', 'carPlate', 'taxiShift',
+    'cars', 'garagesOwned', 'driveStyle', 'drivingPaid', 'theoryPassed'
   ];
 
   Game.saveProgress = function(silent = false) {
@@ -19,12 +20,16 @@
     }
   };
 
+  Game.save = () => Game.saveProgress(true);
+
   Game.loadProgress = function(silent = false) {
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) { if (!silent) Game.notify('Сохранений пока нет'); return false; }
       const data = JSON.parse(raw);
       fields.forEach(f => { if (data[f] !== undefined) Game[f] = data[f]; });
+      if (!Array.isArray(Game.cars)) Game.cars = [];
+      if (Game.x < 0) Game.x = 280;
       document.getElementById('loc-title').textContent = Game.locationName || 'Вокзал';
       Game.updateHUD();
       if (!silent) Game.notify('📂 Сохранение загружено!');
@@ -41,12 +46,10 @@
     location.reload();
   };
 
-  // Загружаем прогресс при старте игры и включаем автосохранение каждые 10 сек
   setTimeout(() => Game.loadProgress(true), 100);
   setInterval(() => Game.saveProgress(true), 10000);
   window.addEventListener('beforeunload', () => Game.saveProgress(true));
 
-  // Добавляем кнопки в Телефон -> АДМИН
   const origOpenPhone = Game.openPhone;
   Game.openPhone = function(force) {
     origOpenPhone(force);
