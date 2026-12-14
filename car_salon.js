@@ -5,69 +5,89 @@
     { id: 'prius', name: 'Toyota Prius 30', price: 185000, tank: 45, color: '#38bdf8', desc: 'Экономичный гибрид' },
     { id: 'cruiser', name: 'Toyota Land Cruiser 200', price: 480000, tank: 93, color: '#0f172a', desc: 'Мощный внедорожник' }
   ];
-  const mk = (t, c, txt) => { const d = document.createElement(t); if (c) d.style.cssText = c; if (txt !== undefined) d.textContent = txt; return d; };
+
+  const mk = (t, c, txt) => {
+    const d = document.createElement(t);
+    if (c) d.style.cssText = c;
+    if (txt !== undefined) d.textContent = txt;
+    return d;
+  };
 
   Game.customScenes['car_salon'] = function(ctx, w, h) {
     const gY = h * 0.68;
     ctx.fillStyle = '#0284c7'; ctx.fillRect(0, 0, w, gY);
     ctx.fillStyle = '#1e293b'; ctx.fillRect(0, gY, w, h - gY);
     ctx.fillStyle = '#475569'; ctx.fillRect(0, gY, w, 22);
+
     const bx = 65, by = h * 0.18, bw = 390, bh = gY - by;
     ctx.fillStyle = '#0f172a'; rRect(bx, by, bw, bh, 6); ctx.fill();
     ctx.fillStyle = 'rgba(56, 189, 248, 0.32)'; rRect(bx + 14, by + 48, bw - 28, bh - 56, 4); ctx.fill();
     ctx.fillStyle = '#dc2626'; rRect(bx + 40, by + 10, bw - 80, 28, 5); ctx.fill();
+
     ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('ВЛАДИВОСТОК АВТО • САЛОН', bx + bw / 2, by + 29);
+
     ctx.fillStyle = '#ef4444'; rRect(bx + 135, gY - 34, 120, 22, 6); ctx.fill();
-    ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(bx + 162, gY - 12, 10, 0, Math.PI * 2); ctx.arc(bx + 228, gY - 12, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.arc(bx + 162, gY - 12, 10, 0, Math.PI * 2);
+    ctx.arc(bx + 228, gY - 12, 10, 0, Math.PI * 2);
+    ctx.fill();
+
     const sx = w - 185, sy = gY - 72;
     ctx.fillStyle = '#334155'; ctx.fillRect(sx + 68, sy + 38, 6, 36);
     ctx.fillStyle = '#0369a1'; rRect(sx, sy, 142, 40, 5); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('ПАРКОВКА ->', sx + 71, sy + 16);
     ctx.font = '9px sans-serif'; ctx.fillStyle = '#bae6fd'; ctx.fillText('40 минут пешком', sx + 71, sy + 30);
   };
-
   Game.openCarSalon = function() {
-    const layer = document.getElementById('modal-layer'); layer.innerHTML = '';
+    const layer = document.getElementById('modal-layer');
+    layer.innerHTML = '';
     const box = mk('div', 'background:#0f172a;border:2px solid #38bdf8;border-radius:14px;padding:16px;width:370px;max-height:82vh;overflow-y:auto;color:#fff;');
     const top = mk('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;');
-    top.append(mk('span', 'font-size:15px;font-weight:800;color:#38bdf8;', '🏢 Автосалон Владивосток'), Object.assign(mk('button', 'background:#7f1d1d;color:#fff;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;', '✕'), { onclick: () => Game.closeModal() }));
+    const closeBtn = mk('button', 'background:#7f1d1d;color:#fff;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;', '✕');
+    closeBtn.onclick = () => Game.closeModal();
+    top.append(mk('span', 'font-size:15px;font-weight:800;color:#38bdf8;', '🏢 Автосалон Владивосток'), closeBtn);
     box.appendChild(top);
 
     SALON_CARS.forEach(car => {
       const row = mk('div', 'background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;');
       const info = mk('div', '');
-      info.append(mk('div', 'font-weight:700;font-size:13px;', '🚘 ' + car.name), mk('div', 'font-size:11px;color:#94a3b8;', car.desc + ' • Бак ' + car.tank + 'л'), mk('div', 'font-size:12px;font-weight:700;color:#4ade80;', car.price.toLocaleString('ru-RU') + ' ₽'));
+      info.append(
+        mk('div', 'font-weight:700;font-size:13px;', '🚘 ' + car.name),
+        mk('div', 'font-size:11px;color:#94a3b8;', car.desc + ' • Бак ' + car.tank + 'л'),
+        mk('div', 'font-size:12px;font-weight:700;color:#4ade80;', car.price.toLocaleString('ru-RU') + ' ₽')
+      );
       const buy = mk('button', 'background:#16a34a;color:#fff;border:none;padding:7px 12px;border-radius:8px;font-weight:700;cursor:pointer;font-size:11px;', 'Купить');
       buy.onclick = () => {
         if (Game.carName) return Game.notify('У вас уже есть авто (' + Game.carName + ')!');
         Game.requestPayment('Покупка авто: ' + car.name, car.price, () => {
           Object.assign(Game, { carName: car.name, carColor: car.color, carFuel: car.tank, carMaxFuel: car.tank, carHp: 100, carLoc: 'parking', carX: 360, carRegDaysLeft: 7, carRegistered: false });
+          if (typeof Game.save === 'function') Game.save();
           Game.notify('🎉 ' + car.name + ' доставлен на Парковку! Поставьте на учёт в УМВД за 7 дней.');
         });
-        Game.closeModal(); Game.setPhoneScreen('sms', 'all');
+        Game.closeModal();
+        Game.setPhoneScreen('sms', 'all');
       };
-      row.append(info, buy); box.appendChild(row);
+      row.append(info, buy);
+      box.appendChild(row);
     });
     layer.appendChild(box);
   };
 
   setInterval(() => {
-    const inSalon = Game.location === 'car_salon';
     const cEl = document.querySelector('canvas');
     const maxW = (typeof canvas !== 'undefined' && canvas.width) ? canvas.width : (cEl ? cEl.width : 800);
 
-    const nearSalon = inSalon && Game.x >= 65 && Game.x <= 455;
-    const btnSalon = document.getElementById('btn-mod-ctx_salon');
-    if (nearSalon && !btnSalon) {
+    const nearSalon = Game.location === 'car_salon' && Game.x >= 65 && Game.x <= 455;
+    if (nearSalon && !document.getElementById('btn-mod-ctx_salon')) {
       Game.addButton({ id: 'ctx_salon', icon: '🚘', label: 'Автосалон', color: 'green', onClick: () => Game.openCarSalon() });
-    } else if (!nearSalon && btnSalon) {
+    } else if (!nearSalon && document.getElementById('btn-mod-ctx_salon')) {
       Game.removeButton('ctx_salon');
     }
 
-    const nearWalk = inSalon && Game.x >= maxW - 240;
-    const btnWalk = document.getElementById('btn-mod-ctx_walk_park');
-    if (nearWalk && !btnWalk) {
+    const nearWalkPark = Game.location === 'car_salon' && Game.x >= maxW - 240;
+    if (nearWalkPark && !document.getElementById('btn-mod-ctx_walk_park')) {
       Game.addButton({ id: 'ctx_walk_park', icon: '🚶', label: 'На Парковку (40м)', onClick: () => {
         Game.minute = (Game.minute || 0) + 40;
         while (Game.minute >= 60) { Game.minute -= 60; Game.hour = (Game.hour + 1) % 24; }
@@ -76,7 +96,7 @@
         Game.setLocation('parking', 'Городская Парковка', false, 180);
         Game.notify('🚶 Вы дошли пешком до Парковки (40 мин.)');
       }});
-    } else if (!nearWalk && btnWalk) {
+    } else if (!nearWalkPark && document.getElementById('btn-mod-ctx_walk_park')) {
       Game.removeButton('ctx_walk_park');
     }
   }, 200);
