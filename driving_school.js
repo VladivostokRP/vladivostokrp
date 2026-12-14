@@ -9,8 +9,8 @@
     ].forEach(r => { if (!Game.taxiRoutes.some(x => x.id === r.id)) Game.taxiRoutes.push(r); });
   }
 
-  const hasMed = () => Game.items.some(i => i.id === 'med' || i.id === 'medcard' || String(i.name || '').toLowerCase().includes('мед'));
-  const hasVU = () => Game.items.some(i => i.id === 'vu' || String(i.name || '').toLowerCase().includes('водительск'));
+  const hasMed = () => Array.isArray(Game.items) && Game.items.some(i => i.id === 'med' || i.id === 'medcard' || String(i.name || '').toLowerCase().includes('мед'));
+  const hasVU = () => Array.isArray(Game.items) && Game.items.some(i => i.id === 'vu' || String(i.name || '').toLowerCase().includes('водительск'));
   const mk = (t, c, txt) => { const d = document.createElement(t); if (c) d.style.cssText = c; if (txt !== undefined) d.textContent = txt; return d; };
 
   Game.customScenes['driving_school'] = function(ctx, w, h) {
@@ -33,21 +33,38 @@
   };
 
   Game.openDrivingSchool = function() {
-    const layer = document.getElementById('modal-layer'); layer.innerHTML = '';
+    const layer = document.getElementById('modal-layer');
+    layer.innerHTML = '';
     const box = mk('div', 'background:#0f172a;border:2px solid #38bdf8;border-radius:14px;padding:18px;width:340px;color:#fff;');
     if (hasVU()) {
-      box.append(mk('div', 'font-size:16px;font-weight:800;color:#4ade80;', '🎓 Автошкола ВОА'), mk('div', 'font-size:12px;margin:10px 0;', 'Права категории B уже получены!'), Object.assign(mk('button', 'background:#334155;color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;', 'Закрыть'), { onclick: () => Game.closeModal() }));
-      return layer.appendChild(box);
+      const okB = mk('button', 'background:#334155;color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;', 'Закрыть');
+      okB.onclick = () => Game.closeModal();
+      box.append(mk('div', 'font-size:16px;font-weight:800;color:#4ade80;', '🎓 Автошкола ВОА'), mk('div', 'font-size:12px;margin:10px 0;', 'Права категории B уже получены!'), okB);
+      layer.appendChild(box);
+      return;
     }
     const medOk = hasMed();
-    box.append(mk('div', 'font-size:16px;font-weight:800;color:#38bdf8;margin-bottom:8px;', '🎓 Автошкола (Кат. B)'), mk('div', 'font-size:12px;margin-bottom:4px;', 'Паспорт: ✅ Есть | Медкарта: ' + (medOk ? '✅ Есть' : '❌ Нет')), mk('div', 'font-size:12px;font-weight:700;margin-bottom:12px;', 'Стоимость: 15 000 ₽'));
+    box.append(
+      mk('div', 'font-size:16px;font-weight:800;color:#38bdf8;margin-bottom:8px;', '🎓 Автошкола (Кат. B)'),
+      mk('div', 'font-size:12px;margin-bottom:4px;', 'Паспорт: ✅ Есть | Медкарта: ' + (medOk ? '✅ Есть' : '❌ Нет')),
+      mk('div', 'font-size:12px;font-weight:700;margin-bottom:12px;', 'Стоимость: 15 000 ₽')
+    );
     const pay = mk('button', 'background:' + (medOk ? '#16a34a' : '#475569') + ';color:#fff;border:none;padding:9px 14px;border-radius:8px;font-weight:700;cursor:pointer;margin-right:8px;', 'Оплатить 15 000 ₽');
     pay.onclick = () => {
       if (!medOk) return Game.notify('❌ Сначала получите Медкарту в Больнице!');
-      Game.requestPayment('Автошкола ВОА', 15000, () => Game.startTheoryExam());
-      Game.closeModal(); Game.setPhoneScreen('sms', 'all');
+      if (typeof Game.requestPayment === 'function') {
+        Game.requestPayment('Автошкола ВОА', 15000, () => Game.startTheoryExam());
+        Game.closeModal();
+        Game.setPhoneScreen('sms', 'all');
+      } else {
+        if (Game.money < 15000) return Game.notify('❌ Недостаточно денег!');
+        Game.money -= 15000;
+        Game.startTheoryExam();
+      }
     };
-    box.append(pay, Object.assign(mk('button', 'background:#334155;color:#fff;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;', 'Выйти'), { onclick: () => Game.closeModal() }));
+    const exB = mk('button', 'background:#334155;color:#fff;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;', 'Выйти');
+    exB.onclick = () => Game.closeModal();
+    box.append(pay, exB);
     layer.appendChild(box);
   };
 
@@ -58,14 +75,17 @@
       { q: 'Билет 2/2: Максимальная скорость в городе РФ?', a: ['80 км/ч', '60 км/ч', '110 км/ч'], ok: 1 }
     ];
     function show() {
-      const layer = document.getElementById('modal-layer'); layer.innerHTML = '';
+      const layer = document.getElementById('modal-layer');
+      layer.innerHTML = '';
       const box = mk('div', 'background:#0f172a;border:2px solid #38bdf8;border-radius:14px;padding:18px;width:340px;color:#fff;');
       box.append(mk('div', 'font-size:14px;font-weight:800;color:#38bdf8;', '📘 Теория ПДД'), mk('div', 'font-size:12px;margin:10px 0;', qs[i].q));
       qs[i].a.forEach((txt, idx) => {
         const b = mk('button', 'width:100%;text-align:left;background:#1e293b;color:#fff;border:1px solid #38bdf8;padding:9px;border-radius:8px;margin-top:6px;cursor:pointer;font-size:12px;', txt);
         b.onclick = () => {
           if (idx !== qs[i].ok) { Game.closeModal(); return Game.notify('❌ Теория не сдана!'); }
-          i++; if (i < qs.length) show(); else { Game.notify('✅ Теория сдана! Практика на автодроме...'); Game.startAutodromeMiniGame(); }
+          i++;
+          if (i < qs.length) show();
+          else { Game.notify('✅ Теория сдана! Практика на автодроме...'); Game.startAutodromeMiniGame(); }
         };
         box.appendChild(b);
       });
@@ -75,7 +95,8 @@
   };
 
   Game.startAutodromeMiniGame = function() {
-    const layer = document.getElementById('modal-layer'); layer.innerHTML = '';
+    const layer = document.getElementById('modal-layer');
+    layer.innerHTML = '';
     const box = mk('div', 'background:#0f172a;border:2px solid #eab308;border-radius:14px;padding:12px;width:390px;color:#fff;text-align:center;');
     const c = document.createElement('canvas'); c.width = 360; c.height = 260;
     c.style.cssText = 'background:#15803d;border-radius:10px;border:1px solid #475569;touch-action:none;cursor:grab;display:block;margin:8px auto;';
@@ -110,8 +131,13 @@
     draw();
   };
 
-  Game.onTickHooks.push(function() {
-    if (Game.location === 'driving_school' && Game.x >= 160 && Game.x <= 340) Game.addButton({ id: 'ctx_ds', icon: '🎓', label: 'Автошкола', color: 'green', onClick: () => Game.openDrivingSchool() });
-    else Game.removeButton('ctx_ds');
-  });
+  setInterval(() => {
+    const near = Game.location === 'driving_school' && Game.x >= 50 && Game.x <= 460;
+    const exists = document.getElementById('btn-mod-ctx_ds');
+    if (near && !exists) {
+      Game.addButton({ id: 'ctx_ds', icon: '🎓', label: 'Автошкола', color: 'green', onClick: () => Game.openDrivingSchool() });
+    } else if (!near && exists) {
+      Game.removeButton('ctx_ds');
+    }
+  }, 200);
 })();
