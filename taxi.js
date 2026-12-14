@@ -2,13 +2,15 @@
   Game.taxiShift = false;
   let activeOrder = null, taxiCar = null;
 
-  Game.taxiRoutes = [
+    Game.taxiRoutes = [
     { id: 'station_square', name: 'Вокзал Владивосток', price: 250, x: 220 },
     { id: 'shop_247_out', realLoc: 'station_square', name: 'Супермаркет 24/7', price: 200, x: 640 },
     { id: 'hospital_street', name: 'Больница ВКБ №1', price: 320, x: 300 },
     { id: 'yard', name: 'Жилой Двор', price: 380, x: 240 },
-    { id: 'police', name: 'УМВД / ГИБДД', price: 350, x: 260 }
+    { id: 'police', name: 'УМВД / ГИБДД', price: 350, x: 260 },
+    { id: 'sedanka_city', name: 'ТРК «Седанка Сити»', price: 450, x: 460 }
   ];
+
 
   Game.onTickHooks.push(function() {
     if (!taxiCar) return;
