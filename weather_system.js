@@ -26,8 +26,13 @@
       { name: 'Дождь', minT: 2, maxT: 11, clouds: 0.92, precip: 'rain' }
     ]
   };
+  const OUTDOORS = new Set(['station_square', 'yard', 'hospital_street', 'police', 'driving_school', 'car_salon', 'parking', 'gas_station', 'car_service']);
   const INDOORS = new Set(['apartment', 'shop', 'shop_247', 'hospital_lobby', 'hospital_ward', 'hospital_in', 'police_in', 'police_office', 'depot', 'cab']);
-  const isIn = (k) => Boolean(Game.isIndoors || (k && (INDOORS.has(k) || /_in|interior|room/.test(k))));
+  const isIn = (k) => {
+    if (k && OUTDOORS.has(k)) return false;
+    if (k && (INDOORS.has(k) || /_in|interior|room/.test(k))) return true;
+    return Boolean(Game.isIndoors);
+  };
 
   Game.weatherState = { clouds: 0.35, precip: 'none', baseTemp: -9, outTemp: -9, outWeather: 'Морозно', lastHr: -1 };
   const drops = Array.from({ length: 90 }, (_, i) => ({ x: (i * 97) % 1200, y: (i * 53) % 650, r: 1.5 + (i % 4) * 0.6, s: 0.9 + (i % 5) * 0.35 }));
@@ -41,15 +46,17 @@
     }
     const shift = (this.hour >= 12 && this.hour <= 17) ? 3 : (this.hour <= 6 ? -3 : 0);
     this.weatherState.outTemp = this.weatherState.baseTemp + shift;
-    this.temp = isIn(this.location) ? 22 : this.weatherState.outTemp;
-    this.weather = isIn(this.location) ? 'Комнатная' : this.weatherState.outWeather;
+    this.isIndoors = isIn(this.location);
+    this.temp = this.isIndoors ? 22 : this.weatherState.outTemp;
+    this.weather = this.isIndoors ? 'Комнатная' : this.weatherState.outWeather;
   };
 
   if (typeof Game.updateHUD === 'function') {
     const origHUD = Game.updateHUD.bind(Game);
     Game.updateHUD = function() {
-      this.temp = isIn(this.location) ? 22 : this.weatherState.outTemp;
-      this.weather = isIn(this.location) ? 'Комнатная' : this.weatherState.outWeather;
+      this.isIndoors = isIn(this.location);
+      this.temp = this.isIndoors ? 22 : this.weatherState.outTemp;
+      this.weather = this.isIndoors ? 'Комнатная' : this.weatherState.outWeather;
       origHUD();
     };
   }
@@ -57,7 +64,8 @@
   if (typeof Game.setLocation === 'function') {
     const origSet = Game.setLocation.bind(Game);
     Game.setLocation = function(id, name, indoors, x) {
-      origSet(id, name, Boolean(indoors || isIn(id)), x);
+      const realIn = OUTDOORS.has(id) ? false : Boolean(indoors || isIn(id));
+      origSet(id, name, realIn, x);
       this.updateWeatherCycle(false);
       if (this.updateHUD) this.updateHUD();
     };
