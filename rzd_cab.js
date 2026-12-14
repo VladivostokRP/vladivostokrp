@@ -301,4 +301,15 @@
     ctx.fillStyle = '#facc15'; ctx.font = 'bold 11px sans-serif';
     ctx.fillText(`Станция: ${stopName} • До неё: ${Math.max(0, cab.distToNext).toFixed(1)} км` + (cab.doorsOpen && !cab.boardingDone ? ` • Посадка: ${cab.boardingProg}%` : ''), navX + 8, pY + 40);
   };
+    Game.onTickHooks.push(function() {
+    if (Game.location === 'rzd_cab') {
+      cab.active = true;
+      if (!document.getElementById('cab-panel-slider')) {
+        renderCabControls();
+      }
+    } else if (document.getElementById('cab-panel-slider')) {
+      removeCabControls();
+    }
+  });
+
 })();
