@@ -234,4 +234,108 @@
 
   patchInvUse();
   window.addEventListener('load', patchInvUse);
+    Game.equippedLook = Game.equippedLook || {};
+
+  function getStyleFromName(name, slot) {
+    const n = String(name || '').toLowerCase();
+    if (slot === 'head') {
+      if (n.includes('кепк')) return { style: 'cap', color: n.includes('бел') ? '#f8fafc' : '#0f172a' };
+      if (n.includes('панам')) return { style: 'hat', color: '#d97706' };
+      if (n.includes('ушанк')) return { style: 'ushanka', color: '#78350f' };
+      if (n.includes('балаклав')) return { style: 'mask', color: '#111827' };
+      if (n.includes('шлем')) return { style: 'helmet', color: '#e2e8f0' };
+      return { style: 'beanie', color: n.includes('син') ? '#1d4ed8' : n.includes('nike') ? '#0f172a' : '#475569' };
+    }
+    if (slot === 'body') {
+      if (n.includes('костюм') && (n.includes('делов') || n.includes('смокинг'))) return { style: 'suit', color: n.includes('син') ? '#1e3a8a' : n.includes('сер') ? '#64748b' : '#0f172a' };
+      if (n.includes('пиджак')) return { style: 'suit', color: n.includes('корич') ? '#78350f' : n.includes('син') ? '#1e3a8a' : '#1e293b' };
+      if (n.includes('пальто') || n.includes('тренч')) return { style: 'coat', color: (n.includes('беж') || n.includes('песоч') || n.includes('кэмел')) ? '#d6b88d' : '#1e293b' };
+      if (n.includes('спорткостюм')) return { style: 'sport', color: n.includes('син') ? '#2563eb' : n.includes('сер') ? '#94a3b8' : '#111827' };
+      if (n.includes('футболк') || n.includes('поло') || n.includes('майк')) return { style: 'tshirt', color: n.includes('бел') ? '#f8fafc' : n.includes('син') ? '#2563eb' : n.includes('красн') ? '#dc2626' : '#1e293b' };
+      return { style: 'jacket', color: n.includes('хаки') ? '#3f6212' : n.includes('columbia') ? '#0284c7' : n.includes('adidas') ? '#1d4ed8' : '#dc2626' };
+    }
+    if (slot === 'legs') {
+      if (n.includes('шорт')) return { style: 'shorts', color: n.includes('джинс') ? '#2563eb' : '#0f172a' };
+      if (n.includes('беж') || n.includes('чинос')) return { style: 'pants', color: '#d6b88d' };
+      if (n.includes('хаки')) return { style: 'pants', color: '#3f6212' };
+      if (n.includes('чёрн') || n.includes('черн') || n.includes('классич') || n.includes('adidas')) return { style: 'pants', color: '#111827' };
+      return { style: 'pants', color: '#1e3a8a' };
+    }
+    if (slot === 'shoes') {
+      return { style: 'shoes', color: n.includes('бел') ? '#f8fafc' : n.includes('корич') ? '#78350f' : n.includes('puma') ? '#ef4444' : '#111827' };
+    }
+    return null;
+  }
+
+  const baseUse = Game.useSelectedItem;
+  Game.useSelectedItem = function() {
+    const cells = document.querySelectorAll('#modal-layer div[onclick^="Game.selectInvSlot"]');
+    let selIdx = 0;
+    cells.forEach((el, i) => {
+      if (el.style.background.includes('30, 58, 138') || el.style.background.includes('#1e3a8a')) selIdx = i;
+    });
+    const item = Game.items[selIdx];
+    if (item && item.type === 'cloth' && item.slot && !Game.outfit[item.slot]) {
+      Game.equippedLook[item.slot] = getStyleFromName(item.name, item.slot);
+    }
+    if (baseUse) baseUse();
+  };
+
+  const baseToggle = Game.toggleEquip;
+  Game.toggleEquip = function(slot) {
+    if (Game.outfit[slot]) delete Game.equippedLook[slot];
+    if (baseToggle) baseToggle(slot);
+  };
+
+  Game.onTickHooks.push(function() {
+    if (Game.activeCar) return;
+    const y = canvas.height * 0.84, lk = Game.equippedLook || {};
+    ctx.save(); ctx.translate(Game.x, y);
+
+    if (Game.outfit.legs && lk.legs) {
+      ctx.fillStyle = lk.legs.color;
+      const len = lk.legs.style === 'shorts' ? 14 : 26;
+      if (lk.legs.style === 'shorts') { ctx.fillStyle = '#f1c27d'; ctx.fillRect(-11, -34, 9, 26); ctx.fillRect(2, -34, 9, 26); ctx.fillStyle = lk.legs.color; }
+      ctx.fillRect(-11, -34, 9, len); ctx.fillRect(2, -34, 9, len);
+    }
+    if (Game.outfit.shoes && lk.shoes) {
+      ctx.fillStyle = lk.shoes.color;
+      ctx.fillRect(-13, -8, 12, 8); ctx.fillRect(1, -8, 12, 8);
+    }
+    if (Game.outfit.body && lk.body) {
+      const b = lk.body;
+      if (b.style === 'tshirt') {
+        ctx.fillStyle = '#f1c27d'; ctx.fillRect(-15, -66, 30, 34);
+        ctx.fillStyle = b.color; rRect(-13, -66, 26, 32, 4); ctx.fill();
+      } else {
+        ctx.fillStyle = b.color;
+        rRect(-15, -66, 30, b.style === 'coat' ? 42 : 34, 6); ctx.fill();
+        if (b.style === 'suit') {
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-4, -66); ctx.lineTo(4, -66); ctx.lineTo(0, -52); ctx.fill();
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(-1.5, -64, 3, 14);
+        } else if (b.style === 'sport') {
+          ctx.fillStyle = '#fff'; ctx.fillRect(-14, -64, 2, 30); ctx.fillRect(12, -64, 2, 30);
+        }
+      }
+    }
+    if (Game.outfit.head && lk.head) {
+      const hd = lk.head;
+      ctx.fillStyle = hd.color;
+      if (hd.style === 'mask') {
+        ctx.beginPath(); ctx.arc(0, -76, 11.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f1c27d'; ctx.fillRect(-7, -79, 14, 4);
+      } else {
+        ctx.beginPath(); ctx.arc(0, -79, 11.5, Math.PI, 0); ctx.fill();
+        if (hd.style === 'cap') ctx.fillRect(Game.dir > 0 ? 0 : -18, -81, 18, 3);
+        else if (hd.style === 'ushanka') { ctx.fillRect(-13, -80, 4, 11); ctx.fillRect(9, -80, 4, 11); }
+        else ctx.fillRect(-11.5, -80, 23, 5);
+      }
+    }
+    if (Game.wearingGlasses) {
+      ctx.fillStyle = '#090d16'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1;
+      ctx.fillRect(-9, -79, 7, 4); ctx.fillRect(2, -79, 7, 4);
+      ctx.beginPath(); ctx.moveTo(-2, -77); ctx.lineTo(2, -77); ctx.stroke();
+    }
+    ctx.restore();
+  });
 })();
