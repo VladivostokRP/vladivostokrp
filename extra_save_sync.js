@@ -1,30 +1,51 @@
-// extra_save_sync.js — Полная синхронизация сохранений всех модулей игры (v3)
+// extra_save_sync.js — Синхронизация сохранений всех модулей (v4, с защитой от удвоения предметов)
 (function() {
-  if (window._extraSaveSyncV3Loaded) return;
-  window._extraSaveSyncV3Loaded = true;
+  if (window._extraSaveSyncV4Loaded) return;
+  window._extraSaveSyncV4Loaded = true;
 
   const SAVE_KEY = 'vladivostok_rp_modules_v2';
   const LEGACY_KEY = 'vladivostok_rp_modules_v1';
 
   const STATE_KEYS = [
-    // Инвентарь, одежда и базовые параметры
-    'items', 'outfit', 'wardrobe', 'fridgeItems',
+    'outfit', 'wardrobe', 'fridgeItems',
     'energy', 'hasCold', 'illness',
-
-    // Документы, медкомиссия, В/У, военник, трудовая
     'hasMedCard', 'medCommissionPassed', 'medCommission',
     'hasDriverLicense', 'driverLicense', 'hasMilitaryId', 'militaryId',
     'careerDocs', 'workBook', 'laborBook',
-
-    // ЖКХ, связь, прописка, авто
     'gkhBill', 'extraElectricBill', 'gosNotices', 'sms',
     'houseOwned', 'houseRentDays', 'residenceAddress', 'inOwnHouse',
     'cars', 'carBuyTotalDays', 'hasSts',
-
-    // Все новые модули (СМП, ВБ, М.Видео/ПК, Часы/Музыка, Зелёный угол, Дом и Мебель)
     'smp', 'wb', 'techState', 'wearables',
     'greenCorner', 'realEstate', 'apartmentFurniture'
   ];
+
+  // Защита от двойного добавления одного и того же предмета при покупке (анти-дубль 350 мс)
+  let lastPushSig = '';
+  let lastPushTime = 0;
+
+  function patchItemsAntiDuplicate() {
+    if (!window.Game || !Array.isArray(Game.items) || Game.items._antiDupPatched) return;
+    const origPush = Game.items.push;
+    Game.items.push = function() {
+      const now = Date.now();
+      const filtered = [];
+      for (let i = 0; i < arguments.length; i++) {
+        const it = arguments[i];
+        if (it && typeof it === 'object') {
+          const sig = String(it.name || '') + '|' + String(it.type || '') + '|' + String(it.kind || '');
+          if (sig === lastPushSig && (now - lastPushTime) < 350) {
+            continue; // Блокируем мгновенный дубль при двойном срабатывании оплаты
+          }
+          lastPushSig = sig;
+          lastPushTime = now;
+        }
+        filtered.push(it);
+      }
+      if (!filtered.length) return Game.items.length;
+      return origPush.apply(this, filtered);
+    };
+    Game.items._antiDupPatched = true;
+  }
 
   function hasValidEstateData(re) {
     if (!re || typeof re !== 'object') return false;
@@ -64,9 +85,6 @@
         if (prevSnap && !hasValidEstateData(snap.realEstate) && hasValidEstateData(prevSnap.realEstate)) {
           snap.realEstate = prevSnap.realEstate;
         }
-        if (prevSnap && Array.isArray(prevSnap.items) && prevSnap.items.length > 0 && (!Array.isArray(snap.items) || snap.items.length === 0)) {
-          snap.items = prevSnap.items;
-        }
       }
 
       localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
@@ -83,9 +101,6 @@
 
       STATE_KEYS.forEach(function(k) {
         if (snap[k] !== undefined) {
-          if (k === 'items' && Array.isArray(snap.items) && snap.items.length === 0 && Array.isArray(Game.items) && Game.items.length > 0) {
-            return;
-          }
           Game[k] = JSON.parse(JSON.stringify(snap[k]));
         }
       });
@@ -109,39 +124,30 @@
 
   function hookGameMethods() {
     if (!window.Game) return;
+    patchItemsAntiDuplicate();
 
-    ['save', 'closeModal', 'notify'].forEach(function(fnName) {
-      if (typeof Game[fnName] === 'function' && !Game[fnName]._extraV3Hooked) {
-        const origFn = Game[fnName];
-        Game[fnName] = function() {
-          const res = origFn.apply(this, arguments);
-          if (window._extraSyncReady) saveExtraModules();
-          return res;
-        };
-        Game[fnName]._extraV3Hooked = true;
-      }
-    });
-
-    if (typeof Game.load === 'function' && !Game.load._extraV3Hooked) {
-      const origLoad = Game.load;
-      Game.load = function() {
-        const res = origLoad.apply(this, arguments);
-        loadExtraModules();
+    if (typeof Game.save === 'function' && !Game.save._extraV4Hooked) {
+      const origSave = Game.save;
+      Game.save = function() {
+        const res = origSave.apply(this, arguments);
+        if (window._extraSyncReady) saveExtraModules();
         return res;
       };
-      Game.load._extraV3Hooked = true;
+      Game.save._extraV4Hooked = true;
     }
 
-    ['newGame', 'resetGame', 'hardReset'].forEach(function(fnName) {
-      if (typeof Game[fnName] === 'function' && !Game[fnName]._extraV3Hooked) {
-        const origReset = Game[fnName];
-        Game[fnName] = function() {
-          clearExtraModules();
-          return origReset.apply(this, arguments);
-        };
-        Game[fnName]._extraV3Hooked = true;
-      }
-    });
+    if (typeof Game.notify === 'function' && !Game.notify._extraV4Hooked) {
+      const origNotify = Game.notify;
+      Game.notify = function() {
+        const res = origNotify.apply(this, arguments);
+        if (window._extraSyncReady) {
+          saveExtraModules();
+          if (typeof Game.save === 'function') Game.save();
+        }
+        return res;
+      };
+      Game.notify._extraV4Hooked = true;
+    }
   }
 
   function restoreSequence() {
@@ -161,10 +167,9 @@
     if (!window.Game) return;
     hookGameMethods();
     if (window._extraSyncReady) saveExtraModules();
-  }, 5000);
+  }, 6000);
 
   window.addEventListener('beforeunload', function() {
     if (window.Game && window._extraSyncReady) saveExtraModules();
   });
 })();
-
