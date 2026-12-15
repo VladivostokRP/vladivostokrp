@@ -1,9 +1,9 @@
-// inv_docs_tabs_fix.js — Вкладки «Предметы» / «Документы» в инвентаре (v2, точный фильтр по карточкам)
+// inv_docs_tabs_fix.js — Вкладки «Предметы» / «Документы» + анти-дубль покупок + открытие Медкарты ВКБ №1 (v4)
 (function() {
-  if (window._invDocsTabsFixV2Loaded) return;
-  window._invDocsTabsFixV2Loaded = true;
+  if (window._invDocsTabsFixV4Loaded) return;
+  window._invDocsTabsFixV4Loaded = true;
 
-  window._invActiveTab = 'items'; // 'items' | 'docs'
+  window._invActiveTab = 'items';
 
   const DOC_KEYWORDS = [
     'паспорт', 'трудовая', 'книжка', 'медкарта', 'мед. карта', 'мед.карта',
@@ -11,6 +11,33 @@
     'стс', 'птс', 'егрн', 'выписка', 'свидетельство', 'договор',
     'диплом', 'лицензия', 'полис', 'осаго', 'каско', 'справка', 'повестка'
   ];
+
+  let lastItemName = '';
+  let lastItemTime = 0;
+
+  function patchAntiDuplicateEverywhere() {
+    if (!window.Game || !Array.isArray(Game.items) || Game.items._strictAntiDup) return;
+    const origPush = Game.items.push;
+    Game.items.push = function() {
+      const now = Date.now();
+      const allowed = [];
+      for (let i = 0; i < arguments.length; i++) {
+        const it = arguments[i];
+        if (it && typeof it === 'object') {
+          const nm = String(it.name || '').trim().toLowerCase();
+          if (nm && nm === lastItemName && (now - lastItemTime) < 2500) {
+            continue; // Отсекаем любой дубль покупки в течение 2.5 секунд
+          }
+          lastItemName = nm;
+          lastItemTime = now;
+        }
+        allowed.push(it);
+      }
+      if (!allowed.length) return Game.items.length;
+      return origPush.apply(this, allowed);
+    };
+    Game.items._strictAntiDup = true;
+  }
 
   function isDocText(text) {
     const nm = String(text || '').toLowerCase();
@@ -22,8 +49,40 @@
     if (it.type === 'doc' || it.type === 'document' || it.isDoc) return true;
     return isDocText(it.name);
   }
+  window.openVkbMedCardModal = function() {
+    const mc = (Game.medCommission && typeof Game.medCommission === 'object') ? Game.medCommission : {};
+    const passDate = mc.passedDate || 'Актуальна (действительна 1 год)';
+    const vision = mc.visionResult || '1.0 / 1.0 (Окулист: Годен)';
+    const therapist = mc.therapistResult || 'Терапевт: Противопоказаний нет';
+    const healthNow = Math.round(Game.health || 100);
+    const coldStatus = (Game.hasCold || Game.illness) ? '⚠️ Выявлены симптомы ОРВИ / простуды' : '✅ Здоров (инфекций не выявлено)';
 
-  function cleanMedCardDuplicates() {
+    Game.openModal(`
+      <div style="font-family:sans-serif;color:#0f172a;background:linear-gradient(135deg,#f8fafc,#e0f2fe);padding:14px;border-radius:12px;border:2px solid #0284c7;width:390px;max-width:95vw;box-shadow:0 10px 25px rgba(0,0,0,0.4);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0284c7;padding-bottom:6px;margin-bottom:8px;">
+          <div>
+            <div style="font-size:10px;font-weight:bold;color:#0369a1;">МИНЗДРАВ ПРИМОРСКОГО КРАЯ • КГБУЗ «ВКБ №1»</div>
+            <div style="font-size:15px;font-weight:900;color:#0f172a;">🏥 МЕДИЦИНСКАЯ КАРТА № 125-0482</div>
+          </div>
+          <button onclick="Game.openInventory()" style="padding:4px 9px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-weight:bold;cursor:pointer;">✕</button>
+        </div>
+        <div style="font-size:12px;line-height:1.55;background:#ffffff;padding:9px;border-radius:8px;border:1px solid #bae6fd;">
+          <div><b>Пациент:</b> Барбарис Дёса Григорьевич</div>
+          <div><b>Дата рождения:</b> 31.05.2006 (г. Владивосток)</div>
+          <div><b>Медкомиссия:</b> <span style="color:#16a34a;font-weight:bold;">Пройдена (${passDate})</span></div>
+          <div><b>Заключение окулиста:</b> ${vision}</div>
+          <div><b>Заключение терапевта:</b> ${therapist}</div>
+          <div><b>Текущее состояние:</b> Здоровье ${healthNow}% • ${coldStatus}</div>
+        </div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#0369a1;">
+          <span>🔵 Круглая печать: КГБУЗ «ВКБ №1 г. Владивостока»</span>
+          <b>Годен</b>
+        </div>
+      </div>
+    `);
+  };
+
+  function hookMedCardAndRenderDoc() {
     if (!window.Game || !Array.isArray(Game.items)) return;
     let hasVkb = false;
     Game.items.forEach(it => {
@@ -42,24 +101,32 @@
         }
       }
     }
+    if (typeof Game.renderDocument === 'function' && !Game.renderDocument._vkbDocHooked) {
+      const origRenderDoc = Game.renderDocument;
+      Game.renderDocument = function(docId) {
+        const idStr = String(docId || '').toLowerCase();
+        const cur = Game.items[Game.invSelIdx || 0];
+        const curName = String((cur && cur.name) || '').toLowerCase();
+        if (idStr.includes('med') || curName.includes('медкарта')) {
+          window.openVkbMedCardModal();
+          return;
+        }
+        return origRenderDoc.apply(this, arguments);
+      };
+      Game.renderDocument._vkbDocHooked = true;
+    }
   }
-  function findInventoryGrid(modal) {
-    const grids = Array.from(modal.querySelectorAll('div')).filter(el => {
-      if (el.id === 'inv-docs-tab-bar') return false;
-      const st = window.getComputedStyle(el);
-      return st.display === 'grid' && el.children.length >= 2 && !el.innerText.includes('Голова');
-    });
-    return grids[0] || null;
-  }
-
   function applyInventoryTabsFilter() {
     const modal = document.getElementById('modal-layer');
     if (!modal || !modal.innerHTML.includes('Инвентарь и одежда')) return;
     if (!window.Game || !Array.isArray(Game.items)) return;
 
-    cleanMedCardDuplicates();
-
-    const grid = findInventoryGrid(modal);
+    const grids = Array.from(modal.querySelectorAll('div')).filter(el => {
+      if (el.id === 'inv-docs-tab-bar') return false;
+      const st = window.getComputedStyle(el);
+      return st.display === 'grid' && el.children.length >= 2 && !el.innerText.includes('Голова');
+    });
+    const grid = grids[0];
     if (!grid || !grid.parentElement) return;
 
     let tabBar = document.getElementById('inv-docs-tab-bar');
@@ -87,24 +154,19 @@
     document.getElementById('tab-inv-items').onclick = function(e) {
       e.stopPropagation();
       window._invActiveTab = 'items';
-      selectFirstMatchingItem(false);
+      const idx = Game.items.findIndex(it => !isDocumentItem(it));
+      if (idx !== -1) Game.invSelIdx = idx;
       filterGridCards(grid);
     };
     document.getElementById('tab-inv-docs').onclick = function(e) {
       e.stopPropagation();
       window._invActiveTab = 'docs';
-      selectFirstMatchingItem(true);
+      const idx = Game.items.findIndex(it => isDocumentItem(it));
+      if (idx !== -1) Game.invSelIdx = idx;
       filterGridCards(grid);
     };
 
     filterGridCards(grid);
-  }
-  function selectFirstMatchingItem(wantDoc) {
-    if (!window.Game || !Array.isArray(Game.items)) return;
-    const idx = Game.items.findIndex(it => isDocumentItem(it) === wantDoc);
-    if (idx !== -1) {
-      Game.invSelIdx = idx;
-    }
   }
 
   function filterGridCards(grid) {
@@ -123,7 +185,8 @@
 
   setInterval(function() {
     if (!window.Game) return;
-    cleanMedCardDuplicates();
+    patchAntiDuplicateEverywhere();
+    hookMedCardAndRenderDoc();
     applyInventoryTabsFilter();
   }, 150);
 })();
