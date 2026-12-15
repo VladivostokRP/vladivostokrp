@@ -50,10 +50,22 @@
     rRect(-15, -66, 30, 34, 6);
     ctx.fill();
 
-    // Деталь стиля (полоска/молния для sport/classic)
+        // Деталь стиля (форма СМП РФ / sport / classic)
     if (o.body && typeof o.body === 'object') {
       const st = String(o.body.style || o.body.name || '').toLowerCase();
-      if (st.includes('sport') || st.includes('спорт') || st.includes('адидас')) {
+      if (o.body.isSmpUniform || st.includes('смп')) {
+        // Тёмно-синие плечи, светоотражающие полосы и красный крест СМП РФ
+        ctx.fillStyle = '#1e3a8a';
+        rRect(-15, -66, 30, 9, 4);
+        ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(-15, -44, 30, 3);
+        ctx.fillRect(-14, -55, 2.5, 11);
+        ctx.fillRect(11.5, -55, 2.5, 11);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(4, -55, 2.5, 7);
+        ctx.fillRect(2, -52.8, 6.5, 2.5);
+      } else if (st.includes('sport') || st.includes('спорт') || st.includes('адидас')) {
         ctx.fillStyle = 'rgba(255,255,255,0.65)';
         ctx.fillRect(-14, -58, 3, 20);
         ctx.fillRect(11, -58, 3, 20);
