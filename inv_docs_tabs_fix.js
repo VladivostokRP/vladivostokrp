@@ -1,7 +1,7 @@
-// inv_docs_tabs_fix.js — Вкладки «Предметы» / «Документы» в инвентаре + фикс дубля медкарты
+// inv_docs_tabs_fix.js — Вкладки «Предметы» / «Документы» в инвентаре (v2, точный фильтр по карточкам)
 (function() {
-  if (window._invDocsTabsFixLoaded) return;
-  window._invDocsTabsFixLoaded = true;
+  if (window._invDocsTabsFixV2Loaded) return;
+  window._invDocsTabsFixV2Loaded = true;
 
   window._invActiveTab = 'items'; // 'items' | 'docs'
 
@@ -12,11 +12,15 @@
     'диплом', 'лицензия', 'полис', 'осаго', 'каско', 'справка', 'повестка'
   ];
 
+  function isDocText(text) {
+    const nm = String(text || '').toLowerCase();
+    return DOC_KEYWORDS.some(k => nm.includes(k));
+  }
+
   function isDocumentItem(it) {
     if (!it || typeof it !== 'object') return false;
     if (it.type === 'doc' || it.type === 'document' || it.isDoc) return true;
-    const nm = String(it.name || '').toLowerCase();
-    return DOC_KEYWORDS.some(k => nm.includes(k));
+    return isDocText(it.name);
   }
 
   function cleanMedCardDuplicates() {
@@ -24,28 +28,28 @@
     let hasVkb = false;
     Game.items.forEach(it => {
       if (!it) return;
-      const nm = String(it.name || '').toLowerCase();
-      if (nm.includes('медкарта вкб')) {
+      if (String(it.name || '').toLowerCase().includes('медкарта вкб')) {
         hasVkb = true;
-        if (!it.icon || String(it.icon) === 'undefined') {
-          it.icon = '🏥';
-        }
+        if (!it.icon || String(it.icon) === 'undefined') it.icon = '🏥';
       }
     });
-
     if (hasVkb) {
       for (let i = Game.items.length - 1; i >= 0; i--) {
-        const it = Game.items[i];
-        if (!it) continue;
-        const nm = String(it.name || '').trim().toLowerCase();
+        const nm = String((Game.items[i] && Game.items[i].name) || '').trim().toLowerCase();
         if (nm === 'мед. карта' || nm === 'мед.карта') {
           Game.items.splice(i, 1);
-          if (Game.invSelIdx >= Game.items.length) {
-            Game.invSelIdx = Math.max(0, Game.items.length - 1);
-          }
+          if (Game.invSelIdx >= Game.items.length) Game.invSelIdx = Math.max(0, Game.items.length - 1);
         }
       }
     }
+  }
+  function findInventoryGrid(modal) {
+    const grids = Array.from(modal.querySelectorAll('div')).filter(el => {
+      if (el.id === 'inv-docs-tab-bar') return false;
+      const st = window.getComputedStyle(el);
+      return st.display === 'grid' && el.children.length >= 2 && !el.innerText.includes('Голова');
+    });
+    return grids[0] || null;
   }
 
   function applyInventoryTabsFilter() {
@@ -55,20 +59,14 @@
 
     cleanMedCardDuplicates();
 
-    // Ищем контейнер сетки предметов в правой части инвентаря
-    const grids = Array.from(modal.querySelectorAll('div')).filter(el => {
-      const st = window.getComputedStyle(el);
-      return st.display === 'grid' && el.children.length > 0 && !el.innerText.includes('Голова');
-    });
-    const grid = grids[0];
+    const grid = findInventoryGrid(modal);
     if (!grid || !grid.parentElement) return;
 
-    // Вставляем панель вкладок над сеткой предметов, если её ещё нет
     let tabBar = document.getElementById('inv-docs-tab-bar');
     if (!tabBar) {
       tabBar = document.createElement('div');
       tabBar.id = 'inv-docs-tab-bar';
-      tabBar.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px;';
+      tabBar.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px;flex-shrink:0;';
       grid.parentElement.insertBefore(tabBar, grid);
     }
 
@@ -76,11 +74,11 @@
     const itemsCount = Game.items.length - docsCount;
 
     tabBar.innerHTML = `
-      <button id="tab-inv-items" style="padding:6px 8px;border-radius:7px;border:1px solid ${window._invActiveTab==='items'?'#38bdf8':'#334155'};
+      <button type="button" id="tab-inv-items" style="padding:6px 8px;border-radius:7px;border:1px solid ${window._invActiveTab==='items'?'#38bdf8':'#334155'};
         background:${window._invActiveTab==='items'?'#0369a1':'#0f172a'};color:#fff;font-size:12px;font-weight:bold;cursor:pointer;">
         🎒 Предметы (${itemsCount})
       </button>
-      <button id="tab-inv-docs" style="padding:6px 8px;border-radius:7px;border:1px solid ${window._invActiveTab==='docs'?'#38bdf8':'#334155'};
+      <button type="button" id="tab-inv-docs" style="padding:6px 8px;border-radius:7px;border:1px solid ${window._invActiveTab==='docs'?'#38bdf8':'#334155'};
         background:${window._invActiveTab==='docs'?'#0369a1':'#0f172a'};color:#fff;font-size:12px;font-weight:bold;cursor:pointer;">
         📄 Документы (${docsCount})
       </button>
@@ -90,29 +88,22 @@
       e.stopPropagation();
       window._invActiveTab = 'items';
       selectFirstMatchingItem(false);
-      applyInventoryTabsFilter();
+      filterGridCards(grid);
     };
     document.getElementById('tab-inv-docs').onclick = function(e) {
       e.stopPropagation();
       window._invActiveTab = 'docs';
       selectFirstMatchingItem(true);
-      applyInventoryTabsFilter();
+      filterGridCards(grid);
     };
 
     filterGridCards(grid);
   }
-
-
   function selectFirstMatchingItem(wantDoc) {
     if (!window.Game || !Array.isArray(Game.items)) return;
     const idx = Game.items.findIndex(it => isDocumentItem(it) === wantDoc);
     if (idx !== -1) {
       Game.invSelIdx = idx;
-      if (typeof Game.renderInventory === 'function' && !Game.renderInventory._inTabSync) {
-        Game.renderInventory._inTabSync = true;
-        try { Game.renderInventory(); } catch (e) {}
-        Game.renderInventory._inTabSync = false;
-      }
     }
   }
 
@@ -120,18 +111,13 @@
     const cards = Array.from(grid.children);
     const wantDoc = (window._invActiveTab === 'docs');
 
-    cards.forEach((card, idx) => {
-      const it = Game.items[idx];
-      if (!it) {
-        card.style.display = 'none';
-        return;
-      }
-      // Исправляем текст undefined прямо в DOM карточки медкарты, если он успел отрендериться
+    cards.forEach((card) => {
       if (card.innerHTML.includes('>undefined<')) {
         card.innerHTML = card.innerHTML.replace('>undefined<', '>🏥<');
       }
-      const match = (isDocumentItem(it) === wantDoc);
-      card.style.display = match ? '' : 'none';
+      const cardText = card.innerText || card.textContent || '';
+      const cardIsDoc = isDocText(cardText);
+      card.style.display = (cardIsDoc === wantDoc) ? '' : 'none';
     });
   }
 
@@ -139,6 +125,5 @@
     if (!window.Game) return;
     cleanMedCardDuplicates();
     applyInventoryTabsFilter();
-  }, 180);
+  }, 150);
 })();
-
