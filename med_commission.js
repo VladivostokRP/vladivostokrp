@@ -191,36 +191,29 @@
 
   window.isMedCommissionValid = isMedCommissionValid;
 
-  setInterval(function() {
+   setInterval(function() {
     if (!window.Game) return;
     const loc = Game.location || '';
     const isHospital = loc === 'hospital_street' || loc === 'hospital' || loc === 'hospital_hall';
-    const existingBtn = document.querySelector('[data-btn-id="btn-med-commission"], #btn-med-commission');
+    const panel = document.getElementById('panel') || document.getElementById('side-panel');
+    if (!panel) return;
+    let btn = document.getElementById('btn-med-commission-native');
 
     if (isHospital) {
-      if (!existingBtn && typeof Game.addButton === 'function') {
-        Game.addButton({
-          id: 'btn-med-commission',
-          icon: '📋',
-          label: 'Медкомиссия',
-          color: '#38bdf8',
-          onClick: function() { window.openMedCommissionHub(); }
-        });
-        setTimeout(function() {
-          document.querySelectorAll('#panel .neon-item').forEach(function(el) {
-            if ((el.innerText || '').trim().includes('Медкомиссия') && !el._medBound) {
-              el._medBound = true;
-              el.setAttribute('data-btn-id', 'btn-med-commission');
-              el.onclick = function(e) {
-                e.stopPropagation();
-                window.openMedCommissionHub();
-              };
-            }
-          });
-        }, 50);
+      if (!btn) {
+        btn = document.createElement('div');
+        btn.id = 'btn-med-commission-native';
+        btn.className = 'neon-item';
+        btn.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;margin:4px auto;user-select:none;';
+        btn.innerHTML = '<div style="width:36px;height:36px;border-radius:50%;border:2px solid #38bdf8;background:rgba(15,23,42,0.85);display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 8px rgba(56,189,248,0.45);">📋</div><div style="font-size:10px;color:#e2e8f0;margin-top:2px;font-weight:600;">Медкомиссия</div>';
+        btn.onclick = function(e) {
+          e.stopPropagation();
+          window.openMedCommissionHub();
+        };
+        panel.appendChild(btn);
       }
-    } else if (existingBtn && typeof Game.removeButton === 'function') {
-      Game.removeButton('btn-med-commission');
+    } else if (btn) {
+      btn.remove();
     }
-  }, 500);
+  }, 400);
 })();
