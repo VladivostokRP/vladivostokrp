@@ -18,9 +18,13 @@
     return fallback;
   }
 
-  window.drawCharacter = function(x, y) {
+   window.drawCharacter = function(x, y) {
     if (Game.normalizeOutfit) Game.normalizeOutfit();
-    const o = Game.outfit || {};
+    const o = Object.assign({}, Game.outfit || {});
+    if (Game.smp && Game.smp.onDuty) {
+      o.body = { name: 'Куртка СМП РФ', style: 'smp', color: '#0284c7', isSmpUniform: true };
+      o.legs = { name: 'Брюки СМП РФ', style: 'smp', color: '#0369a1', isSmpUniform: true };
+    }
 
     ctx.save();
     ctx.translate(x, y);
