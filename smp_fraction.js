@@ -48,36 +48,40 @@
     const hasMilId = !!(Game.hasMilitaryId || Game.militaryId || (Game.careerDocs && Game.careerDocs.militaryId) || hasInvDoc('воен'));
     return { hasMed, hasLicense, hasMilId, ok: hasMed && hasLicense && hasMilId };
   }
-   function equipSmpUniform(putOn) {
+    function equipSmpUniform(putOn) {
     const smp = getSmpState();
     if (!smp) return;
     const blueTop = { id: 'smp_jacket', name: 'Куртка врача СМП РФ (голубая)', slot: 'body', style: 'sport', color: '#0284c7', isSmpUniform: true };
     const bluePants = { id: 'smp_pants', name: 'Брюки врача СМП РФ (голубые)', slot: 'legs', style: 'sport', color: '#0369a1', isSmpUniform: true };
 
+    if (typeof Game.normalizeOutfit === 'function' && !Game.normalizeOutfit._smpWrapped) {
+      const origNorm = Game.normalizeOutfit;
+      Game.normalizeOutfit = function() {
+        origNorm.apply(this, arguments);
+        if (Game.smp && Game.smp.onDuty) {
+          Game.outfit = Game.outfit || {};
+          Game.outfit.body = Object.assign({}, blueTop);
+          Game.outfit.legs = Object.assign({}, bluePants);
+        }
+      };
+      Game.normalizeOutfit._smpWrapped = true;
+    }
+
     if (putOn) {
       if (!smp.savedUniform) {
-        smp.savedUniform = {
-          equipped: Game.equipped ? JSON.parse(JSON.stringify(Game.equipped)) : null,
-          wear: Game.wear ? JSON.parse(JSON.stringify(Game.wear)) : null,
-          clothes: Game.clothes ? JSON.parse(JSON.stringify(Game.clothes)) : null
-        };
+        smp.savedUniform = Game.outfit ? JSON.parse(JSON.stringify(Game.outfit)) : {};
       }
-      ['equipped', 'wear', 'clothes'].forEach(key => {
-        if (!Game[key] || typeof Game[key] !== 'object') Game[key] = {};
-        Game[key].body = Object.assign({}, blueTop);
-        Game[key].torso = Object.assign({}, blueTop);
-        Game[key].legs = Object.assign({}, bluePants);
-        Game[key].pants = Object.assign({}, bluePants);
-      });
+      Game.outfit = Game.outfit || {};
+      Game.outfit.body = Object.assign({}, blueTop);
+      Game.outfit.legs = Object.assign({}, bluePants);
       Game.smpUniformActive = true;
     } else {
       if (smp.savedUniform) {
-        if (smp.savedUniform.equipped) Game.equipped = smp.savedUniform.equipped;
-        if (smp.savedUniform.wear) Game.wear = smp.savedUniform.wear;
-        if (smp.savedUniform.clothes) Game.clothes = smp.savedUniform.clothes;
+        Game.outfit = smp.savedUniform;
         smp.savedUniform = null;
       }
       Game.smpUniformActive = false;
+      if (typeof Game.normalizeOutfit === 'function') Game.normalizeOutfit();
     }
   }
 
