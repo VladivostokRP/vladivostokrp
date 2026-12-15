@@ -1,7 +1,7 @@
-// inv_docs_tabs_fix.js — Вкладки «Предметы» / «Документы» + анти-дубль покупок + открытие Медкарты ВКБ №1 (v4)
+// inv_docs_tabs_fix.js — Вкладки «Предметы» / «Документы» + несбрасываемый анти-дубль покупок + Медкарта ВКБ №1 (v5)
 (function() {
-  if (window._invDocsTabsFixV4Loaded) return;
-  window._invDocsTabsFixV4Loaded = true;
+  if (window._invDocsTabsFixV5Loaded) return;
+  window._invDocsTabsFixV5Loaded = true;
 
   window._invActiveTab = 'items';
 
@@ -12,31 +12,45 @@
     'диплом', 'лицензия', 'полис', 'осаго', 'каско', 'справка', 'повестка'
   ];
 
-  let lastItemName = '';
+  let lastItemSig = '';
   let lastItemTime = 0;
 
-  function patchAntiDuplicateEverywhere() {
-    if (!window.Game || !Array.isArray(Game.items) || Game.items._strictAntiDup) return;
-    const origPush = Game.items.push;
-    Game.items.push = function() {
-      const now = Date.now();
-      const allowed = [];
-      for (let i = 0; i < arguments.length; i++) {
-        const it = arguments[i];
-        if (it && typeof it === 'object') {
-          const nm = String(it.name || '').trim().toLowerCase();
-          if (nm && nm === lastItemName && (now - lastItemTime) < 2500) {
-            continue; // Отсекаем любой дубль покупки в течение 2.5 секунд
+  // Перехватываем push на прототипе, чтобы он работал даже после Game.items = d.items в save_system.js
+  if (!Array.prototype._vladiItemsHooked) {
+    const origArrayPush = Array.prototype.push;
+    Array.prototype.push = function() {
+      if (window.Game && this === Game.items && arguments.length > 0) {
+        const now = Date.now();
+        const allowed = [];
+        for (let i = 0; i < arguments.length; i++) {
+          const it = arguments[i];
+          if (it && typeof it === 'object') {
+            const sig = String(it.name || '').trim().toLowerCase() + '|' + String(it.type || '');
+            if (sig && sig === lastItemSig && (now - lastItemTime) < 2000) {
+              continue; // Блокируем любой дубль при покупке в течение 2 секунд
+            }
+            lastItemSig = sig;
+            lastItemTime = now;
           }
-          lastItemName = nm;
-          lastItemTime = now;
+          allowed.push(it);
         }
-        allowed.push(it);
+        if (!allowed.length) return this.length;
+        return origArrayPush.apply(this, allowed);
       }
-      if (!allowed.length) return Game.items.length;
-      return origPush.apply(this, allowed);
+      return origArrayPush.apply(this, arguments);
     };
-    Game.items._strictAntiDup = true;
+    Array.prototype._vladiItemsHooked = true;
+  }
+
+  function isDocText(text) {
+    const nm = String(text || '').toLowerCase();
+    return DOC_KEYWORDS.some(k => nm.includes(k));
+  }
+
+  function isDocumentItem(it) {
+    if (!it || typeof it !== 'object') return false;
+    if (it.type === 'doc' || it.type === 'document' || it.isDoc) return true;
+    return isDocText(it.name);
   }
 
   function isDocText(text) {
