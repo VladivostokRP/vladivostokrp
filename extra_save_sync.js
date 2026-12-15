@@ -1,30 +1,37 @@
-// extra_save_sync.js — Полная синхронизация сохранений всех модулей игры (v2)
+// extra_save_sync.js — Полная синхронизация сохранений всех модулей игры (v3)
 (function() {
-  if (window._extraSaveSyncV2Loaded) return;
-  window._extraSaveSyncV2Loaded = true;
+  if (window._extraSaveSyncV3Loaded) return;
+  window._extraSaveSyncV3Loaded = true;
 
   const SAVE_KEY = 'vladivostok_rp_modules_v2';
   const LEGACY_KEY = 'vladivostok_rp_modules_v1';
 
   const STATE_KEYS = [
-    // Базовые и ранние модули
-    'energy', 'hasCold', 'illness', 'hasMedCard', 'medCommissionPassed',
+    // Инвентарь, одежда и базовые параметры
+    'items', 'outfit', 'wardrobe', 'fridgeItems',
+    'energy', 'hasCold', 'illness',
+
+    // Документы, медкомиссия, В/У, военник, трудовая
+    'hasMedCard', 'medCommissionPassed', 'medCommission',
     'hasDriverLicense', 'driverLicense', 'hasMilitaryId', 'militaryId',
-    'careerDocs', 'workBook', 'laborBook', 'wardrobe', 'fridgeItems',
+    'careerDocs', 'workBook', 'laborBook',
+
+    // ЖКХ, связь, прописка, авто
     'gkhBill', 'extraElectricBill', 'gosNotices', 'sms',
     'houseOwned', 'houseRentDays', 'residenceAddress', 'inOwnHouse',
     'cars', 'carBuyTotalDays', 'hasSts',
 
-    // Новые модули (Шаги 1–5 и Спец-заметка)
-    'medCommission',
-    'smp',
-    'wb',
-    'techState',
-    'wearables',
-    'greenCorner',
-    'realEstate',
-    'apartmentFurniture'
+    // Все новые модули (СМП, ВБ, М.Видео/ПК, Часы/Музыка, Зелёный угол, Дом и Мебель)
+    'smp', 'wb', 'techState', 'wearables',
+    'greenCorner', 'realEstate', 'apartmentFurniture'
   ];
+
+  function hasValidEstateData(re) {
+    if (!re || typeof re !== 'object') return false;
+    const hasPlots = Array.isArray(re.ownedPlots) && re.ownedPlots.length > 0;
+    const hasHouses = re.houses && typeof re.houses === 'object' && Object.keys(re.houses).length > 0;
+    return hasPlots || hasHouses;
+  }
 
   function collectSnapshot() {
     if (!window.Game) return null;
@@ -36,7 +43,6 @@
         } catch (e) {}
       }
     });
-    // На смене СМП не сохраняем зависший экран осмотра/поездки
     if (snap.smp) {
       snap.smp.activeCall = null;
       snap.smp.callStage = 'idle';
@@ -50,9 +56,20 @@
   function saveExtraModules() {
     try {
       const snap = collectSnapshot();
-      if (snap) {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
+      if (!snap) return;
+
+      const prevRaw = localStorage.getItem(SAVE_KEY);
+      if (prevRaw) {
+        const prevSnap = JSON.parse(prevRaw);
+        if (prevSnap && !hasValidEstateData(snap.realEstate) && hasValidEstateData(prevSnap.realEstate)) {
+          snap.realEstate = prevSnap.realEstate;
+        }
+        if (prevSnap && Array.isArray(prevSnap.items) && prevSnap.items.length > 0 && (!Array.isArray(snap.items) || snap.items.length === 0)) {
+          snap.items = prevSnap.items;
+        }
       }
+
+      localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
     } catch (e) {}
   }
 
@@ -66,9 +83,16 @@
 
       STATE_KEYS.forEach(function(k) {
         if (snap[k] !== undefined) {
-          Game[k] = snap[k];
+          if (k === 'items' && Array.isArray(snap.items) && snap.items.length === 0 && Array.isArray(Game.items) && Game.items.length > 0) {
+            return;
+          }
+          Game[k] = JSON.parse(JSON.stringify(snap[k]));
         }
       });
+
+      if (window._estateState && snap.realEstate) {
+        Object.assign(window._estateState, JSON.parse(JSON.stringify(snap.realEstate)));
+      }
     } catch (e) {}
   }
 
@@ -83,70 +107,64 @@
   window.loadExtraModules = loadExtraModules;
   window.clearExtraModules = clearExtraModules;
 
-  function hookGameSaveMethods() {
+  function hookGameMethods() {
     if (!window.Game) return;
 
-    if (typeof Game.save === 'function' && !Game.save._extraV2Hooked) {
-      const origSave = Game.save;
-      Game.save = function() {
-        const res = origSave.apply(this, arguments);
-        saveExtraModules();
-        return res;
-      };
-      Game.save._extraV2Hooked = true;
-    }
+    ['save', 'closeModal', 'notify'].forEach(function(fnName) {
+      if (typeof Game[fnName] === 'function' && !Game[fnName]._extraV3Hooked) {
+        const origFn = Game[fnName];
+        Game[fnName] = function() {
+          const res = origFn.apply(this, arguments);
+          if (window._extraSyncReady) saveExtraModules();
+          return res;
+        };
+        Game[fnName]._extraV3Hooked = true;
+      }
+    });
 
-    if (typeof Game.load === 'function' && !Game.load._extraV2Hooked) {
+    if (typeof Game.load === 'function' && !Game.load._extraV3Hooked) {
       const origLoad = Game.load;
       Game.load = function() {
         const res = origLoad.apply(this, arguments);
         loadExtraModules();
         return res;
       };
-      Game.load._extraV2Hooked = true;
+      Game.load._extraV3Hooked = true;
     }
 
     ['newGame', 'resetGame', 'hardReset'].forEach(function(fnName) {
-      if (typeof Game[fnName] === 'function' && !Game[fnName]._extraV2Hooked) {
+      if (typeof Game[fnName] === 'function' && !Game[fnName]._extraV3Hooked) {
         const origReset = Game[fnName];
         Game[fnName] = function() {
           clearExtraModules();
           return origReset.apply(this, arguments);
         };
-        Game[fnName]._extraV2Hooked = true;
+        Game[fnName]._extraV3Hooked = true;
       }
     });
   }
 
-  let initialLoaded = false;
-
-  function bootSync() {
+  function restoreSequence() {
     if (!window.Game) return;
-    hookGameSaveMethods();
-    if (!initialLoaded) {
-      initialLoaded = true;
-      loadExtraModules();
-    }
+    hookGameMethods();
+    loadExtraModules();
   }
 
-  // Пытаемся загрузить сразу и контролируем каждые 2 секунды
-  bootSync();
-  setInterval(function() {
-    bootSync();
-  }, 2000);
+  restoreSequence();
+  setTimeout(restoreSequence, 400);
+  setTimeout(function() {
+    restoreSequence();
+    window._extraSyncReady = true;
+  }, 1200);
 
-  // Фоновое автосохранение каждые 8 секунд
   setInterval(function() {
-    if (window.Game && initialLoaded) {
-      saveExtraModules();
-    }
-  }, 8000);
+    if (!window.Game) return;
+    hookGameMethods();
+    if (window._extraSyncReady) saveExtraModules();
+  }, 5000);
 
-  // Гарантированное сохранение при закрытии или обновлении страницы
   window.addEventListener('beforeunload', function() {
-    if (window.Game && initialLoaded) {
-      saveExtraModules();
-    }
+    if (window.Game && window._extraSyncReady) saveExtraModules();
   });
 })();
 
