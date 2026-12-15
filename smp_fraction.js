@@ -459,17 +459,37 @@
     Game.phoneApps.gosuslugi._smpHooked = true;
   }
 
-  if (Array.isArray(Game.onTickHooks)) {
-    Game.onTickHooks.push(function() {
-      hookGosuslugiApp();
-      const smp = getSmpState();
-      if (smp && smp.employed) {
-        if (!document.getElementById('btn-smp-kpk')) {
-          Game.addButton({ id: 'btn-smp-kpk', icon: '📟', label: 'КПК', color: '#38bdf8', onClick: window.openSmpKpk });
-        }
-      } else {
-        Game.removeButton('btn-smp-kpk');
+    setInterval(function() {
+    if (!window.Game) return;
+    hookGosuslugiApp();
+    const smp = getSmpState();
+    const existingBtn = document.querySelector('[data-btn-id="btn-smp-kpk"], #btn-smp-kpk');
+
+    if (smp && smp.employed) {
+      if (!existingBtn && typeof Game.addButton === 'function') {
+        Game.addButton({
+          id: 'btn-smp-kpk',
+          icon: '📟',
+          label: 'КПК',
+          color: '#38bdf8',
+          onClick: function() { window.openSmpKpk(); }
+        });
+        setTimeout(function() {
+          const allBtns = document.querySelectorAll('#panel .neon-item, #side-panel button, #side-panel div');
+          allBtns.forEach(function(el) {
+            if ((el.innerText || '').includes('КПК') && !el._kpkBound) {
+              el._kpkBound = true;
+              el.setAttribute('data-btn-id', 'btn-smp-kpk');
+              el.onclick = function(e) {
+                e.stopPropagation();
+                window.openSmpKpk();
+              };
+            }
+          });
+        }, 50);
       }
-    });
-  }
+    } else if (existingBtn && typeof Game.removeButton === 'function') {
+      Game.removeButton('btn-smp-kpk');
+    }
+  }, 500);
 })();
