@@ -31,12 +31,12 @@
       { base: 'Шапка вязаная зимняя', slot: 'head', style: 'sport', price: 790, icon: '🧢' },
       { base: 'Кроссовки городские', slot: 'shoes', style: 'sport', price: 3400, icon: '👟' }
     ];
-    clothesTemplates.forEach(t => {
+        clothesTemplates.forEach(t => {
       colors.forEach(c => {
         list.push({
           id: 'wb_' + (idCounter++), cat: 'Одежда и обувь', icon: t.icon,
           name: `${t.base} (${c.name})`, price: t.price,
-          itemData: { name: `${t.base} (${c.name})`, slot: t.slot, style: t.style, color: c.hex, wear: 0, type: 'clothes' }
+          itemData: { name: `${t.base} (${c.name})`, icon: t.icon, slot: t.slot, style: t.style, color: c.hex, wear: 0, type: 'cloth' }
         });
       });
     });
