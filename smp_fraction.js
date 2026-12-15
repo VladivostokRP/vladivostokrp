@@ -48,20 +48,33 @@
     const hasMilId = !!(Game.hasMilitaryId || Game.militaryId || (Game.careerDocs && Game.careerDocs.militaryId) || hasInvDoc('воен'));
     return { hasMed, hasLicense, hasMilId, ok: hasMed && hasLicense && hasMilId };
   }
-  function equipSmpUniform(putOn) {
+   function equipSmpUniform(putOn) {
     const smp = getSmpState();
     if (!smp) return;
+    const blueTop = { id: 'smp_jacket', name: 'Куртка врача СМП РФ (голубая)', slot: 'body', style: 'sport', color: '#0284c7', isSmpUniform: true };
+    const bluePants = { id: 'smp_pants', name: 'Брюки врача СМП РФ (голубые)', slot: 'legs', style: 'sport', color: '#0369a1', isSmpUniform: true };
+
     if (putOn) {
       if (!smp.savedUniform) {
-        smp.savedUniform = JSON.parse(JSON.stringify(Game.equipped || {}));
+        smp.savedUniform = {
+          equipped: Game.equipped ? JSON.parse(JSON.stringify(Game.equipped)) : null,
+          wear: Game.wear ? JSON.parse(JSON.stringify(Game.wear)) : null,
+          clothes: Game.clothes ? JSON.parse(JSON.stringify(Game.clothes)) : null
+        };
       }
-      Game.equipped = Game.equipped || {};
-      Game.equipped.body = { id: 'smp_jacket', name: 'Куртка СМП РФ (синяя)', style: 'sport', color: '#1d4ed8', isSmpUniform: true };
-      Game.equipped.legs = { id: 'smp_pants', name: 'Брюки СМП РФ (синие)', style: 'sport', color: '#1e3a8a', isSmpUniform: true };
+      ['equipped', 'wear', 'clothes'].forEach(key => {
+        if (!Game[key] || typeof Game[key] !== 'object') Game[key] = {};
+        Game[key].body = Object.assign({}, blueTop);
+        Game[key].torso = Object.assign({}, blueTop);
+        Game[key].legs = Object.assign({}, bluePants);
+        Game[key].pants = Object.assign({}, bluePants);
+      });
       Game.smpUniformActive = true;
     } else {
       if (smp.savedUniform) {
-        Game.equipped = smp.savedUniform;
+        if (smp.savedUniform.equipped) Game.equipped = smp.savedUniform.equipped;
+        if (smp.savedUniform.wear) Game.wear = smp.savedUniform.wear;
+        if (smp.savedUniform.clothes) Game.clothes = smp.savedUniform.clothes;
         smp.savedUniform = null;
       }
       Game.smpUniformActive = false;
@@ -135,7 +148,7 @@
     `);
   };
 
-  window.openSmpKpk = function() {
+    window.openSmpKpk = function() {
     const smp = getSmpState();
     if (!smp || !smp.employed) return;
     const loc = Game.location || '';
@@ -143,13 +156,13 @@
 
     if (!smp.onDuty) {
       Game.openModal(`
-        <div style="font-family:sans-serif;color:#e2e8f0;background:#0f172a;padding:12px;border-radius:12px;border:2px solid #1d4ed8;">
+        <div style="font-family:sans-serif;color:#e2e8f0;background:#0f172a;padding:12px;border-radius:12px;border:2px solid #0284c7;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <span style="font-weight:900;color:#38bdf8;font-size:15px;">📟 КПК СМП РФ • Служебный планшет</span>
-            <span style="font-size:11px;color:#94a3b8;">Не на смене</span>
+            <span style="font-weight:900;color:#38bdf8;font-size:14px;">📟 КПК СМП РФ</span>
+            <button onclick="Game.closeModal()" style="padding:4px 9px;border-radius:6px;border:none;background:#334155;color:#fff;font-weight:bold;font-size:12px;cursor:pointer;">✕ Закрыть</button>
           </div>
           <p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;">
-            Для выхода на линию и получения синей формы врача СМП необходимо находиться на территории <b>Больницы ВКБ №1</b>.
+            Для выхода на линию и получения голубой формы врача СМП необходимо находиться в <b>Больнице ВКБ №1</b>.
           </p>
           <button onclick="window._smpStartShift()" style="width:100%;padding:12px;border-radius:9px;border:none;background:${atHospital ? '#16a34a' : '#334155'};color:#fff;font-weight:bold;font-size:14px;cursor:pointer;">
             🚑 Начать смену СМП ${atHospital ? '' : '(Только в Больнице)'}
@@ -160,10 +173,10 @@
     }
 
     Game.openModal(`
-      <div style="font-family:sans-serif;color:#e2e8f0;background:#0f172a;padding:12px;border-radius:12px;border:2px solid #2563eb;">
+      <div style="font-family:sans-serif;color:#e2e8f0;background:#0f172a;padding:12px;border-radius:12px;border:2px solid #0284c7;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <span style="font-weight:900;color:#38bdf8;font-size:15px;">📟 КПК СМП РФ • На линии</span>
-          <span style="font-size:11px;background:#16a34a;color:#fff;padding:2px 8px;border-radius:8px;">Смена активна</span>
+          <span style="font-weight:900;color:#38bdf8;font-size:14px;">📟 КПК СМП РФ • На линии</span>
+          <button onclick="Game.closeModal()" style="padding:4px 9px;border-radius:6px;border:none;background:#334155;color:#fff;font-weight:bold;font-size:12px;cursor:pointer;">✕ Закрыть</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button onclick="window._smpEndShift()" style="padding:12px 8px;border-radius:9px;border:none;background:${atHospital ? '#dc2626' : '#334155'};color:#fff;font-weight:bold;font-size:13px;cursor:pointer;">
@@ -182,6 +195,7 @@
       </div>
     `);
   };
+
   window._hireToSmp = function() {
     const req = checkSmpRequirements();
     if (!req.ok) {
