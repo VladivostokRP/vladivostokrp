@@ -179,25 +179,39 @@
     }
   };
 
-  window.isMedCommissionValid = isMedCommissionValid;
+    window.isMedCommissionValid = isMedCommissionValid;
 
-  if (Array.isArray(Game.onTickHooks)) {
-    Game.onTickHooks.push(function() {
-      const loc = Game.location || '';
-      const isHospital = loc === 'hospital_street' || loc === 'hospital' || loc === 'hospital_hall';
-      if (isHospital) {
-        if (!document.getElementById('btn-med-commission')) {
-          Game.addButton({
-            id: 'btn-med-commission',
-            icon: '📋',
-            label: 'Медкомиссия',
-            color: '#38bdf8',
-            onClick: window.openMedCommissionHub
+  setInterval(function() {
+    if (!window.Game) return;
+    const loc = Game.location || '';
+    const isHospital = loc === 'hospital_street' || loc === 'hospital' || loc === 'hospital_hall';
+    const existingBtn = document.querySelector('[data-btn-id="btn-med-commission"], #btn-med-commission');
+
+    if (isHospital) {
+      if (!existingBtn && typeof Game.addButton === 'function') {
+        Game.addButton({
+          id: 'btn-med-commission',
+          icon: '📋',
+          label: 'Медкомиссия',
+          color: '#38bdf8',
+          onClick: function() { window.openMedCommissionHub(); }
+        });
+        setTimeout(function() {
+          document.querySelectorAll('#panel .neon-item, #side-panel button, #side-panel div').forEach(function(el) {
+            if ((el.innerText || '').includes('Медкомиссия') && !el._medBound) {
+              el._medBound = true;
+              el.setAttribute('data-btn-id', 'btn-med-commission');
+              el.onclick = function(e) {
+                e.stopPropagation();
+                window.openMedCommissionHub();
+              };
+            }
           });
-        }
-      } else {
-        Game.removeButton('btn-med-commission');
+        }, 50);
       }
-    });
-  }
+    } else if (existingBtn && typeof Game.removeButton === 'function') {
+      Game.removeButton('btn-med-commission');
+    }
+  }, 500);
 })();
+
