@@ -37,8 +37,29 @@
 
   Game.resetProgress = function() {
     if (!confirm('Точно начать НОВУЮ ИГРУ? Весь прогресс, деньги, дома, машины, вещи и РЖД будут удалены!')) return;
-    Game.save = () => {}; Game.saveProgress = () => {};
-    try { localStorage.clear(); } catch (e) {}
+
+    // 1. Обнуляем всё в текущей памяти до перезагрузки (на случай срабатывания beforeunload)
+    Object.assign(Game, {
+      x: 340, dir: 1, location: 'station_square', locationName: 'Вокзал', isIndoors: false,
+      money: 15000, health: 100, hunger: 100, day: 1, month: 1, year: 2025, hour: 8, minute: 0,
+      weather: 'Морозно', temp: -9,
+      outfit: { head: true, body: true, legs: true, shoes: true },
+      items: [{ id: 'passport', name: 'Паспорт РФ', icon: '📕', type: 'doc' }],
+      sms: [], calls: [], credit: 0, bankHistory: [], bankPiggy: 0, bankCredits: [], bankStocks: {},
+      houseOwned: false, houseRentDays: 0, rentFlats: [],
+      cars: [], garagesOwned: 0, carName: '', carPlate: '', fines: 0,
+      drivingPaid: false, theoryPassed: false, selfEmployed: false, portfolio: {}
+    });
+    if (Game.rzd) {
+      Object.assign(Game.rzd, { hired: false, rank: 'Машинист', tripsDone: 0, reprimands: 0, reprimandLog: [], weekTrips: 0, fines: [], onShift: false, kpkLoggedIn: false, toPassed: false });
+    }
+
+    // 2. Блокируем запись в localStorage и полностью очищаем хранилище
+    try {
+      localStorage.clear();
+      localStorage.setItem = function() {};
+    } catch (e) {}
+
     location.reload();
   };
 })();
