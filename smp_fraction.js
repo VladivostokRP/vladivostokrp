@@ -477,27 +477,30 @@
     Game.phoneApps.gosuslugi._smpHooked = true;
   }
 
-    setInterval(function() {
+      setInterval(function() {
     if (!window.Game) return;
     hookGosuslugiApp();
     const smp = getSmpState();
-    const existingBtn = document.querySelector('[data-btn-id="btn-smp-kpk"], #btn-smp-kpk');
+    const panel = document.getElementById('panel') || document.getElementById('side-panel');
+    if (!panel) return;
+    let btn = document.getElementById('btn-smp-kpk-native');
 
     if (smp && smp.employed) {
-      if (!existingBtn && typeof Game.addButton === 'function') {
-        Game.addButton({
-          id: 'btn-smp-kpk',
-          icon: '📟',
-          label: 'КПК',
-          color: '#38bdf8',
-          onClick: function() { window.openSmpKpk(); }
-        });
-               setTimeout(function() {
-          document.querySelectorAll('#panel .neon-item').forEach(function(el) {
-            if ((el.innerText || '').trim().includes('КПК') && !el._kpkBound) {
-              el._kpkBound = true;
-              el.setAttribute('data-btn-id', 'btn-smp-kpk');
-              el.onclick = function(e) { e.stopPropagation(); window.openSmpKpk(); };
-            }
-          });
-        }, 50);
+      if (!btn) {
+        btn = document.createElement('div');
+        btn.id = 'btn-smp-kpk-native';
+        btn.className = 'neon-item';
+        btn.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;margin:4px auto;user-select:none;';
+        btn.innerHTML = '<div style="width:36px;height:36px;border-radius:50%;border:2px solid #38bdf8;background:rgba(15,23,42,0.85);display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 8px rgba(56,189,248,0.45);">📟</div><div style="font-size:10px;color:#e2e8f0;margin-top:2px;font-weight:600;">КПК</div>';
+        btn.onclick = function(e) {
+          e.stopPropagation();
+          window.openSmpKpk();
+        };
+        panel.appendChild(btn);
+      }
+    } else if (btn) {
+      btn.remove();
+    }
+  }, 400);
+})();
+
