@@ -140,21 +140,27 @@
   setInterval(() => {
     if (!cab.active || Game.location !== 'rzd_cab') return;
 
-    if (cab.assistantOn) {
-      if (cab.distToNext <= 0.25) {
+        if (cab.assistantOn) {
+      if (cab.distToNext <= 0.6) {
         cab.targetSpeed = 0;
-        if (cab.speed < 0.4) {
+        cab.speed = Math.max(0, cab.speed - 1.2);
+        if (cab.speed <= 0.5) {
           cab.speed = 0;
+          cab.distToNext = 0;
           if (!cab.doorsOpen && !cab.boardingDone) Game.rzdToggleDoors();
           if (cab.boardingDone && cab.doorsOpen) Game.rzdToggleDoors();
           if (cab.boardingDone && !cab.doorsOpen) {
             if (cab.stopIdx >= cab.route.stops.length - 1) return finishRzdTrip();
-            cab.stopIdx++; cab.distToNext = cab.segmentTotal; cab.boardingDone = false;
+            cab.stopIdx++;
+            cab.distToNext = cab.segmentTotal;
+            cab.boardingDone = false;
             document.getElementById('loc-title').textContent = 'Перегон → ' + cab.route.stops[cab.stopIdx];
           }
         }
-      } else if (cab.distToNext < 4.5) {
-        cab.targetSpeed = Math.max(8, Math.round(cab.distToNext * 14));
+      } else if (cab.distToNext < 2.5) {
+        cab.targetSpeed = 12;
+      } else if (cab.distToNext < 9.0) {
+        cab.targetSpeed = 35;
       } else {
         cab.targetSpeed = 75;
       }
