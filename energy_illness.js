@@ -6,7 +6,7 @@
   // Встраиваем показатель ⚡ Бодрости в верхнюю панель HUD
   const origHUD = Game.updateHUD;
   Game.updateHUD = function() {
-    if (origHUD) origHUD();
+   if (origHUD) origHUD.call(Game);
     const st = document.getElementById('st-stats');
     if (st) {
       const coldTag = Game.hasCold ? ' &nbsp;|&nbsp; <span style="color:#f87171;">🤧 Простуда</span>' : '';
@@ -17,7 +17,7 @@
   // Восстановление бодрости при сне через будильник или отдыхе
   const origSleep = Game.startSleep;
   Game.startSleep = function() {
-    if (origSleep) origSleep();
+    if (origSleep) origSleep.call(Game);
     const boost = setInterval(() => {
       Game.energy = Math.min(100, (Game.energy || 0) + 8);
       Game.updateHUD();
