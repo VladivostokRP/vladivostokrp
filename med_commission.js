@@ -164,22 +164,32 @@
     `);
   };
 
-  window._payAndStartOculist = function() {
+    window._payAndStartOculist = function() {
     const st = getMedState();
     if (st.oculistPassed) {
       window.openOculistExam();
       return;
     }
+    Game.closeModal();
     if (typeof Game.requestPayment === 'function') {
       Game.requestPayment('Медкомиссия ВКБ №1', 1200, function() {
         window.openOculistExam();
       });
+      Game.notify('📩 Запрос на оплату 1 200 ₽ отправлен в ДВБанк...');
+      setTimeout(function() {
+        if (typeof Game.openPhone === 'function') {
+          Game.openPhone(true);
+          if (typeof Game.setPhoneScreen === 'function') {
+            Game.setPhoneScreen('sms');
+          }
+        }
+      }, 1800);
     } else {
       window.openOculistExam();
     }
   };
 
-    window.isMedCommissionValid = isMedCommissionValid;
+  window.isMedCommissionValid = isMedCommissionValid;
 
   setInterval(function() {
     if (!window.Game) return;
@@ -197,8 +207,8 @@
           onClick: function() { window.openMedCommissionHub(); }
         });
         setTimeout(function() {
-          document.querySelectorAll('#panel .neon-item, #side-panel button, #side-panel div').forEach(function(el) {
-            if ((el.innerText || '').includes('Медкомиссия') && !el._medBound) {
+          document.querySelectorAll('#panel .neon-item').forEach(function(el) {
+            if ((el.innerText || '').trim().includes('Медкомиссия') && !el._medBound) {
               el._medBound = true;
               el.setAttribute('data-btn-id', 'btn-med-commission');
               el.onclick = function(e) {
@@ -214,4 +224,3 @@
     }
   }, 500);
 })();
-
