@@ -1,14 +1,20 @@
-// smp_fraction.js — Фракция СМП (устройство через Госуслуги -> Услуги + выезды + СЛР)
+// smp_fraction.js — Фракция СМП РФ (КПК, форма врача, выезды на карете скорой, редкий СЛР)
 (function() {
   if (window._smpFractionLoaded) return;
   window._smpFractionLoaded = true;
 
-  const SMP_CALLS_POOL = [
-    { addr: 'ул. Светланская, 45 (Двор)', locId: 'yard', patient: 'Ковалёв А.В., 44 года', complaint: 'Резкая боль в груди, одышка', critical: true, diagnosis: 'Острый инфаркт, остановка дыхания!' },
-    { addr: 'Железнодорожный Вокзал (Площадь)', locId: 'station_square', patient: 'Морозова Е.С., 29 лет', complaint: 'Высокая температура, слабость', critical: false, diagnosis: 'Острая вирусная инфекция (ОРВИ)' },
-    { addr: 'ТРК «Седанка Сити» (Парковка)', locId: 'sedanka_city', patient: 'Ткаченко И.П., 58 лет', complaint: 'Потеря сознания у входа в ТЦ', critical: true, diagnosis: 'Клиническая смерть! Требуется СЛР!' },
-    { addr: 'ГСК «Приморец» (Боксы)', locId: 'garages', patient: 'Сидоров В.Н., 37 лет', complaint: 'Отравление выхлопными газами', critical: true, diagnosis: 'Остановка сердца! Срочно СЛР!' },
-    { addr: 'Автошкола ДОСААФ', locId: 'driving_school', patient: 'Белова К.Д., 19 лет', complaint: 'Паническая атака, скачок давления', critical: false, diagnosis: 'Вегетативный криз, тахикардия' }
+  const NORMAL_CALLS = [
+    { addr: 'Железнодорожный Вокзал (Площадь)', locId: 'station_square', patient: 'Морозова Е.С., 29 лет', complaint: 'Высокая температура 39.2°, озноб', diagnosis: 'Острая респираторная инфекция (ОРВИ)' },
+    { addr: 'ул. Светланская, 45 (Двор)', locId: 'yard', patient: 'Ковалёв А.В., 54 года', complaint: 'Головокружение, давление 170/100', diagnosis: 'Гипертонический криз (нетяжёлый)' },
+    { addr: 'ТРК «Седанка Сити» (Вход)', locId: 'sedanka_city', patient: 'Белова К.Д., 21 год', complaint: 'Тошнота, спазмы в животе', diagnosis: 'Острый гастрит / пищевое отравление' },
+    { addr: 'Автошкола ДОСААФ', locId: 'driving_school', patient: 'Громов П.О., 18 лет', complaint: 'Учащённое сердцебиение, тревога', diagnosis: 'Вегетативный криз, тахикардия' },
+    { addr: 'ГСК «Приморец» (Боксы)', locId: 'garages', patient: 'Сидоров В.Н., 41 год', complaint: 'Резкая боль в пояснице при подъёме', diagnosis: 'Острый радикулит (люмбаго)' },
+    { addr: 'УМВД / ГИБДД (Дежурная часть)', locId: 'police', patient: 'Лейтенант Орлов Д.И., 33 года', complaint: 'Сильная мигрень, усталость', diagnosis: 'Переутомление, цефалгия' }
+  ];
+
+  const CRITICAL_CALLS = [
+    { addr: 'ТРК «Седанка Сити» (Парковка)', locId: 'sedanka_city', patient: 'Ткаченко И.П., 61 год', complaint: 'Внезапно упал, не дышит!', diagnosis: 'Клиническая смерть! Остановка сердца — СЛР!' },
+    { addr: 'ул. Светланская, 45 (Подъезд №2)', locId: 'yard', patient: 'Захаров М.Г., 57 лет', complaint: 'Острая боль за грудиной, потеря сознания', diagnosis: 'Острый инфаркт, остановка кровообращения — СЛР!' }
   ];
 
   function getSmpState() {
@@ -17,12 +23,16 @@
       Game.smp = {
         employed: false,
         rank: 'Фельдшер СМП',
-        shiftsDone: 0,
-        savedLives: 0,
         onDuty: false,
+        savedUniform: null,
+        availableCalls: [],
         activeCall: null,
-        callStage: 'idle'
+        callStage: 'idle', // idle | driving | arrived | examining | examined
+        stats: { totalCalls: 0, successCalls: 0, fatalCalls: 0, shiftsOpened: 0, shiftsClosed: 0, cprCount: 0 }
       };
+    }
+    if (!Game.smp.stats) {
+      Game.smp.stats = { totalCalls: 0, successCalls: 0, fatalCalls: 0, shiftsOpened: 0, shiftsClosed: 0, cprCount: 0 };
     }
     return Game.smp;
   }
@@ -38,86 +48,161 @@
     const hasMilId = !!(Game.hasMilitaryId || Game.militaryId || (Game.careerDocs && Game.careerDocs.militaryId) || hasInvDoc('воен'));
     return { hasMed, hasLicense, hasMilId, ok: hasMed && hasLicense && hasMilId };
   }
+  function equipSmpUniform(putOn) {
+    const smp = getSmpState();
+    if (!smp) return;
+    if (putOn) {
+      if (!smp.savedUniform) {
+        smp.savedUniform = JSON.parse(JSON.stringify(Game.equipped || {}));
+      }
+      Game.equipped = Game.equipped || {};
+      Game.equipped.body = { id: 'smp_jacket', name: 'Куртка СМП РФ (синяя)', style: 'sport', color: '#1d4ed8', isSmpUniform: true };
+      Game.equipped.legs = { id: 'smp_pants', name: 'Брюки СМП РФ (синие)', style: 'sport', color: '#1e3a8a', isSmpUniform: true };
+      Game.smpUniformActive = true;
+    } else {
+      if (smp.savedUniform) {
+        Game.equipped = smp.savedUniform;
+        smp.savedUniform = null;
+      }
+      Game.smpUniformActive = false;
+    }
+  }
 
-  window.openSmpOffice = function(fromGosuslugi) {
+  function generateCallsBatch() {
+    const smp = getSmpState();
+    const count = 2 + Math.floor(Math.random() * 2); // 2-3 вызова на выбор
+    const batch = [];
+    for (let i = 0; i < count; i++) {
+      // Критический вызов с СЛР примерно 1 раз на 15-20 вызовов (~6%)
+      const isCrit = Math.random() < 0.06;
+      const pool = isCrit ? CRITICAL_CALLS : NORMAL_CALLS;
+      const tpl = pool[Math.floor(Math.random() * pool.length)];
+      batch.push(Object.assign({
+        id: 'call_' + Date.now() + '_' + i,
+        critical: isCrit,
+        reward: isCrit ? 2600 : 1400
+      }, tpl));
+    }
+    smp.availableCalls = batch;
+  }
+
+  function startAmbulanceDrive(destLocId, destName, onArrived) {
+    let progress = 0;
+    const timer = setInterval(function() {
+      progress += 25;
+      Game.openModal(`
+        <div style="font-family:sans-serif;color:#e2e8f0;text-align:center;">
+          <h3 style="margin:0 0 6px;color:#ef4444;">🚑 В пути на карете СМП (Мигалки + Сирена)</h3>
+          <p style="font-size:13px;color:#cbd5e1;margin:0 0 12px;">Маршрут: <b>${destName}</b></p>
+          <div style="background:#0f172a;border-radius:10px;padding:4px;border:1px solid #334155;">
+            <div style="width:${progress}%;height:14px;border-radius:8px;background:linear-gradient(90deg,#2563eb,#ef4444);transition:width 0.3s;"></div>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:8px;">Спецсигнал включён • Дорога свободна (${progress}%)</div>
+        </div>
+      `);
+      if (progress >= 100) {
+        clearInterval(timer);
+        Game.location = destLocId;
+        Game.isIndoors = false;
+        Game.closeModal();
+        if (typeof onArrived === 'function') onArrived();
+      }
+    }, 350);
+  }
+  window.openSmpHireModal = function() {
     const smp = getSmpState();
     const req = checkSmpRequirements();
-    const headerNote = fromGosuslugi
-      ? `<div style="font-size:11px;color:#38bdf8;margin-bottom:4px;">🌐 Портал Госуслуги РФ → Услуги → Здравоохранение и кадры</div>`
-      : '';
+    Game.openModal(`
+      <div style="font-family:sans-serif;color:#e2e8f0;">
+        <div style="font-size:11px;color:#38bdf8;margin-bottom:4px;">🌐 Госуслуги РФ → Услуги → Здравоохранение</div>
+        <h3 style="margin:0 0 6px;color:#ef4444;">🚑 Трудоустройство в СМП г. Владивостока</h3>
+        <p style="font-size:12px;color:#cbd5e1;margin:0 0 10px;">
+          Должность: <b>Фельдшер-водитель выездной бригады СМП</b>. После принятия появится кнопка <b>«КПК»</b>.
+        </p>
+        <div style="background:#0f172a;padding:10px;border-radius:8px;font-size:13px;line-height:1.7;margin-bottom:12px;">
+          <div>📋 Медкарта + Медкомиссия: <b style="color:${req.hasMed ? '#4ade80' : '#f87171'};">${req.hasMed ? 'Подтверждено' : 'Нет'}</b></div>
+          <div>🪪 Водительские права (кат. B): <b style="color:${req.hasLicense ? '#4ade80' : '#f87171'};">${req.hasLicense ? 'Подтверждено' : 'Нет'}</b></div>
+          <div>🎖️ Военный билет: <b style="color:${req.hasMilId ? '#4ade80' : '#f87171'};">${req.hasMilId ? 'Подтверждено' : 'Нет'}</b></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button onclick="Game.closeModal()" style="padding:8px 12px;border-radius:8px;border:none;background:#475569;color:#fff;cursor:pointer;">Закрыть</button>
+          ${!smp.employed
+            ? `<button onclick="window._hireToSmp()" style="padding:8px 14px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:bold;cursor:pointer;">Подать заявление</button>`
+            : `<button onclick="window._quitSmp()" style="padding:8px 14px;border-radius:8px;border:none;background:#dc2626;color:#fff;font-weight:bold;cursor:pointer;">Уволиться из СМП</button>`
+          }
+        </div>
+      </div>
+    `);
+  };
 
-    if (!smp.employed) {
+  window.openSmpKpk = function() {
+    const smp = getSmpState();
+    if (!smp || !smp.employed) return;
+    const loc = Game.location || '';
+    const atHospital = loc === 'hospital_street' || loc === 'hospital' || loc === 'hospital_hall';
+
+    if (!smp.onDuty) {
       Game.openModal(`
-        <div style="font-family:sans-serif;color:#e2e8f0;">
-          ${headerNote}
-          <h3 style="margin:0 0 6px;color:#ef4444;">🚑 Заявление на работу в СМП г. Владивостока</h3>
-          <p style="font-size:12px;color:#cbd5e1;margin:0 0 10px;">
-            Вакансия: <b>Фельдшер-водитель выездной бригады СМП</b>. Оплата за вызов: <b>1 800 – 2 500 ₽</b>.
+        <div style="font-family:sans-serif;color:#e2e8f0;background:#0f172a;padding:12px;border-radius:12px;border:2px solid #1d4ed8;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-weight:900;color:#38bdf8;font-size:15px;">📟 КПК СМП РФ • Служебный планшет</span>
+            <span style="font-size:11px;color:#94a3b8;">Не на смене</span>
+          </div>
+          <p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;">
+            Для выхода на линию и получения синей формы врача СМП необходимо находиться на территории <b>Больницы ВКБ №1</b>.
           </p>
-          <div style="background:#0f172a;padding:10px;border-radius:8px;font-size:13px;line-height:1.7;margin-bottom:12px;">
-            <div>📋 Медкарта + Медкомиссия: <b style="color:${req.hasMed ? '#4ade80' : '#f87171'};">${req.hasMed ? 'Подтверждено' : 'Нет'}</b></div>
-            <div>🪪 Водительские права (кат. B): <b style="color:${req.hasLicense ? '#4ade80' : '#f87171'};">${req.hasLicense ? 'Подтверждено' : 'Нет'}</b></div>
-            <div>🎖️ Военный билет: <b style="color:${req.hasMilId ? '#4ade80' : '#f87171'};">${req.hasMilId ? 'Подтверждено' : 'Нет'}</b></div>
-          </div>
-          <div style="display:flex;gap:8px;justify-content:flex-end;">
-            <button onclick="Game.closeModal()" style="padding:8px 12px;border-radius:8px;border:none;background:#475569;color:#fff;cursor:pointer;">Закрыть</button>
-            <button onclick="window._hireToSmp()" style="padding:8px 14px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:bold;cursor:pointer;">Подать заявление в СМП</button>
-          </div>
+          <button onclick="window._smpStartShift()" style="width:100%;padding:12px;border-radius:9px;border:none;background:${atHospital ? '#16a34a' : '#334155'};color:#fff;font-weight:bold;font-size:14px;cursor:pointer;">
+            🚑 Начать смену СМП ${atHospital ? '' : '(Только в Больнице)'}
+          </button>
         </div>
       `);
       return;
     }
 
     Game.openModal(`
-      <div style="font-family:sans-serif;color:#e2e8f0;">
-        ${headerNote}
-        <h3 style="margin:0 0 6px;color:#ef4444;">🚑 Подстанция СМП №1 — Управление сменой</h3>
-        <div style="background:#0f172a;padding:10px;border-radius:8px;font-size:13px;line-height:1.6;margin-bottom:12px;">
-          <div>👨‍⚕️ Должность: <b>${smp.rank}</b></div>
-          <div>🚨 Выполнено вызовов: <b>${smp.shiftsDone}</b> (Реанимаций СЛР: <b>${smp.savedLives}</b>)</div>
-          <div>📡 Статус: <b style="color:${smp.onDuty ? '#4ade80' : '#94a3b8'};">${smp.onDuty ? 'На линии (карета СМП)' : 'Не на смене'}</b></div>
+      <div style="font-family:sans-serif;color:#e2e8f0;background:#0f172a;padding:12px;border-radius:12px;border:2px solid #2563eb;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-weight:900;color:#38bdf8;font-size:15px;">📟 КПК СМП РФ • На линии</span>
+          <span style="font-size:11px;background:#16a34a;color:#fff;padding:2px 8px;border-radius:8px;">Смена активна</span>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          ${!smp.onDuty
-            ? `<button onclick="window._startSmpDuty()" style="flex:1;padding:9px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:bold;cursor:pointer;">🚑 Заступить на смену</button>`
-            : `<button onclick="window._endSmpDuty()" style="flex:1;padding:9px;border-radius:8px;border:none;background:#d97706;color:#fff;font-weight:bold;cursor:pointer;">🏁 Завершить смену</button>`
-          }
-          <button onclick="window._quitSmp()" style="padding:9px 12px;border-radius:8px;border:none;background:#7f1d1d;color:#fff;cursor:pointer;">Уволиться</button>
-          <button onclick="Game.closeModal()" style="padding:9px 12px;border-radius:8px;border:none;background:#475569;color:#fff;cursor:pointer;">Закрыть</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button onclick="window._smpEndShift()" style="padding:12px 8px;border-radius:9px;border:none;background:${atHospital ? '#dc2626' : '#334155'};color:#fff;font-weight:bold;font-size:13px;cursor:pointer;">
+            🏁 Закончить смену<br><span style="font-size:10px;font-weight:normal;">(Только в Больнице)</span>
+          </button>
+          <button onclick="window.openSmpCallsList()" style="padding:12px 8px;border-radius:9px;border:none;background:#0284c7;color:#fff;font-weight:bold;font-size:13px;cursor:pointer;">
+            📋 Вызовы (${smp.activeCall ? 'Активен' : smp.availableCalls.length})<br><span style="font-size:10px;font-weight:normal;">Принять / Отклонить</span>
+          </button>
+          <button onclick="window.openSmpStats()" style="padding:12px 8px;border-radius:9px;border:none;background:#4f46e5;color:#fff;font-weight:bold;font-size:13px;cursor:pointer;">
+            📊 Статистика<br><span style="font-size:10px;font-weight:normal;">Инфо о сотруднике</span>
+          </button>
+          <button onclick="window._smpGoHomeHospital()" style="padding:12px 8px;border-radius:9px;border:none;background:#0d9488;color:#fff;font-weight:bold;font-size:13px;cursor:pointer;">
+            🏥 Домой<br><span style="font-size:10px;font-weight:normal;">На карете к Больнице</span>
+          </button>
         </div>
       </div>
     `);
   };
-
   window._hireToSmp = function() {
     const req = checkSmpRequirements();
     if (!req.ok) {
-      Game.notify('❌ Госуслуги: не хватает документов (нужны Медкомиссия, В/У кат. B и Военный билет)!');
+      Game.notify('❌ Госуслуги: нужны Медкомиссия, В/У кат. B и Военный билет!');
       return;
     }
     const smp = getSmpState();
     smp.employed = true;
-    smp.rank = 'Фельдшер СМП';
     if (typeof Game.addWorkRecord === 'function') {
       Game.addWorkRecord('ГБУЗ «Станция СМП г. Владивостока»', 'Фельдшер выездной бригады');
     }
-    if (Array.isArray(Game.sms)) {
-      Game.sms.unshift({
-        sender: 'Госуслуги РФ',
-        text: 'Ваше заявление одобрено! Вы приняты на должность: Фельдшер СМП г. Владивостока. Выйти на смену можно в Больнице ВКБ №1 или через Госуслуги.',
-        unread: true
-      });
-    }
-    Game.notify('✅ Заявление одобрено! Вы приняты в СМП г. Владивостока!');
-    window.openSmpOffice(true);
+    Game.notify('✅ Вы приняты в СМП! На правой панели появилась кнопка «КПК».');
+    Game.closeModal();
   };
 
   window._quitSmp = function() {
     const smp = getSmpState();
+    if (smp.onDuty) equipSmpUniform(false);
     smp.employed = false;
     smp.onDuty = false;
     smp.activeCall = null;
-    smp.callStage = 'idle';
     if (typeof Game.addWorkRecord === 'function') {
       Game.addWorkRecord('ГБУЗ «Станция СМП г. Владивостока»', 'Уволен по собственному желанию');
     }
@@ -125,127 +210,193 @@
     Game.closeModal();
   };
 
-  window._startSmpDuty = function() {
-    const smp = getSmpState();
-    if (Game.location !== 'hospital_street' && Game.location !== 'hospital' && Game.location !== 'hospital_hall') {
-      Game.location = 'hospital_street';
-      Game.isIndoors = false;
+  window._smpStartShift = function() {
+    const loc = Game.location || '';
+    const atHospital = loc === 'hospital_street' || loc === 'hospital' || loc === 'hospital_hall';
+    if (!atHospital) {
+      Game.notify('⚠️ Начать смену СМП можно только в Больнице ВКБ №1!');
+      return;
     }
+    const smp = getSmpState();
     smp.onDuty = true;
-    smp.callStage = 'idle';
     smp.activeCall = null;
-    Game.notify('🚨 Вы заступили на смену СМП у ВКБ №1! Ожидайте вызов...');
-    Game.closeModal();
-    setTimeout(window._dispatchSmpCall, 2500);
+    smp.callStage = 'idle';
+    smp.stats.shiftsOpened++;
+    equipSmpUniform(true);
+    generateCallsBatch();
+    Game.notify('🚑 Смена СМП начата! Вы переоделись в синюю форму врача СМП РФ.');
+    window.openSmpKpk();
   };
 
-  window._endSmpDuty = function() {
+  window._smpEndShift = function() {
+    const loc = Game.location || '';
+    const atHospital = loc === 'hospital_street' || loc === 'hospital' || loc === 'hospital_hall';
+    if (!atHospital) {
+      Game.notify('⚠️ Закончить смену можно только в Больнице ВКБ №1! Нажмите «Домой» в КПК.');
+      return;
+    }
     const smp = getSmpState();
     smp.onDuty = false;
     smp.activeCall = null;
     smp.callStage = 'idle';
-    Game.notify('🏁 Смена СМП завершена.');
+    smp.stats.shiftsClosed++;
+    equipSmpUniform(false);
+    Game.notify('🏁 Смена СМП завершена! Вы переоделись в повседневную одежду.');
     Game.closeModal();
   };
 
-  window._dispatchSmpCall = function() {
-    const smp = getSmpState();
-    if (!smp || !smp.onDuty || smp.activeCall) return;
-    const tpl = SMP_CALLS_POOL[Math.floor(Math.random() * SMP_CALLS_POOL.length)];
-    smp.activeCall = Object.assign({}, tpl);
-    smp.callStage = 'en_route';
-    Game.notify('📻 ВЫЗОВ СМП: ' + tpl.addr + ' — ' + tpl.complaint);
-    window.openSmpTablet();
+  window._smpGoHomeHospital = function() {
+    const loc = Game.location || '';
+    if (loc === 'hospital_street') {
+      Game.notify('🏥 Карета СМП уже припаркована у Больницы ВКБ №1.');
+      return;
+    }
+    startAmbulanceDrive('hospital_street', 'Подстанция СМП (Больница ВКБ №1)', function() {
+      Game.notify('🏥 Вы вернулись на карете скорой помощи к Больнице ВКБ №1.');
+    });
   };
 
-  window.openSmpTablet = function() {
+  window.openSmpStats = function() {
+    const smp = getSmpState();
+    const s = smp.stats;
+    Game.openModal(`
+      <div style="font-family:sans-serif;color:#e2e8f0;background:#0f172a;padding:12px;border-radius:12px;border:1px solid #4f46e5;">
+        <h3 style="margin:0 0 8px;color:#818cf8;">📊 Личная карточка сотрудника СМП</h3>
+        <div style="font-size:13px;line-height:1.7;background:#1e293b;padding:10px;border-radius:8px;">
+          <div>👤 Сотрудник: <b>Барбарис Дёса Григорьевич</b></div>
+          <div>🩺 Должность: <b>${smp.rank}</b></div>
+          <hr style="border-color:#334155;margin:6px 0;">
+          <div>🚨 Всего принято вызовов: <b>${s.totalCalls}</b></div>
+          <div>✅ Из них успешных: <b style="color:#4ade80;">${s.successCalls}</b></div>
+          <div>⚰️ Из них смертельных: <b style="color:#f87171;">${s.fatalCalls}</b></div>
+          <div>❤️ Проведено реанимаций (СЛР): <b style="color:#38bdf8;">${s.cprCount}</b></div>
+          <div>📅 Смен открыто / закрыто: <b>${s.shiftsOpened} / ${s.shiftsClosed}</b></div>
+        </div>
+        <button onclick="window.openSmpKpk()" style="margin-top:10px;width:100%;padding:9px;border-radius:8px;border:none;background:#475569;color:#fff;font-weight:bold;cursor:pointer;">← Назад в КПК</button>
+      </div>
+    `);
+  };
+  window.openSmpCallsList = function() {
     const smp = getSmpState();
     if (!smp || !smp.onDuty) return;
-    const c = smp.activeCall;
 
-    if (!c) {
-      Game.openModal(`
-        <div style="font-family:sans-serif;color:#e2e8f0;text-align:center;">
-          <h3 style="color:#38bdf8;">📟 Планшет бригады СМП</h3>
-          <p style="font-size:13px;color:#94a3b8;">Ожидание поступления вызова от диспетчера «03»...</p>
-          <button onclick="window._dispatchSmpCall()" style="padding:9px 14px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:bold;cursor:pointer;">Принять ближайший вызов</button>
-        </div>
-      `);
+    if (smp.activeCall) {
+      window.openActiveSmpCall();
       return;
     }
 
-    let actionBlock = '';
-    if (smp.callStage === 'en_route') {
-      actionBlock = `<button onclick="window._smpArrive()" style="width:100%;padding:11px;border-radius:8px;border:none;background:#dc2626;color:#fff;font-weight:bold;font-size:14px;cursor:pointer;">🚨 Прибыть на вызов (Мигалки)</button>`;
-    } else if (smp.callStage === 'arrived') {
-      actionBlock = `<button onclick="window._smpStartExam()" style="width:100%;padding:11px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:bold;font-size:14px;cursor:pointer;">🩺 ОСМОТР</button>`;
-    } else if (smp.callStage === 'examining') {
-      actionBlock = `<div style="padding:12px;background:#1e293b;border-radius:8px;text-align:center;color:#fbbf24;font-weight:bold;">⏳ Идёт первичный осмотр, измерение пульса и сатурации...</div>`;
-    } else if (smp.callStage === 'examined') {
-      actionBlock = `
-        <div style="background:#1e293b;padding:10px;border-radius:8px;border-left:4px solid ${c.critical ? '#ef4444' : '#f59e0b'};margin-bottom:10px;">
-          <div style="font-size:11px;color:#94a3b8;">РЕЗУЛЬТАТ ОСМОТРА:</div>
-          <div style="font-size:14px;font-weight:bold;color:${c.critical ? '#f87171' : '#fde047'};margin-top:3px;">${c.diagnosis}</div>
-        </div>
-        ${c.critical
-          ? `<button onclick="window.openSmpCprMinigame()" style="width:100%;padding:12px;border-radius:8px;border:none;background:#dc2626;color:#fff;font-weight:900;font-size:15px;cursor:pointer;">❤️ СЛР (Реанимация 30:2)</button>`
-          : `<button onclick="window._smpGiveMedicine()" style="width:100%;padding:12px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:bold;font-size:14px;cursor:pointer;">💊 ДАТЬ ЛЕКАРСТВО</button>`
-        }`;
+    if (!smp.availableCalls.length) {
+      generateCallsBatch();
     }
 
-    Game.openModal(`
-      <div style="font-family:sans-serif;color:#e2e8f0;">
-        <h3 style="margin:0 0 8px;color:#ef4444;">🚑 Вызов СМП — Карта пациента</h3>
-        <div style="background:#0f172a;padding:10px;border-radius:8px;font-size:13px;line-height:1.6;margin-bottom:12px;">
-          <div>📍 Адрес: <b>${c.addr}</b></div>
-          <div>👤 Пациент: <b>${c.patient}</b></div>
-          <div>🗣️ Повод: <b>${c.complaint}</b></div>
+    const listHtml = smp.availableCalls.map((c, idx) => `
+      <div style="background:#1e293b;padding:9px;border-radius:8px;margin-bottom:8px;border-left:4px solid #38bdf8;">
+        <div style="font-weight:bold;font-size:13px;color:#f8fafc;">📍 ${c.addr}</div>
+        <div style="font-size:12px;color:#cbd5e1;margin:2px 0;">👤 ${c.patient} — ${c.complaint}</div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button onclick="window._acceptSmpCall(${idx})" style="flex:1;padding:7px;border-radius:6px;border:none;background:#16a34a;color:#fff;font-weight:bold;font-size:12px;cursor:pointer;">✅ Принять</button>
+          <button onclick="window._declineSmpCall(${idx})" style="padding:7px 10px;border-radius:6px;border:none;background:#475569;color:#fff;font-size:12px;cursor:pointer;">✖ Отклонить</button>
         </div>
-        ${actionBlock}
+      </div>
+    `).join('');
+
+    Game.openModal(`
+      <div style="font-family:sans-serif;color:#e2e8f0;background:#0f172a;padding:12px;border-radius:12px;border:1px solid #0284c7;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;color:#38bdf8;font-size:15px;">📋 Диспетчерская СМП «03»</h3>
+          <button onclick="window._refreshSmpCalls()" style="padding:4px 8px;border-radius:6px;border:none;background:#1e293b;color:#38bdf8;font-size:11px;cursor:pointer;">🔄 Обновить</button>
+        </div>
+        ${listHtml}
+        <button onclick="window.openSmpKpk()" style="width:100%;padding:8px;border-radius:8px;border:none;background:#334155;color:#fff;font-weight:bold;cursor:pointer;">← Назад в КПК</button>
       </div>
     `);
   };
 
-  window._smpArrive = function() {
-    const smp = getSmpState();
-    if (!smp || !smp.activeCall) return;
-    if (smp.activeCall.locId) Game.location = smp.activeCall.locId;
-    Game.isIndoors = false;
-    smp.callStage = 'arrived';
-    Game.notify('🚑 Бригада СМП прибыла по адресу: ' + smp.activeCall.addr);
-    window.openSmpTablet();
+  window._refreshSmpCalls = function() {
+    generateCallsBatch();
+    window.openSmpCallsList();
   };
 
-  window._smpStartExam = function() {
+  window._declineSmpCall = function(idx) {
+    const smp = getSmpState();
+    smp.availableCalls.splice(idx, 1);
+    if (!smp.availableCalls.length) generateCallsBatch();
+    window.openSmpCallsList();
+  };
+
+  window._acceptSmpCall = function(idx) {
+    const smp = getSmpState();
+    const chosen = smp.availableCalls[idx];
+    if (!chosen) return;
+    smp.availableCalls.splice(idx, 1);
+    smp.activeCall = chosen;
+    smp.callStage = 'arrived';
+    smp.stats.totalCalls++;
+    startAmbulanceDrive(chosen.locId, chosen.addr, function() {
+      Game.notify('🚑 Карета СМП прибыла на место вызова!');
+      window.openActiveSmpCall();
+    });
+  };
+  window.openActiveSmpCall = function() {
+    const smp = getSmpState();
+    const c = smp.activeCall;
+    if (!c) return;
+
+    let stepHtml = '';
+    if (smp.callStage === 'arrived') {
+      stepHtml = `<button onclick="window._smpRunExam()" style="width:100%;padding:11px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:bold;font-size:14px;cursor:pointer;">🩺 ОСМОТР</button>`;
+    } else if (smp.callStage === 'examining') {
+      stepHtml = `<div style="padding:12px;background:#1e293b;border-radius:8px;text-align:center;color:#fbbf24;font-weight:bold;">⏳ Проводится осмотр пациента...</div>`;
+    } else if (smp.callStage === 'examined') {
+      stepHtml = `
+        <div style="background:#1e293b;padding:10px;border-radius:8px;border-left:4px solid ${c.critical ? '#ef4444' : '#22c55e'};margin-bottom:10px;">
+          <div style="font-size:11px;color:#94a3b8;">ДИАГНОЗ ПОСЛЕ ОСМОТРА:</div>
+          <div style="font-size:14px;font-weight:bold;color:${c.critical ? '#f87171' : '#4ade80'};margin-top:3px;">${c.diagnosis}</div>
+        </div>
+        ${c.critical
+          ? `<button onclick="window.openSmpCprMinigame()" style="width:100%;padding:12px;border-radius:8px;border:none;background:#dc2626;color:#fff;font-weight:900;font-size:14px;cursor:pointer;">❤️ СЛР (Реанимация 30:2)</button>`
+          : `<button onclick="window._smpGivePill()" style="width:100%;padding:12px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:bold;font-size:14px;cursor:pointer;">💊 ДАТЬ ТАБЛЕТКУ</button>`
+        }`;
+    }
+
+    Game.openModal(`
+      <div style="font-family:sans-serif;color:#e2e8f0;background:#0f172a;padding:12px;border-radius:12px;border:1px solid #ef4444;">
+        <h3 style="margin:0 0 8px;color:#ef4444;">🚑 Активный вызов СМП</h3>
+        <div style="background:#1e293b;padding:9px;border-radius:8px;font-size:13px;line-height:1.6;margin-bottom:10px;">
+          <div>📍 Адрес: <b>${c.addr}</b></div>
+          <div>👤 Пациент: <b>${c.patient}</b></div>
+          <div>🗣️ Жалобы: <b>${c.complaint}</b></div>
+        </div>
+        ${stepHtml}
+      </div>
+    `);
+  };
+
+  window._smpRunExam = function() {
     const smp = getSmpState();
     smp.callStage = 'examining';
-    window.openSmpTablet();
+    window.openActiveSmpCall();
     setTimeout(function() {
       if (smp.callStage === 'examining') {
         smp.callStage = 'examined';
-        Game.notify('📋 Результат осмотра готов!');
-        window.openSmpTablet();
+        window.openActiveSmpCall();
       }
-    }, 3000);
+    }, 2200);
   };
 
-  window._smpGiveMedicine = function() {
+  window._smpGivePill = function() {
     const smp = getSmpState();
-    const reward = 1800;
+    const reward = smp.activeCall ? smp.activeCall.reward : 1400;
     Game.money = (Game.money || 0) + reward;
-    smp.shiftsDone++;
+    smp.stats.successCalls++;
     smp.activeCall = null;
     smp.callStage = 'idle';
-    Game.notify('💊 Лекарство введено! Состояние стабилизировано. Премия: +' + reward + ' ₽');
+    Game.notify('💊 Таблетка выдана, помощь оказана! Премия: +' + reward + ' ₽. Откройте КПК для выбора следующего вызова.');
     Game.closeModal();
-    if (smp.onDuty) setTimeout(window._dispatchSmpCall, 4000);
   };
-
   window.openSmpCprMinigame = function() {
     const smp = getSmpState();
-    let compressions = 0;
-    let breaths = 0;
-    let cycles = 0;
+    let compressions = 0, breaths = 0, cycles = 0;
     const neededCycles = 2;
 
     function renderCpr() {
@@ -253,87 +404,54 @@
       Game.openModal(`
         <div style="font-family:sans-serif;color:#e2e8f0;text-align:center;">
           <h3 style="margin:0 0 4px;color:#ef4444;">❤️ РЕАНИМАЦИЯ (СЛР 30:2)</h3>
-          <p style="font-size:12px;color:#cbd5e1;margin:0 0 10px;">
-            Цикл <b>${cycles + 1} из ${neededCycles}</b>: сделайте <b>30 нажатий на грудь</b>, затем <b>2 вдоха мешком Амбу</b>!
-          </p>
-          <div style="background:#0f172a;padding:12px;border-radius:10px;margin-bottom:12px;">
-            <div style="font-size:15px;margin-bottom:6px;">👐 Компрессии грудной клетки: <b style="color:#38bdf8;">${compressions} / 30</b></div>
-            <div style="font-size:15px;">🫁 Вдохи мешком Амбу: <b style="color:#4ade80;">${breaths} / 2</b></div>
+          <p style="font-size:12px;color:#cbd5e1;margin:0 0 10px;">Цикл <b>${cycles + 1} из ${neededCycles}</b>: 30 нажатий на грудь + 2 вдоха мешком Амбу</p>
+          <div style="background:#0f172a;padding:10px;border-radius:8px;margin-bottom:10px;font-size:14px;">
+            <div>👐 Нажатия на грудь: <b style="color:#38bdf8;">${compressions} / 30</b></div>
+            <div style="margin-top:4px;">🫁 Мешок Амбу: <b style="color:#4ade80;">${breaths} / 2</b></div>
           </div>
-          <div style="display:flex;gap:10px;">
-            <button onclick="window._cprPressChest()" ${needBreath ? 'disabled' : ''}
-              style="flex:1;padding:14px 8px;border-radius:10px;border:none;font-weight:900;font-size:14px;cursor:pointer;
-              background:${needBreath ? '#334155' : '#dc2626'};color:#fff;">
-              👐 Нажать на грудь (${compressions}/30)
-            </button>
-            <button onclick="window._cprAmbuBreath()" ${!needBreath ? 'disabled' : ''}
-              style="flex:1;padding:14px 8px;border-radius:10px;border:none;font-weight:900;font-size:14px;cursor:pointer;
-              background:${!needBreath ? '#334155' : '#16a34a'};color:#fff;">
-              🫁 Мешок Амбу (${breaths}/2)
-            </button>
+          <div style="display:flex;gap:8px;">
+            <button onclick="window._cprPress()" ${needBreath ? 'disabled' : ''} style="flex:1;padding:12px 6px;border-radius:8px;border:none;font-weight:bold;background:${needBreath ? '#334155' : '#dc2626'};color:#fff;cursor:pointer;">👐 Грудь (${compressions}/30)</button>
+            <button onclick="window._cprAmbu()" ${!needBreath ? 'disabled' : ''} style="flex:1;padding:12px 6px;border-radius:8px;border:none;font-weight:bold;background:${!needBreath ? '#334155' : '#16a34a'};color:#fff;cursor:pointer;">🫁 Амбу (${breaths}/2)</button>
           </div>
         </div>
       `);
     }
 
-    window._cprPressChest = function() {
-      if (compressions < 30) {
-        compressions++;
-        renderCpr();
-      }
-    };
-
-    window._cprAmbuBreath = function() {
+    window._cprPress = function() { if (compressions < 30) { compressions++; renderCpr(); } };
+    window._cprAmbu = function() {
       if (compressions >= 30 && breaths < 2) {
         breaths++;
         if (breaths >= 2) {
-          cycles++;
-          compressions = 0;
-          breaths = 0;
+          cycles++; compressions = 0; breaths = 0;
           if (cycles >= neededCycles) {
-            const reward = 2500;
-            Game.money = (Game.money || 0) + reward;
-            smp.shiftsDone++;
-            smp.savedLives++;
+            Game.money = (Game.money || 0) + 2600;
+            smp.stats.successCalls++;
+            smp.stats.cprCount++;
             smp.activeCall = null;
             smp.callStage = 'idle';
-            Game.notify('💓 Сердце запущено! Пациент спасён и доставлен в ВКБ №1! Премия: +' + reward + ' ₽');
+            Game.notify('💓 Реанимация успешна! Пациент спасён (+2 600 ₽).');
             Game.closeModal();
-            if (smp.onDuty) setTimeout(window._dispatchSmpCall, 4500);
             return;
-          } else {
-            Game.notify('🔄 Цикл СЛР завершён! Продолжайте реанимацию (Цикл 2)...');
           }
         }
         renderCpr();
       }
     };
-
     renderCpr();
   };
 
   function hookGosuslugiApp() {
     if (!Game.phoneApps || typeof Game.phoneApps.gosuslugi !== 'function' || Game.phoneApps.gosuslugi._smpHooked) return;
-    const origGosuslugi = Game.phoneApps.gosuslugi;
+    const orig = Game.phoneApps.gosuslugi;
     Game.phoneApps.gosuslugi = function(body, el, btn, tab) {
-      origGosuslugi.apply(this, arguments);
+      orig.apply(this, arguments);
       if (tab === 'services') {
         const smp = getSmpState();
         const card = el('div', 'background:#1e293b;padding:8px;border-radius:8px;border-left:3px solid #ef4444;display:flex;flex-direction:column;gap:5px;');
         card.append(
           el('div', 'font-weight:700;font-size:11px;color:#f8fafc;', smp.employed ? '🚑 СМП г. Владивостока (Вы в штате)' : '🚑 Трудоустройство в СМП (Скорая помощь)'),
           el('div', 'font-size:10px;color:#94a3b8;', 'ГБУЗ «Станция СМП г. Владивостока» • Минздрав ПК'),
-          btn(smp.employed ? 'Управление сменой СМП' : 'Подать заявление', smp.employed ? '#16a34a' : '#2563eb', () => {
-            const dt = String(Game.day || 1).padStart(2, '0') + '.' + String(Game.month || 1).padStart(2, '0') + '.' + (Game.year || 2025);
-            if (Array.isArray(Game.gosNotices)) {
-              Game.gosNotices.unshift({
-                title: 'Минздрав Приморского края (СМП)',
-                text: 'Открыт портал кадров ГБУЗ «Станция СМП г. Владивостока».',
-                date: dt
-              });
-            }
-            window.openSmpOffice(true);
-          })
+          btn(smp.employed ? 'Статус / Увольнение' : 'Подать заявление', smp.employed ? '#475569' : '#2563eb', window.openSmpHireModal)
         );
         body.appendChild(card);
       }
@@ -345,37 +463,13 @@
     Game.onTickHooks.push(function() {
       hookGosuslugiApp();
       const smp = getSmpState();
-      const loc = Game.location || '';
-      const isHospital = loc === 'hospital_street' || loc === 'hospital' || loc === 'hospital_hall';
-
-      if (isHospital) {
-        if (!document.getElementById('btn-smp-office')) {
-          Game.addButton({
-            id: 'btn-smp-office',
-            icon: '🚑',
-            label: 'Смена СМП',
-            color: '#ef4444',
-            onClick: function() { window.openSmpOffice(false); }
-          });
+      if (smp && smp.employed) {
+        if (!document.getElementById('btn-smp-kpk')) {
+          Game.addButton({ id: 'btn-smp-kpk', icon: '📟', label: 'КПК', color: '#38bdf8', onClick: window.openSmpKpk });
         }
       } else {
-        Game.removeButton('btn-smp-office');
-      }
-
-      if (smp && smp.onDuty) {
-        if (!document.getElementById('btn-smp-tablet')) {
-          Game.addButton({
-            id: 'btn-smp-tablet',
-            icon: '📟',
-            label: 'Вызов СМП',
-            color: '#f87171',
-            onClick: window.openSmpTablet
-          });
-        }
-      } else {
-        Game.removeButton('btn-smp-tablet');
+        Game.removeButton('btn-smp-kpk');
       }
     });
   }
 })();
-
