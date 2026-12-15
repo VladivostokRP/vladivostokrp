@@ -182,6 +182,13 @@
     }
 
     if (cab.speed > 0.1) {
+            if (cab.boardingDone && !cab.doorsOpen && cab.distToNext <= 0.8) {
+        if (cab.stopIdx >= cab.route.stops.length - 1) return finishRzdTrip();
+        cab.stopIdx++;
+        cab.distToNext = cab.segmentTotal;
+        cab.boardingDone = false;
+        document.getElementById('loc-title').textContent = 'Перегон → ' + cab.route.stops[cab.stopIdx];
+      }
       cab.scroll = (cab.scroll + cab.speed * 0.22) % 1000;
       cab.distToNext -= (cab.speed / 3600) * 8.5;
 
