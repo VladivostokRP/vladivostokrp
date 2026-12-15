@@ -147,40 +147,47 @@
       if (typeof Game.startRzdCab === 'function') Game.startRzdCab();
     });
   });
-  // Добавляем иконку «РЖД» в смартфон
-  const origPhone = Game.openPhone;
-  Game.openPhone = function(force) {
-    if (origPhone) origPhone(force);
-    const grid = document.querySelector('#modal-layer > div > div:nth-child(2) > div');
-    if (!grid || document.getElementById('phone-app-rzd')) return;
-    const it = document.createElement('div');
-    it.id = 'phone-app-rzd';
-    it.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;';
-    it.innerHTML = '<div style="width:48px;height:48px;border-radius:13px;background:#dc2626;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;">р/д</div><div style="font-size:10px;font-weight:600;">РЖД</div>';
-    it.onclick = () => {
-      const body = document.querySelector('#modal-layer > div > div:nth-child(2)');
-      if (!body) return;
-      body.innerHTML = '<div id="rzd-app-container" style="padding:4px;overflow-y:auto;height:100%;">' + Game.buildRzdAppHTML() + '</div>';
-    };
-    grid.appendChild(it);
-  };
+    // Добавляем иконку «РЖД» на главный экран смартфона при любом открытии
+  setInterval(() => {
+    const modal = document.getElementById('modal-layer');
+    if (!modal || !modal.innerHTML || document.getElementById('phone-app-rzd')) return;
+    const divs = modal.querySelectorAll('div');
+    for (let i = 0; i < divs.length; i++) {
+      const d = divs[i];
+      if (d.children.length >= 6 && d.children.length <= 10 && d.textContent.includes('Настройки') && d.textContent.includes('ДВ Банк')) {
+        const it = document.createElement('div');
+        it.id = 'phone-app-rzd';
+        it.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;';
+        it.innerHTML = '<div style="width:48px;height:48px;border-radius:13px;background:#dc2626;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;">р/д</div><div style="font-size:10px;font-weight:600;">РЖД</div>';
+        it.onclick = () => {
+          const screenBox = d.parentElement;
+          if (!screenBox) return;
+          screenBox.innerHTML = '<div id="rzd-app-container" style="padding:4px;overflow-y:auto;height:100%;">' + Game.buildRzdAppHTML() + '</div>';
+        };
+        d.appendChild(it);
+        break;
+      }
+    }
+  }, 250);
 
-     // Добавляем иконку «РЖД» строго на рабочий стол смартфона
-  const origPhone = Game.openPhone;
-  Game.openPhone = function(force) {
-    if (origPhone) origPhone(force);
-    const grid = document.querySelector('#modal-layer > div > div:nth-child(2) > div');
-    if (!grid || document.getElementById('phone-app-rzd')) return;
-    if (grid.children.length < 5 || grid.children.length > 12) return;
-    const it = document.createElement('div');
-    it.id = 'phone-app-rzd';
-    it.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;';
-    it.innerHTML = '<div style="width:48px;height:48px;border-radius:13px;background:#dc2626;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;">р/д</div><div style="font-size:10px;font-weight:600;">РЖД</div>';
-    it.onclick = () => {
-      const body = document.querySelector('#modal-layer > div > div:nth-child(2)');
-      if (!body) return;
-      body.innerHTML = '<div id="rzd-app-container" style="padding:4px;overflow-y:auto;height:100%;">' + Game.buildRzdAppHTML() + '</div>';
+  // Добавляем иконку «РЖД» на рабочий стол ноутбука VladOS 11
+  const origLaptop = Game.openLaptop;
+  Game.openLaptop = function(appId) {
+    if (origLaptop) origLaptop(appId);
+    const desk = document.querySelector('#modal-layer > div > div:first-child > div:first-child');
+    if (!desk || document.getElementById('pc-app-rzd')) return;
+    const ic = document.createElement('div');
+    ic.id = 'pc-app-rzd';
+    ic.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:5px 3px;border-radius:8px;background:rgba(15,23,42,0.5);';
+    ic.innerHTML = '<div style="font-size:20px;">🚆</div><div style="font-size:9.5px;font-weight:700;text-align:center;line-height:1.1;">ОАО РЖД</div>';
+    ic.onclick = () => {
+      const win = document.querySelector('#modal-layer > div > div:first-child > div:last-child');
+      if (!win) return;
+      win.innerHTML = `<div style="flex:1;background:#111827;border:1.5px solid #dc2626;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;">
+        <div style="background:#dc2626;color:#fff;padding:7px 12px;font-weight:800;font-size:13px;display:flex;justify-content:space-between;"><span>🚆 ОАО «РЖД» • Портал сотрудника</span><button onclick="Game.openLaptop(null)" style="background:rgba(0,0,0,0.35);color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;">✕</button></div>
+        <div id="rzd-app-container" data-laptop="1" style="flex:1;overflow-y:auto;padding:10px;">${Game.buildRzdAppHTML()}</div>
+      </div>`;
     };
-    grid.appendChild(it);
+    desk.appendChild(ic);
   };
 })();
