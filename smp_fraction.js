@@ -492,22 +492,12 @@
           color: '#38bdf8',
           onClick: function() { window.openSmpKpk(); }
         });
-        setTimeout(function() {
-          const allBtns = document.querySelectorAll('#panel .neon-item, #side-panel button, #side-panel div');
-          allBtns.forEach(function(el) {
-            if ((el.innerText || '').includes('КПК') && !el._kpkBound) {
+               setTimeout(function() {
+          document.querySelectorAll('#panel .neon-item').forEach(function(el) {
+            if ((el.innerText || '').trim().includes('КПК') && !el._kpkBound) {
               el._kpkBound = true;
               el.setAttribute('data-btn-id', 'btn-smp-kpk');
-              el.onclick = function(e) {
-                e.stopPropagation();
-                window.openSmpKpk();
-              };
+              el.onclick = function(e) { e.stopPropagation(); window.openSmpKpk(); };
             }
           });
         }, 50);
-      }
-    } else if (existingBtn && typeof Game.removeButton === 'function') {
-      Game.removeButton('btn-smp-kpk');
-    }
-  }, 500);
-})();
