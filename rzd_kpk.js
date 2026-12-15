@@ -165,13 +165,13 @@
     grid.appendChild(it);
   };
 
-    // Добавляем иконку «РЖД» строго на рабочий стол смартфона
+     // Добавляем иконку «РЖД» строго на рабочий стол смартфона
   const origPhone = Game.openPhone;
   Game.openPhone = function(force) {
     if (origPhone) origPhone(force);
     const grid = document.querySelector('#modal-layer > div > div:nth-child(2) > div');
     if (!grid || document.getElementById('phone-app-rzd')) return;
-    if (grid.style.display !== 'grid') return;
+    if (grid.children.length < 5 || grid.children.length > 12) return;
     const it = document.createElement('div');
     it.id = 'phone-app-rzd';
     it.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;';
