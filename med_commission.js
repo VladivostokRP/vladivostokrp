@@ -131,6 +131,9 @@
       st.passedDate = `${String(Game.day || 1).padStart(2, '0')}.${String(Game.month || 1).padStart(2, '0')}.${Game.year || 2025}`;
       Game.hasMedCard = true;
       Game.medCommissionPassed = true;
+            if (Array.isArray(Game.items) && !Game.items.some(i => String(i.name || '').toLowerCase().includes('мед'))) {
+        Game.items.push({ id: 'med_card', name: 'Медкарта ВКБ №1', type: 'doc', desc: 'Заключение медкомиссии 003-В/у. Годен.' });
+      }
       Game.notify('✅ Медкомиссия пройдена! Справка 003-В/у и допуск в Медкарту оформлены.');
       Game.closeModal();
     };
