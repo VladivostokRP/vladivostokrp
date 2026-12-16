@@ -116,22 +116,50 @@ window.VL_DOCS = {
         </div>
       `;
       body.innerHTML = topPart + bottomPart;
-    } else {
-      const titles = {
-        medcard: 'МЕДИЦИНСКАЯ КАРТА ГРАЖДАНИНА № 25-0481',
-        license: 'ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ РФ (КАТЕГОРИЯ B)'
-      };
+       } else if (this.currentDoc === 'medcard') {
+      const pl = VL_STATE.player;
+      const hp = Math.round(VL_STATE.stats.hp);
+      const statusText = hp >= 75 ? 'ЗДОРОВ (ГОДЕН БЕЗ ОГРАНИЧЕНИЙ)' : 'ТРЕБУЕТСЯ АМБУЛАТОРНОЕ НАБЛЮДЕНИЕ';
       body.innerHTML = `
-        <div class="doc-card-simple">
-          <div class="doc-card-head">${titles[this.currentDoc] || 'ДОКУМЕНТ'}</div>
-          <div class="doc-card-body">
-            <p><b>Владелец:</b> ${VL_STATE.player.lastName} ${VL_STATE.player.firstName} ${VL_STATE.player.middleName}</p>
-            <p><b>Дата рождения:</b> ${VL_STATE.player.birthDate}</p>
-            <p><b>Регион выдачи:</b> Приморский край (125 / 250-001)</p>
-            <p><b>Статус документа:</b> Действителен</p>
+        <div class="pp-book-wrapper">
+          <div class="pp-spread" style="border-color:#0284C7;width:440px">
+            <div class="pp-page" style="background:linear-gradient(180deg,#F0F9FF,#FFFFFF)">
+              <div class="pp-header-title" style="color:#0369A1 !important">МИНИСТЕРСТВО ЗДРАВООХРАНЕНИЯ ПРИМОРСКОГО КРАЯ<br><span style="font-size:11px">КГБУЗ «КРАЕВАЯ КЛИНИЧЕСКАЯ БОЛЬНИЦА»</span></div>
+              <div style="text-align:center;font-weight:900;font-size:13px;margin:6px 0;color:#0F172A">МЕДИЦИНСКАЯ КАРТА АМБУЛАТОРНОГО БОЛЬНОГО № 25-0481</div>
+              <div class="pp-grid-top" style="margin-top:8px">
+                <div class="pp-field-wide"><span>Фамилия, Имя, Отчество</span><b>${pl.lastName.toUpperCase()} ${pl.firstName.toUpperCase()} ${pl.middleName.toUpperCase()}</b></div>
+                <div class="pp-field"><span>Дата рождения</span><b>${pl.birthDate}</b></div>
+                <div class="pp-field"><span>Пол / Регион</span><b>${pl.gender} / 125 (Приморский край)</b></div>
+                <div class="pp-field-wide"><span>Заключение медкомиссии и статус здоровья</span><b style="color:#15803D !important">${statusText} (HP: ${hp}%)</b></div>
+                <div class="pp-sign-row">
+                  <div class="pp-sign-box">
+                    <svg viewBox="0 0 120 30" width="105" height="24"><path d="M10 20 Q28 5 42 20 T78 12 T112 18" stroke="#0369A1" stroke-width="1.8" fill="none"/></svg>
+                    <span>Подпись зав. отделением</span>
+                  </div>
+                  <div class="pp-stamp" style="border-color:#0284C7;color:#0284C7 !important">
+                    <div class="pp-stamp-inner" style="color:#0284C7 !important">ККБ ВЛАДИВОСТОК<br>МЕДКОМИССИЯ<br>ПРОЙДЕНА</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      body.innerHTML = `
+        <div class="pp-book-wrapper">
+          <div class="doc-card-simple">
+            <div class="doc-card-head">ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ РФ (КАТЕГОРИЯ B)</div>
+            <div class="doc-card-body">
+              <p><b>Владелец:</b> ${VL_STATE.player.lastName} ${VL_STATE.player.firstName} ${VL_STATE.player.middleName}</p>
+              <p><b>Дата рождения:</b> ${VL_STATE.player.birthDate}</p>
+              <p><b>Регион выдачи:</b> Приморский край (250-001)</p>
+              <p><b>Статус документа:</b> Действителен</p>
+            </div>
           </div>
         </div>
       `;
     }
   }
 };
+
