@@ -40,18 +40,18 @@ window.VLHud = (function() {
       </div>
     </div>
 
-    <!-- ПРАВЫЙ ВЕРХНИЙ УГОЛ: Логотип, время МСК, оружие, Броня, HP, Наличные, 10 звёзд, потребности -->
+    <!-- ПРАВЫЙ ВЕРХНИЙ УГОЛ: Логотип, время МСК, кулак/оружие, Броня, HP, Наличные, Звёзды, потребности -->
     <div id="hud-top-right" style="position:fixed;top:14px;right:18px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
       <div id="brand-logo">
         <div class="brand-main">ВЛАДИВОСТОК${SVG.birdLogo}</div>
         <div class="brand-sub">ОНЛАЙН</div>
       </div>
       <div id="hud-msk-time" style="font-size:11px;font-weight:700;color:#cbd5e1;background:rgba(15,23,42,0.65);padding:3px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.25);">МСК 00:00:00 • 16.12.2026</div>
-      <div style="display:flex;align-items:center;gap:8px;background:rgba(15,23,42,0.72);padding:5px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);">
-        ${SVG.fist}
-        <div style="text-align:right;">
-          <div id="hud-weapon-name" style="font-size:11px;font-weight:800;color:#e2e8f0;">Кулак</div>
-          <div id="hud-weapon-ammo" style="font-size:10px;color:#94a3b8;">Ближний бой</div>
+      <div id="hud-weapon-box" style="display:flex;align-items:center;gap:7px;background:rgba(15,23,42,0.72);padding:6px 9px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);">
+        <span id="hud-weapon-icon" style="display:flex;align-items:center;">${SVG.fist}</span>
+        <div id="hud-weapon-info" style="display:none;text-align:right;">
+          <div id="hud-weapon-name" style="font-size:11px;font-weight:800;color:#e2e8f0;"></div>
+          <div id="hud-weapon-ammo" style="font-size:10px;color:#38bdf8;font-weight:700;"></div>
         </div>
       </div>
       <div id="hud-ap-wrap" style="display:none;width:185px;background:rgba(15,23,42,0.8);border:1px solid #38bdf8;border-radius:6px;padding:2px;position:relative;height:16px;">
@@ -63,7 +63,7 @@ window.VLHud = (function() {
         <span id="hud-hp-val" style="position:absolute;inset:0;text-align:center;font-size:11px;font-weight:900;line-height:16px;text-shadow:0 1px 2px #000;">100 HP</span>
       </div>
       <div id="hud-cash" style="font-size:21px;font-weight:900;color:#4ade80;letter-spacing:0.5px;text-shadow:0 2px 6px rgba(0,0,0,0.9);">15 000 ₽</div>
-      <div id="hud-stars" style="display:flex;gap:2px;"></div>
+      <div id="hud-stars" style="display:none;gap:2px;"></div>
       <div style="display:flex;gap:8px;background:rgba(15,23,42,0.7);padding:4px 9px;border-radius:7px;font-size:11px;font-weight:700;">
         <span style="display:flex;align-items:center;gap:4px;">${SVG.food}<span id="hud-hunger">88%</span></span>
         <span style="display:flex;align-items:center;gap:4px;">${SVG.water}<span id="hud-thirst">92%</span></span>
@@ -84,7 +84,7 @@ window.VLHud = (function() {
       </div>
     </div>
 
-    <!-- ПРАВЫЙ НИЖНИЙ УГОЛ: Подсказка клавиш и Спидометр (только в транспорте) -->
+    <!-- ПРАВЫЙ НИЖНИЙ УГОЛ: Подсказка клавиш и Спидометр -->
     <div id="hud-bottom-right" style="position:fixed;bottom:14px;right:18px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
       <div id="hud-action-hint" style="display:none;background:rgba(15,23,42,0.88);border:1px solid #facc15;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;color:#fef08a;"></div>
       <div id="hud-speedo" style="display:none;width:230px;background:rgba(15,23,42,0.88);border:1.5px solid #38bdf8;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,0.8);">
@@ -162,12 +162,20 @@ window.VLHud = (function() {
   const mctx = miniCanvas.getContext('2d');
 
   function updateHud(playerPos, camYaw, scooterPos) {
-    // Серверное время по МСК (UTC+3)
     const now = new Date();
     const msk = new Date(now.getTime() + (now.getTimezoneOffset() + 180) * 60000);
     const pad = n => String(n).padStart(2, '0');
     document.getElementById('hud-msk-time').textContent =
       `МСК ${pad(msk.getHours())}:${pad(msk.getMinutes())}:${pad(msk.getSeconds())} • ${pad(msk.getDate())}.${pad(msk.getMonth() + 1)}.${msk.getFullYear()}`;
+
+    const wInfo = document.getElementById('hud-weapon-info');
+    if (VLState.weaponName && VLState.weaponName !== 'Кулак') {
+      wInfo.style.display = 'block';
+      document.getElementById('hud-weapon-name').textContent = VLState.weaponName;
+      document.getElementById('hud-weapon-ammo').textContent = `${VLState.ammoClip} / ${VLState.ammoReserve}`;
+    } else {
+      wInfo.style.display = 'none';
+    }
 
     document.getElementById('hud-hp-bar').style.width = `${Math.max(0, Math.min(100, VLState.hp))}%`;
     document.getElementById('hud-hp-val').textContent = `${Math.round(VLState.hp)} HP`;
@@ -185,15 +193,20 @@ window.VLHud = (function() {
     document.getElementById('hud-hunger').textContent = `${Math.round(VLState.hunger)}%`;
     document.getElementById('hud-thirst').textContent = `${Math.round(VLState.thirst)}%`;
 
-    let starsHtml = '';
-    for (let i = 1; i <= 10; i++) starsHtml += SVG.star(i <= VLState.wanted, VLState.wanted >= 6);
-    document.getElementById('hud-stars').innerHTML = starsHtml;
+    const starsBox = document.getElementById('hud-stars');
+    if (VLState.wanted > 0) {
+      starsBox.style.display = 'flex';
+      let starsHtml = '';
+      for (let i = 1; i <= 10; i++) starsHtml += SVG.star(i <= VLState.wanted, VLState.wanted >= 6);
+      starsBox.innerHTML = starsHtml;
+    } else {
+      starsBox.style.display = 'none';
+    }
 
     const micBadge = document.getElementById('hud-mic-badge');
     micBadge.style.borderColor = VLState.micActive ? '#4ade80' : '#334155';
     micBadge.innerHTML = `${SVG.mic(VLState.micActive)}<span style="color:${VLState.micActive ? '#4ade80' : '#94a3b8'}">N</span>`;
 
-    // Отрисовка мини-карты (радара)
     mctx.fillStyle = '#1e293b';
     mctx.fillRect(0, 0, 168, 132);
     mctx.save();
@@ -202,13 +215,12 @@ window.VLHud = (function() {
     const sc = 1.35;
     const ox = -playerPos.x * sc, oz = -playerPos.z * sc;
 
-    // Море, площадь, 8-полосный проспект и парковка на радаре
     mctx.fillStyle = '#0369a1'; mctx.fillRect(ox - 120, oz - 160, 240, 115);
     mctx.fillStyle = 'rgba(34,197,94,0.28)'; mctx.fillRect(ox - 48 * sc, oz - 10 * sc, 96 * sc, 36 * sc);
     mctx.fillStyle = '#065f46'; mctx.fillRect(ox - 24 * sc, oz - 23 * sc, 48 * sc, 14 * sc);
-    mctx.fillStyle = '#334155'; mctx.fillRect(ox + 28 * sc, oz - 8 * sc, 32 * sc, 32 * sc); // Парковка
-    mctx.fillStyle = '#0f172a'; mctx.fillRect(ox - 120, oz + 27 * sc, 240, 26 * sc);        // 8-полосная дорога
-    mctx.fillStyle = '#facc15'; mctx.fillRect(ox + 22 * sc, oz + 16 * sc, 4 * sc, 4 * sc);    // Будка скутеров
+    mctx.fillStyle = '#334155'; mctx.fillRect(ox + 28 * sc, oz - 8 * sc, 32 * sc, 32 * sc);
+    mctx.fillStyle = '#0f172a'; mctx.fillRect(ox - 120, oz + 27 * sc, 240, 26 * sc);
+    mctx.fillStyle = '#facc15'; mctx.fillRect(ox + 22 * sc, oz + 16 * sc, 4 * sc, 4 * sc);
 
     if (scooterPos) {
       mctx.fillStyle = '#38bdf8';
@@ -216,11 +228,9 @@ window.VLHud = (function() {
     }
     mctx.restore();
 
-    // Стрелка игрока в центре радара
     mctx.fillStyle = '#ffffff';
     mctx.beginPath(); mctx.moveTo(84, 59); mctx.lineTo(89, 71); mctx.lineTo(84, 68); mctx.lineTo(79, 71); mctx.closePath(); mctx.fill();
 
-    // Спидометр
     const spBox = document.getElementById('hud-speedo');
     if (VLState.inVehicle && VLState.vehicle) {
       const v = VLState.vehicle;
