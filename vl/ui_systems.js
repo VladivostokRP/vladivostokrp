@@ -231,6 +231,15 @@ window.VL_UI = {
     if (this.giveItemById(id, 1)) this.showToast(`Выдан предмет: ${VL_ITEMS_DB[id].name}`);
     else this.showToast('Нет места в инвентаре');
   },
+    adminStat: function(key, delta) {
+    VL_STATE.stats[key] = Math.max(0, Math.min(100, (VL_STATE.stats[key] || 0) + delta));
+    if (key === 'hp' && VL_STATE.stats.hp <= 0) {
+      VL_STATE.player.isUnconscious = true;
+      VL_STATE.ui.activeModal = null;
+      this.renderModals();
+    }
+    if (VL_PHONE.isOpen) VL_PHONE.render();
+  },
   renderClothesModal: function() {
     const slots = [
       { key: 'head', title: 'Голова и шея (до 5 слоёв)' },
