@@ -17,8 +17,8 @@ window.VL_WORLD = {
     return 'autumn';
   },
 
-  isIndoors: function() {
-    return VL_STATE.location === 'station_interior' || VL_STATE.location === 'shop_247';
+    isIndoors: function() {
+    return ['station_interior', 'shop_247', 'hospital_hall', 'hospital_ward'].includes(VL_STATE.location);
   },
 
   getTimeOfDay: function() {
