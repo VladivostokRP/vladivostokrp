@@ -470,6 +470,7 @@
     if (window.VLCityTraffic) window.VLCityTraffic.update(dt, window.VLWorld);
 
     VLHud.updateHud(dt, player.position, camYaw, activeScooter ? activeScooter.mesh.group.position : null);
+    if (window.VLPerfOptimizer) window.VLPerfOptimizer.stepDistanceCulling(window.VLWorld);
     renderer.render(scene, camera);
   }
   window.VLWorld = { scene, camera, renderer, sunLight, hemiLight, colliders, player, charRig, worldBounds, canMoveTo, getScooter: () => activeScooter };
@@ -482,6 +483,7 @@
   if (window.VLDistrictNorthArtem) window.VLDistrictNorthArtem.init(window.VLWorld);
   if (window.VLCityTraffic) window.VLCityTraffic.init(window.VLWorld);
   if (window.VLDpsSystem) window.VLDpsSystem.init(window.VLWorld);
+  if (window.VLPerfOptimizer) window.VLPerfOptimizer.optimizeScene(window.VLWorld);
   animate();
 })();
 
