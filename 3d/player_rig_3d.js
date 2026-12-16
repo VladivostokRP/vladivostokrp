@@ -159,7 +159,7 @@ window.VLPlayerRig = (function() {
     const rightLeg = buildLeg(-1);
     pelvis.add(leftLeg.hip, rightLeg.hip);
     const ANIMATIONS = {
-      salute: { cat: 'Служба', name: 'Воинское приветствие', fn: () => ({ rShX: -0.65, rShZ: 1.72, rShY: -0.25, rElX: -2.15, lShZ: -0.02, lElX: -0.04, spX: -0.04 }) },
+      salute: { cat: 'Служба', name: 'Воинское приветствие', fn: () => ({ rShX: -0.35, rShY: -0.45, rShZ: -1.58, rElX: -2.18, rElY: 0.65, lShZ: 0.03, lElX: -0.04, spX: -0.04 }) },
       attention: { cat: 'Служба', name: 'Смирно (по швам)', fn: () => ({ lShX: 0.02, lShZ: -0.03, lElX: -0.04, rShX: 0.02, rShZ: 0.03, rElX: -0.04, spX: -0.05, hdX: -0.03 }) },
       at_ease: { cat: 'Служба', name: 'Вольно (руки за спину)', fn: () => ({ lShX: 0.42, lShZ: -0.22, lElX: -0.78, rShX: 0.42, rShZ: 0.22, rElX: -0.78, lHipZ: 0.10, rHipZ: -0.10 }) },
       hands_up: { cat: 'Служба', name: 'Руки вверх (задержание)', fn: () => ({ lShX: -2.85, lShZ: 0.25, lElX: -0.25, rShX: -2.85, rShZ: -0.25, rElX: -0.25 }) },
