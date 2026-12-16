@@ -9,29 +9,28 @@
     html, body { width: 100%; height: 100%; overflow: hidden; background: #020617; font-family: 'Segoe UI', Arial, sans-serif; }
     #game-container { position: fixed; inset: 0; width: 100%; height: 100%; }
     #brand-logo {
-      position: fixed; top: 18px; left: 24px; z-index: 20; pointer-events: none;
-      display: flex; flex-direction: column; align-items: flex-start;
+      position: fixed; top: 16px; right: 22px; z-index: 20; pointer-events: none;
+      display: flex; flex-direction: column; align-items: flex-end;
     }
     .brand-main {
-      position: relative; font-size: 32px; font-weight: 900; letter-spacing: 1.5px;
+      position: relative; font-size: 24px; font-weight: 900; letter-spacing: 1.2px;
       color: #38bdf8; text-transform: uppercase; line-height: 1;
-      text-shadow: 0 3px 14px rgba(2, 132, 199, 0.75), 0 2px 0 #0369a1;
+      text-shadow: 0 2px 12px rgba(2, 132, 199, 0.8), 0 2px 0 #0369a1;
     }
     .brand-seagull {
-      position: absolute; top: -18px; right: -3px; width: 28px; height: 22px;
-      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.65));
+      position: absolute; top: -18px; right: -2px; width: 28px; height: 22px;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.75));
     }
     .brand-sub {
-      font-size: 16px; font-weight: 900; letter-spacing: 4px; color: #ffffff;
-      text-transform: uppercase; margin-top: 3px; margin-left: 2px;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      font-size: 12px; font-weight: 900; letter-spacing: 3.5px; color: #ffffff;
+      text-transform: uppercase; margin-top: 3px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
     }
     #controls-hint {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20;
-      background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(6px);
-      border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px;
-      padding: 6px 16px; color: #e2e8f0; font-size: 12px; font-weight: 600;
-      pointer-events: none; letter-spacing: 0.3px;
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px; padding: 6px 16px; color: #e2e8f0; font-size: 12px;
+      font-weight: 600; pointer-events: none;
     }
     #controls-hint b { color: #38bdf8; }
   </style>
@@ -42,25 +41,36 @@
   <div id="brand-logo">
     <div class="brand-main">
       ВЛАДИВОСТОК
-      <svg class="brand-seagull" viewBox="0 0 64 50" fill="none" xmlns="http://w3.org">
-        <path d="M26 36 L24 46 M33 36 L35 46" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
-        <ellipse cx="30" cy="28" rx="14" ry="9" fill="#ffffff"/>
-        <path d="M18 26 C24 22, 34 22, 41 28 C34 32, 24 31, 18 26 Z" fill="#94a3b8"/>
-        <path d="M16 28 L7 23 L10 31 Z" fill="#cbd5e1"/>
-        <circle cx="42" cy="18" r="6.5" fill="#ffffff"/>
-        <path d="M47 18 L57 20 L47 22 Z" fill="#f59e0b"/>
-        <circle cx="44" cy="17" r="1.3" fill="#0f172a"/>
+      <svg class="brand-seagull" viewBox="0 0 80 64" xmlns="http://w3.org">
+        <!-- Лапки чайки, обхватывающие верхнюю лапку буквы К -->
+        <path d="M35 45 L33 58 M31 58 L37 58 M44 45 L46 58 M42 58 L49 58" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/>
+        <!-- Хвост -->
+        <polygon points="18,36 4,30 8,40 20,41" fill="#e2e8f0"/>
+        <polygon points="8,33 4,30 6,37" fill="#1e293b"/>
+        <!-- Белое туловище и грудка -->
+        <path d="M18,37 C18,26 32,22 46,24 C54,26 56,35 49,42 C41,47 24,46 18,37 Z" fill="#ffffff"/>
+        <!-- Серое крыло с тёмным краем -->
+        <path d="M21,34 C27,26 40,25 46,32 C39,37 28,38 21,34 Z" fill="#94a3b8"/>
+        <path d="M21,34 L12,35 L25,37 Z" fill="#1e293b"/>
+        <!-- Шея и голова -->
+        <circle cx="51" cy="20" r="8.5" fill="#ffffff"/>
+        <!-- Клюв с красной точкой как у тихоокеанской чайки -->
+        <polygon points="58,18 73,21 58,24" fill="#facc15"/>
+        <circle cx="65" cy="22.3" r="1.4" fill="#dc2626"/>
+        <!-- Глаз -->
+        <circle cx="53" cy="18.5" r="1.6" fill="#0f172a"/>
+        <circle cx="53.5" cy="18" r="0.5" fill="#ffffff"/>
       </svg>
     </div>
     <div class="brand-sub">ОНЛАЙН</div>
   </div>
 
   <div id="controls-hint">
-    <b>Клик по экрану</b> — обзор мышью • <b>WASD</b> — ходьба • <b>Shift</b> — бег • <b>C</b> (зажать) — приблизить камеру
+    <b>Мышь</b> — обзор • <b>WASD</b> — ходьба • <b>Shift</b> — присесть на колено • <b>Ctrl</b> — бег • <b>C</b> — зум
   </div>
 
   <script src="https://cloudflare.com"></script>
-  <script src="textures_3d.js?v=1"></script>
-  <script src="station_world_3d.js?v=1"></script>
+  <script src="textures_3d.js?v=2"></script>
+  <script src="station_world_3d.js?v=2"></script>
 </body>
 </html>
