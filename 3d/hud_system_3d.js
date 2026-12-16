@@ -1,4 +1,4 @@
-// hud_system_3d.js — Полноценный ХУД «Владивосток Онлайн» (4 угла, радар, 10 звёзд, чат, спидометр)
+// hud_system_3d.js — ХУД «Владивосток Онлайн» + игровой календарь (1 час = 2 мин, старт 01.01.2026) (v4)
 window.VLState = {
   cash: 15000,
   hp: 100,
@@ -15,10 +15,31 @@ window.VLState = {
   inVehicle: false,
   vehicle: null,
   isModalOpen: false,
-  chatOpen: false
+  chatOpen: false,
+  // Игровое время: старт 01.01.2026 09:00, 1 игровой час = 120 реальных секунд (1 мин = 2 сек)
+  gameMinutes: 9 * 60,
+  dayIndex: 0
 };
 
 window.VLHud = (function() {
+  const DAYS_RU = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+  const START_EPOCH = Date.UTC(2026, 0, 1); // 01.01.2026 (ЧТ)
+
+  function getFormattedGameDateTime() {
+    const totalMins = Math.floor(VLState.gameMinutes);
+    const addDays = Math.floor(totalMins / 1440);
+    const dayMins = ((totalMins % 1440) + 1440) % 1440;
+    const hh = String(Math.floor(dayMins / 60)).padStart(2, '0');
+    const mm = String(dayMins % 60).padStart(2, '0');
+
+    const d = new Date(START_EPOCH + (VLState.dayIndex + addDays) * 86400000);
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const yyyy = d.getUTCFullYear();
+    const dow = DAYS_RU[d.getUTCDay()];
+    return `${hh}:${mm} | ${dd}.${mo}.${yyyy} | ${dow}`;
+  }
+
   const SVG = {
     birdLogo: `<svg class="brand-bird" viewBox="0 0 100 100" xmlns="http://w3.org"><path d="M4,84 C22,82 40,78 58,76 C63,62 66,35 82,4 C86,2 91,8 92,22 C93,38 85,55 83,74 C88,77 94,81 97,87 C91,87 86,85 81,84 C73,88 61,91 49,91 L36,98 L44,89 C30,89 15,87 4,84 Z" fill="#ffffff"/></svg>`,
     fist: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v6M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>`,
@@ -31,7 +52,6 @@ window.VLHud = (function() {
   root.id = 'vl-hud-root';
   root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:25;color:#f8fafc;';
   root.innerHTML = `
-    <!-- ЛЕВЫЙ ВЕРХНИЙ УГОЛ: Игровой чат -->
     <div id="hud-top-left" style="position:fixed;top:14px;left:16px;width:360px;max-width:42vw;">
       <div id="vl-chat-log" style="max-height:135px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:12px;text-shadow:0 1px 3px #000;"></div>
       <div id="vl-chat-input-wrap" style="display:none;margin-top:6px;pointer-events:auto;">
@@ -40,13 +60,12 @@ window.VLHud = (function() {
       </div>
     </div>
 
-    <!-- ПРАВЫЙ ВЕРХНИЙ УГОЛ: Логотип, время МСК, кулак/оружие, Броня, HP, Наличные, Звёзды, потребности -->
     <div id="hud-top-right" style="position:fixed;top:14px;right:18px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
       <div id="brand-logo">
         <div class="brand-main">ВЛАДИВОСТОК${SVG.birdLogo}</div>
         <div class="brand-sub">ОНЛАЙН</div>
       </div>
-      <div id="hud-msk-time" style="font-size:11px;font-weight:700;color:#cbd5e1;background:rgba(15,23,42,0.65);padding:3px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.25);">МСК 00:00:00 • 16.12.2026</div>
+      <div id="hud-msk-time" style="font-size:11px;font-weight:800;color:#e2e8f0;background:rgba(15,23,42,0.72);padding:3px 10px;border-radius:6px;border:1px solid rgba(56,189,248,0.35);letter-spacing:0.4px;">09:00 | 01.01.2026 | ЧТ</div>
       <div id="hud-weapon-box" style="display:flex;align-items:center;gap:7px;background:rgba(15,23,42,0.72);padding:6px 9px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);">
         <span id="hud-weapon-icon" style="display:flex;align-items:center;">${SVG.fist}</span>
         <div id="hud-weapon-info" style="display:none;text-align:right;">
@@ -70,7 +89,6 @@ window.VLHud = (function() {
       </div>
     </div>
 
-    <!-- ЛЕВЫЙ НИЖНИЙ УГОЛ: Мини-карта (радар), индикатор микрофона и район -->
     <div id="hud-bottom-left" style="position:fixed;bottom:14px;left:16px;display:flex;flex-direction:column;gap:5px;">
       <div style="position:relative;width:168px;height:132px;border-radius:10px;overflow:hidden;border:2px solid rgba(56,189,248,0.65);box-shadow:0 6px 20px rgba(0,0,0,0.75);background:#0f172a;">
         <canvas id="vl-minimap" width="168" height="132"></canvas>
@@ -84,7 +102,6 @@ window.VLHud = (function() {
       </div>
     </div>
 
-    <!-- ПРАВЫЙ НИЖНИЙ УГОЛ: Подсказка клавиш и Спидометр -->
     <div id="hud-bottom-right" style="position:fixed;bottom:14px;right:18px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
       <div id="hud-action-hint" style="display:none;background:rgba(15,23,42,0.88);border:1px solid #facc15;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;color:#fef08a;"></div>
       <div id="hud-speedo" style="display:none;width:230px;background:rgba(15,23,42,0.88);border:1.5px solid #38bdf8;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,0.8);">
@@ -121,7 +138,7 @@ window.VLHud = (function() {
   }
 
   addChatMessage('[Сервер] Добро пожаловать во ВЛАДИВОСТОК ОНЛАЙН!', '#38bdf8');
-  addChatMessage('[Подсказка] Клик — обзор 360° • T — чат • N — микрофон • U — анимации (52)', '#cbd5e1');
+  addChatMessage('[Подсказка] Клик — обзор 360° • ЛКМ — удар • Пробел — прыжок • T — чат • U — анимации', '#cbd5e1');
 
   function openChatInput() {
     VLState.chatOpen = true;
@@ -161,12 +178,10 @@ window.VLHud = (function() {
   const miniCanvas = document.getElementById('vl-minimap');
   const mctx = miniCanvas.getContext('2d');
 
-  function updateHud(playerPos, camYaw, scooterPos) {
-    const now = new Date();
-    const msk = new Date(now.getTime() + (now.getTimezoneOffset() + 180) * 60000);
-    const pad = n => String(n).padStart(2, '0');
-    document.getElementById('hud-msk-time').textContent =
-      `МСК ${pad(msk.getHours())}:${pad(msk.getMinutes())}:${pad(msk.getSeconds())} • ${pad(msk.getDate())}.${pad(msk.getMonth() + 1)}.${msk.getFullYear()}`;
+  function updateHud(dt, playerPos, camYaw, scooterPos) {
+    // 1 игровой час = 120 реальных секунд -> 0.5 игровой минуты в секунду
+    VLState.gameMinutes += (dt || 0.016) * 0.5;
+    document.getElementById('hud-msk-time').textContent = getFormattedGameDateTime();
 
     const wInfo = document.getElementById('hud-weapon-info');
     if (VLState.weaponName && VLState.weaponName !== 'Кулак') {
