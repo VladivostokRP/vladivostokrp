@@ -1,0 +1,401 @@
+window.VL_UI = {
+  keys: {},
+  selectedInvIdx: null,
+  selectedDocIdx: null,
+  selectedWear: null,
+  shopPromptOpen: false,
+  shopCart: {},
+
+  showToast: function(text) {
+    const el = document.getElementById('vl-toast');
+    if (!el) return;
+    el.textContent = text;
+    el.style.opacity = '1';
+    clearTimeout(this._toastT);
+    this._toastT = setTimeout(() => { el.style.opacity = '0'; }, 3200);
+  },
+
+  toggleModal: function(name) {
+    if (VL_STATE.player.isUnconscious) return;
+    if (VL_DOCS.isOpen) { VL_DOCS.closeDocument(); return; }
+    if (VL_STATE.ui.activeModal === name) {
+      VL_STATE.ui.activeModal = null;
+    } else {
+      VL_STATE.ui.activeModal = name;
+      this.selectedInvIdx = null;
+      this.selectedDocIdx = null;
+      this.selectedWear = null;
+    }
+    this.renderModals();
+  },
+
+  closeAllModals: function() {
+    VL_STATE.ui.activeModal = null;
+    this.shopPromptOpen = false;
+    if (VL_DOCS.isOpen) VL_DOCS.closeDocument();
+    if (VL_PHONE.isOpen) VL_PHONE.powerOff();
+    this.renderModals();
+  },
+  giveItemById: function(id, count) {
+    const db = VL_ITEMS_DB[id];
+    if (!db) return false;
+    for (let i = 0; i < (count || 1); i++) {
+      if (db.category === 'document') {
+        if (VL_STATE.documents.length >= 15) return false;
+        VL_STATE.documents.push({ uid: 'doc_' + Date.now() + '_' + Math.random(), id: id });
+      } else {
+        if (VL_STATE.inventory.length >= 48) return false;
+        const item = { uid: 'it_' + Date.now() + '_' + Math.random(), id: id };
+        if (db.category === 'clothes') item.wear = 0;
+        if (db.category === 'food') {
+          item.boughtAtMin = VL_STATE.time.totalGameMinutes;
+          item.shelfMinutes = (db.shelfHours || 48) * 60;
+          item.status = db.status || 'Готово к употреблению';
+        }
+        VL_STATE.inventory.push(item);
+      }
+    }
+    return true;
+  },
+
+  getShelfText: function(item) {
+    if (item.shelfMinutes === undefined) return '';
+    const left = item.shelfMinutes - (VL_STATE.time.totalGameMinutes - item.boughtAtMin);
+    if (left <= 0) return 'ПРОСРОЧЕНО (риск отравления!)';
+    const d = Math.floor(left / 1440);
+    const h = Math.floor((left % 1440) / 60);
+    return `${d} дн. ${h} ч.`;
+  },
+
+  useInventoryItem: function(idx) {
+    const item = VL_STATE.inventory[idx];
+    if (!item) return;
+    const db = VL_ITEMS_DB[item.id];
+    if (!db) return;
+
+    if (db.category === 'clothes') {
+      if ((item.wear || 0) >= 85) {
+        this.showToast('Вещь изношена на 85% или более и почти порвана — надеть нельзя!');
+        return;
+      }
+      const maxSlots = db.slot === 'shoes' ? 1 : 5;
+      if (VL_STATE.equipped[db.slot].length >= maxSlots) {
+        this.showToast('В этой категории достигнут лимит слоёв одежды!');
+        return;
+      }
+      VL_STATE.equipped[db.slot].push(item);
+      VL_STATE.inventory.splice(idx, 1);
+      this.selectedInvIdx = null;
+    } else if (db.category === 'food') {
+      const expired = (item.shelfMinutes - (VL_STATE.time.totalGameMinutes - item.boughtAtMin)) <= 0;
+      VL_STATE.stats.satiety = Math.min(100, VL_STATE.stats.satiety + (db.satiety || 10));
+      VL_STATE.stats.energy = Math.min(100, VL_STATE.stats.energy + (db.energy || 0));
+      if (expired) {
+        VL_STATE.stats.hp = Math.max(0, VL_STATE.stats.hp - 25);
+        this.showToast('Вы съели просроченный продукт! Началось отравление (-25 HP)');
+        if (VL_STATE.stats.hp <= 0) VL_STATE.player.isUnconscious = true;
+      } else {
+        this.showToast(`Вы употребили: ${db.name} (+${db.satiety} сытости)`);
+      }
+      VL_STATE.inventory.splice(idx, 1);
+      this.selectedInvIdx = null;
+    } else if (db.id === 6) {
+      this.showToast('Адреналин используется автоматически кнопкой при потере сознания');
+    }
+    this.renderModals();
+  },
+  unequipItem: function(slot, idx) {
+    const arr = VL_STATE.equipped[slot];
+    if (!arr || !arr[idx]) return;
+    if (VL_STATE.inventory.length >= 48) {
+      this.showToast('В инвентаре нет свободного места!');
+      return;
+    }
+    VL_STATE.inventory.push(arr[idx]);
+    arr.splice(idx, 1);
+    this.selectedWear = null;
+    this.renderModals();
+  },
+
+  moveLayer: function(slot, idx, dir) {
+    const arr = VL_STATE.equipped[slot];
+    const target = idx + dir;
+    if (!arr || target < 0 || target >= arr.length) return;
+    const tmp = arr[idx];
+    arr[idx] = arr[target];
+    arr[target] = tmp;
+    this.selectedWear = { slot, idx: target };
+    this.renderModals();
+  },
+
+  getNearbyInteractable: function(w) {
+    const px = VL_STATE.player.x;
+    const loc = VL_STATE.location;
+    if (loc === 'station_square') {
+      if (Math.abs(px - w * 0.5) < 70) return { label: 'Войти в ЖД Вокзал [E]', action: () => { VL_STATE.location = 'station_interior'; VL_STATE.player.x = w * 0.5; } };
+      if (Math.abs(px - (w - 122)) < 75) return { label: 'Войти в Магазин 24/7 [E]', action: () => { VL_STATE.location = 'shop_247'; VL_STATE.player.x = 90; } };
+    } else if (loc === 'station_interior') {
+      if (Math.abs(px - (w * 0.46 + 40)) < 65) return { label: 'Выйти на Привокзальную площадь [E]', action: () => { VL_STATE.location = 'station_square'; VL_STATE.player.x = w * 0.5; } };
+      if (Math.abs(px - (w - 212)) < 65) return { label: 'Выйти на Платформу 1 [E]', action: () => { VL_STATE.location = 'station_platform_1'; VL_STATE.player.x = 95; } };
+      if (Math.abs(px - (w - 87)) < 55) return {
+        label: 'Дверь ДЕПО (Только для сотрудников) [E]',
+        action: () => {
+          if (!VL_STATE.isRzdEmployee) this.showToast('Доступ запрещён: вход только для сотрудников РЖД');
+          else this.showToast('Дверь ДЕПО открыта');
+        }
+      };
+    } else if (loc === 'station_platform_1') {
+      if (Math.abs(px - 79) < 65) return { label: 'Вернуться в здание Вокзала [E]', action: () => { VL_STATE.location = 'station_interior'; VL_STATE.player.x = w - 212; } };
+    } else if (loc === 'shop_247') {
+      if (Math.abs(px - 76) < 65) return { label: 'Выйти на площадь [E]', action: () => { VL_STATE.location = 'station_square'; VL_STATE.player.x = w - 122; } };
+      if (Math.abs(px - (w - 140)) < 85) return { label: 'Касса магазина 24/7 [E]', action: () => { this.shopPromptOpen = true; this.renderModals(); } };
+    }
+    return null;
+  },
+  checkoutShop: function() {
+    let total = 0;
+    const entries = [];
+    Object.keys(this.shopCart).forEach(idStr => {
+      const qty = this.shopCart[idStr];
+      if (qty > 0) {
+        const db = VL_ITEMS_DB[Number(idStr)];
+        total += db.price * qty;
+        entries.push({ id: db.id, qty, name: db.name });
+      }
+    });
+    if (total <= 0) return;
+    VL_STATE.ui.activeModal = null;
+    this.renderModals();
+    VL_PHONE.sendBankSms(`Покупка в Магазине 24/7`, total, () => {
+      entries.forEach(e => VL_UI.giveItemById(e.id, e.qty));
+      VL_UI.shopCart = {};
+      VL_UI.showToast('Покупки добавлены в инвентарь!');
+    });
+  },
+
+  reviveHospital: function() {
+    VL_STATE.player.isUnconscious = false;
+    VL_STATE.stats.hp = 65;
+    VL_STATE.stats.satiety = Math.max(25, VL_STATE.stats.satiety);
+    VL_STATE.stats.energy = Math.max(30, VL_STATE.stats.energy);
+    VL_STATE.stats.tempEffect = 0;
+    this.showToast('Вы очнулись после оказания медицинской помощи (+65 HP)');
+  },
+
+  reviveAdrenaline: function() {
+    const idx = VL_STATE.inventory.findIndex(it => it.id === 6);
+    if (idx === -1) return;
+    VL_STATE.inventory.splice(idx, 1);
+    VL_STATE.player.isUnconscious = false;
+    VL_STATE.stats.hp = 30;
+    this.showToast('Вы вкололи Адреналин и поднялись на месте (30 HP)');
+  },
+
+  adminToggleDoc: function(docId, give) {
+    const idx = VL_STATE.documents.findIndex(d => d.id === docId);
+    if (give && idx === -1) {
+      this.giveItemById(docId, 1);
+      this.showToast('Документ выдан в сетку документов');
+    } else if (!give && idx !== -1) {
+      VL_STATE.documents.splice(idx, 1);
+      this.showToast('Документ изъят');
+    }
+    if (VL_PHONE.isOpen) VL_PHONE.render();
+  },
+  adminMoney: function(sign) {
+    const val = Math.abs(Number(document.getElementById('adm-money').value || 0));
+    if (!val) return;
+    if (sign > 0) {
+      VL_STATE.bank.balance += val;
+      VL_STATE.bank.history.unshift({ title: 'Выдача администратором', amount: val, date: VL_WORLD.formatDateTime() });
+    } else {
+      VL_STATE.bank.balance = Math.max(0, VL_STATE.bank.balance - val);
+      VL_STATE.bank.history.unshift({ title: 'Списание администратором', amount: -val, date: VL_WORLD.formatDateTime() });
+    }
+    VL_PHONE.render();
+  },
+
+  adminSetDate: function() {
+    const raw = document.getElementById('adm-date').value;
+    if (!raw) return;
+    const [y, m, d] = raw.split('-').map(Number);
+    VL_STATE.time.year = y; VL_STATE.time.month = m; VL_STATE.time.day = d;
+    VL_WORLD.checkPassport20Years();
+    VL_WORLD.recalcTemp();
+    this.showToast(`Дата установлена: ${VL_WORLD.formatDate()}`);
+  },
+
+  adminGiveItem: function() {
+    const id = Number(document.getElementById('adm-item-id').value);
+    if (!VL_ITEMS_DB[id]) { this.showToast('Неверный ID предмета'); return; }
+    if (this.giveItemById(id, 1)) this.showToast(`Выдан предмет: ${VL_ITEMS_DB[id].name}`);
+    else this.showToast('Нет места в инвентаре');
+  },
+  renderClothesModal: function() {
+    const slots = [
+      { key: 'head', title: 'Голова и шея (до 5 слоёв)' },
+      { key: 'body', title: 'Тело (до 5 слоёв)' },
+      { key: 'legs', title: 'Ноги (до 5 слоёв)' },
+      { key: 'shoes', title: 'Обувь (1 слот)' }
+    ];
+    return `
+      <div class="win-box win-clothes">
+        <div class="win-head"><span>Гардероб и слои одежды</span><button class="win-x" onclick="VL_UI.toggleModal('clothes')">${VL_ICONS.closeX}</button></div>
+        <div class="clothes-body">
+          <div class="clothes-preview"><canvas id="vl-preview-canvas" width="200" height="290"></canvas></div>
+          <div class="clothes-slots">
+            ${slots.map(s => `
+              <div class="cl-group">
+                <div class="cl-g-title">${s.title}</div>
+                <div class="cl-row">
+                  ${VL_STATE.equipped[s.key].map((it, idx) => {
+                    const db = VL_ITEMS_DB[it.id];
+                    const sel = this.selectedWear && this.selectedWear.slot === s.key && this.selectedWear.idx === idx;
+                    return `<div class="slot-cell ${sel ? 'sel' : ''}" title="${db.name} • Износ: ${it.wear}%" onclick="VL_UI.selectedWear={slot:'${s.key}',idx:${idx}};VL_UI.renderModals()">${VL_ICONS.getItemSvg(it.id)}<span>${it.wear}%</span></div>`;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+            ${this.selectedWear ? `
+              <div class="cl-actions">
+                <button class="btn-blue" onclick="VL_UI.moveLayer('${this.selectedWear.slot}',${this.selectedWear.idx},-1)">Ниже слой</button>
+                <button class="btn-blue" onclick="VL_UI.moveLayer('${this.selectedWear.slot}',${this.selectedWear.idx},1)">Выше слой</button>
+                <button class="btn-red" onclick="VL_UI.unequipItem('${this.selectedWear.slot}',${this.selectedWear.idx})">Снять</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+        <div class="win-foot"><button class="btn-gray" onclick="VL_UI.toggleModal('clothes')">Закрыть</button></div>
+      </div>
+    `;
+  },
+  renderInventoryModal: function() {
+    const cells = Array.from({ length: 48 }, (_, i) => {
+      const it = VL_STATE.inventory[i];
+      if (!it) return `<div class="slot-cell empty"></div>`;
+      const db = VL_ITEMS_DB[it.id];
+      let tip = db.name;
+      if (db.category === 'clothes') tip += `\nИзнос: ${it.wear}%`;
+      if (db.category === 'food') tip += `\nСытость: +${db.satiety}\nСрок годности: ${this.getShelfText(it)}\nСтатус: ${it.status}`;
+      return `<div class="slot-cell ${this.selectedInvIdx === i ? 'sel' : ''}" title="${tip}" onclick="VL_UI.selectedInvIdx=${i};VL_UI.selectedDocIdx=null;VL_UI.renderModals()">${VL_ICONS.getItemSvg(it.id)}</div>`;
+    }).join('');
+
+    const docCells = Array.from({ length: 15 }, (_, i) => {
+      const d = VL_STATE.documents[i];
+      if (!d) return `<div class="slot-cell empty"></div>`;
+      const db = VL_ITEMS_DB[d.id];
+      return `<div class="slot-cell ${this.selectedDocIdx === i ? 'sel' : ''}" title="${db.name}" onclick="VL_UI.selectedDocIdx=${i};VL_UI.selectedInvIdx=null;VL_UI.renderModals()">${VL_ICONS.getItemSvg(d.id)}</div>`;
+    }).join('');
+
+    return `
+      <div class="win-box win-inv">
+        <div class="win-head"><span>Инвентарь (48 слотов) и Документы (15 слотов)</span><button class="win-x" onclick="VL_UI.toggleModal('inventory')">${VL_ICONS.closeX}</button></div>
+        <div class="inv-split">
+          <div>
+            <div class="inv-sub">Предметы (6×8)</div>
+            <div class="inv-grid-48">${cells}</div>
+            ${this.selectedInvIdx !== null ? `
+              <div class="inv-act-bar">
+                <button class="btn-green" onclick="VL_UI.useInventoryItem(${this.selectedInvIdx})">ИСПОЛЬЗОВАТЬ</button>
+                <button class="btn-red" onclick="VL_STATE.inventory.splice(${this.selectedInvIdx},1);VL_UI.selectedInvIdx=null;VL_UI.renderModals()">ВЫКИНУТЬ</button>
+              </div>
+            ` : ''}
+          </div>
+          <div>
+            <div class="inv-sub">Документы (5×3)</div>
+            <div class="inv-grid-15">${docCells}</div>
+            ${this.selectedDocIdx !== null ? `
+              <div class="inv-act-bar">
+                <button class="btn-green" onclick="const d=VL_STATE.documents[${this.selectedDocIdx}];if(d){VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_DOCS.openDocument(VL_ITEMS_DB[d.id].docType);}">ИСПОЛЬЗОВАТЬ</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+        <div class="win-foot"><button class="btn-gray" onclick="VL_UI.toggleModal('inventory')">Закрыть</button></div>
+      </div>
+    `;
+  },
+  renderShopModal: function() {
+    let total = 0;
+    VL_SHOP_247_IDS.forEach(id => { total += (this.shopCart[id] || 0) * VL_ITEMS_DB[id].price; });
+    return `
+      <div class="win-box win-shop">
+        <div class="win-head"><span>Магазин 24/7 — Каталог товаров</span><button class="win-x" onclick="VL_UI.toggleModal('shop')">${VL_ICONS.closeX}</button></div>
+        <div class="shop-grid">
+          ${VL_SHOP_247_IDS.map(id => {
+            const db = VL_ITEMS_DB[id];
+            const q = this.shopCart[id] || 0;
+            return `
+              <div class="shop-card" title="Сытость: +${db.satiety}">
+                <div class="shop-ico">${VL_ICONS.getItemSvg(id)}</div>
+                <div class="shop-name">${db.name}</div>
+                <div class="shop-sat">Сытость: +${db.satiety}</div>
+                <div class="shop-price">${db.price} ₽</div>
+                <div class="shop-qty">
+                  <button onclick="VL_UI.shopCart[${id}]=Math.max(0,(VL_UI.shopCart[${id}]||0)-1);VL_UI.renderModals()">-</button>
+                  <span>${q}</span>
+                  <button onclick="VL_UI.shopCart[${id}]=(VL_UI.shopCart[${id}]||0)+1;VL_UI.renderModals()">+</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="shop-foot">
+          <b>Итого к оплате: ${total} ₽</b>
+          <div>
+            <button class="btn-green" onclick="VL_UI.checkoutShop()">Оплатить (СМС ДВБанк)</button>
+            <button class="btn-gray" onclick="VL_UI.toggleModal('shop')">Закрыть</button>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  renderModals: function() {
+    const layer = document.getElementById('vl-modal-layer');
+    const promptEl = document.getElementById('vl-shop-prompt');
+    if (promptEl) promptEl.style.display = this.shopPromptOpen ? 'flex' : 'none';
+    if (!layer) return;
+    const m = VL_STATE.ui.activeModal;
+    if (!m) { layer.innerHTML = ''; return; }
+
+    if (m === 'clothes') {
+      layer.innerHTML = this.renderClothesModal();
+      const pc = document.getElementById('vl-preview-canvas');
+      if (pc) {
+        const pctx = pc.getContext('2d');
+        pctx.clearRect(0, 0, 200, 290);
+        VL_CHAR.drawPerson(pctx, 100, 260, 1.9);
+      }
+    } else if (m === 'inventory') {
+      layer.innerHTML = this.renderInventoryModal();
+    } else if (m === 'anims') {
+      layer.innerHTML = `
+        <div class="win-box win-anims">
+          <div class="win-head"><span>Анимации персонажа (25)</span><button class="win-x" onclick="VL_UI.toggleModal('anims')">${VL_ICONS.closeX}</button></div>
+          <button class="btn-red" style="width:100%;margin-bottom:8px" onclick="VL_STATE.player.activeAnim=null;VL_UI.renderModals()">Выключить анимацию</button>
+          <div class="anim-list">
+            ${VL_ANIMS_LIST.map(a => `<button class="anim-btn ${VL_STATE.player.activeAnim === a.id ? 'act' : ''}" onclick="VL_STATE.player.activeAnim='${a.id}';VL_UI.renderModals()">${a.name}</button>`).join('')}
+          </div>
+          <div class="win-foot"><button class="btn-gray" onclick="VL_UI.toggleModal('anims')">Закрыть</button></div>
+        </div>
+      `;
+    } else if (m === 'radial') {
+      layer.innerHTML = `
+        <div class="radial-wrap" onclick="VL_UI.toggleModal('radial')">
+          <div class="radial-ring" onclick="event.stopPropagation()">
+            <button class="rad-sec rad-top" onclick="VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_PHONE.open()">
+              ${VL_ICONS.phone}<span>Телефон</span>
+            </button>
+            <div class="rad-sec rad-right empty">Пусто</div>
+            <div class="rad-sec rad-bottom empty">Пусто</div>
+            <div class="rad-sec rad-left empty">Пусто</div>
+            <button class="rad-center" onclick="VL_UI.toggleModal('radial')">Закрыть<br><small>[Q]</small></button>
+          </div>
+        </div>
+      `;
+    } else if (m === 'shop') {
+      layer.innerHTML = this.renderShopModal();
+    }
+  }
+};
