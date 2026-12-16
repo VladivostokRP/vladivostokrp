@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Владивосток Онлайн 2D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #020617; color: #F8FAFC; }
+    #vl-canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* Градиент обморожения / перегрева по краям */
+    #vl-temp-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5;
+      transition: box-shadow 0.4s ease;
+    }
+
+    /* HUD правый верхний угол (стиль AMAZING + Владивосток Онлайн) */
+    #vl-hud {
+      position: fixed; top: 14px; right: 18px; z-index: 20;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+      pointer-events: none;
+    }
+    .hud-logo { text-align: right; position: relative; padding-top: 10px; }
+    .hud-title {
+      font-size: 23px; font-weight: 900; letter-spacing: 1px; color: #FFFFFF;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8); line-height: 1;
+    }
+    .hud-k-wrap { position: relative; display: inline-block; }
+    .hud-seagull { position: absolute; top: -15px; right: -4px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7)); }
+    .hud-sub {
+      font-size: 11px; font-weight: 800; letter-spacing: 4px; color: #38BDF8;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.85); margin-top: 2px;
+    }
+    .hud-meta {
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255,255,255,0.14);
+      padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+    .hud-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.76); border: 1px solid rgba(255,255,255,0.15);
+      padding: 4px 6px 4px 11px; border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+    .hud-val { font-size: 13px; font-weight: 800; min-width: 28px; text-align: right; }
+    .hud-bar-bg { width: 92px; height: 7px; background: rgba(255,255,255,0.16); border-radius: 99px; overflow: hidden; }
+    .hud-bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+    .hud-ico-badge {
+      width: 24px; height: 24px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .badge-yellow { background: #EAB308; }
+    .badge-red { background: #EF4444; }
+    .badge-orange { background: #F97316; }
+    .badge-cold { background: #0284C7; }
+    .badge-heat { background: #DC2626; }
+
+    /* Подсказка взаимодействия [E] и уведомления */
+    #vl-interact-hint {
+      position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.88); border: 1px solid #38BDF8; color: #FFF;
+      padding: 8px 18px; border-radius: 12px; font-size: 14px; font-weight: 700;
+      display: none; z-index: 25; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    }
+    #vl-toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.92); border: 1px solid rgba(56,189,248,0.5);
+      padding: 9px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 90;
+    }
+    /* Модальные окна (Одежда, Инвентарь, Анимации, Магазин) */
+    #vl-modal-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+    .win-box {
+      pointer-events: auto; background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 16px;
+      padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); color: #F8FAFC;
+    }
+    .win-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; }
+    .win-x { background: transparent; border: none; color: #94A3B8; cursor: pointer; display: flex; }
+    .win-x:hover { color: #FFF; }
+    .win-foot { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; }
+
+    .btn-green { background: #16A34A; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-red { background: #DC2626; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-blue { background: #2563EB; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-gray { background: #475569; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+    /* Гардероб U */
+    .win-clothes { width: 620px; }
+    .clothes-body { display: flex; gap: 16px; }
+    .clothes-preview { width: 200px; height: 290px; background: #1E293B; border-radius: 12px; border: 1px solid #334155; }
+    .clothes-slots { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .cl-g-title { font-size: 12px; color: #94A3B8; margin-bottom: 4px; font-weight: 700; }
+    .cl-row { display: flex; gap: 6px; min-height: 52px; }
+    .cl-actions { display: flex; gap: 6px; margin-top: 6px; }
+
+    /* Инвентарь I */
+    .win-inv { width: 690px; }
+    .inv-split { display: flex; gap: 16px; }
+    .inv-sub { font-size: 12px; font-weight: 700; color: #94A3B8; margin-bottom: 6px; }
+    .inv-grid-48 { display: grid; grid-template-columns: repeat(6, 52px); gap: 6px; max-height: 290px; overflow-y: auto; padding-right: 4px; }
+    .inv-grid-15 { display: grid; grid-template-columns: repeat(5, 52px); gap: 6px; }
+    .slot-cell {
+      width: 52px; height: 52px; background: #1E293B; border: 1px solid #334155;
+      border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; position: relative; font-size: 10px;
+    }
+    .slot-cell.sel { border: 2px solid #38BDF8; background: #0F172A; }
+    .slot-cell span { font-size: 9px; color: #CBD5E1; margin-top: -4px; }
+    .inv-act-bar { display: flex; gap: 8px; margin-top: 10px; }
+    /* Анимации P и Круговое меню Q */
+    .win-anims { width: 420px; }
+    .anim-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 310px; overflow-y: auto; }
+    .anim-btn { background: #1E293B; color: #E2E8F0; border: 1px solid #334155; padding: 7px; border-radius: 8px; text-align: left; cursor: pointer; font-size: 12px; }
+    .anim-btn.act { border-color: #38BDF8; background: #0284C7; color: #FFF; font-weight: 700; }
+
+    .radial-wrap { pointer-events: auto; position: fixed; inset: 0; background: rgba(2,6,23,0.45); display: flex; align-items: center; justify-content: center; }
+    .radial-ring { position: relative; width: 280px; height: 280px; border-radius: 50%; background: rgba(15,23,42,0.88); border: 2px solid rgba(56,189,248,0.45); box-shadow: 0 0 40px rgba(0,0,0,0.8); }
+    .rad-sec {
+      position: absolute; width: 86px; height: 64px; border-radius: 14px;
+      background: #1E293B; border: 1px solid #475569; color: #FFF;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .rad-sec:hover:not(.empty) { background: #2563EB; border-color: #93C5FD; transform: scale(1.06); }
+    .rad-sec.empty { opacity: 0.4; cursor: default; font-weight: 400; }
+    .rad-top { top: 16px; left: 97px; }
+    .rad-right { top: 108px; right: 14px; }
+    .rad-bottom { bottom: 16px; left: 97px; }
+    .rad-left { top: 108px; left: 14px; }
+    .rad-center {
+      position: absolute; top: 95px; left: 95px; width: 90px; height: 90px; border-radius: 50%;
+      background: #0F172A; border: 2px solid #38BDF8; color: #FFF; font-weight: 800; font-size: 12px; cursor: pointer;
+    }
+
+    /* Магазин 24/7 */
+    #vl-shop-prompt {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 45;
+      display: none; align-items: center; justify-content: center;
+    }
+    .win-shop { width: 720px; }
+    .shop-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 350px; overflow-y: auto; padding-right: 4px; }
+    .shop-card { background: #1E293B; border: 1px solid #334155; border-radius: 12px; padding: 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .shop-name { font-size: 12px; font-weight: 700; min-height: 30px; }
+    .shop-sat { font-size: 11px; color: #FACC15; }
+    .shop-price { font-size: 13px; font-weight: 800; color: #4ADE80; }
+    .shop-qty { display: flex; align-items: center; gap: 10px; }
+    .shop-qty button { width: 24px; height: 24px; border-radius: 6px; border: none; background: #334155; color: #FFF; font-weight: 800; cursor: pointer; }
+    .shop-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid #334155; }
+    /* Паспорт РФ 1-в-1 с 3D анимацией */
+    #vl-doc-overlay {
+      position: fixed; inset: 0; background: rgba(2,6,23,0.78); z-index: 60;
+      display: none; align-items: center; justify-content: center; gap: 18px; perspective: 1200px;
+    }
+    #vl-passport-book { transition: transform 0.36s ease, opacity 0.36s ease; }
+    #vl-passport-book.opening { animation: ppOpen 0.42s cubic-bezier(.2,.8,.2,1) forwards; }
+    #vl-passport-book.closing { transform: scale(0.72) rotateX(35deg); opacity: 0; }
+    @keyframes ppOpen {
+      0% { transform: scale(0.65) rotateX(-40deg); opacity: 0; }
+      100% { transform: scale(1) rotateX(0deg); opacity: 1; }
+    }
+    .pp-spread {
+      width: 440px; background: #FDF6F0; color: #1E293B; border-radius: 12px;
+      border: 4px solid #7F1D1D; box-shadow: 0 25px 60px rgba(0,0,0,0.85); overflow: hidden;
+    }
+    .pp-page { position: relative; padding: 14px 28px 14px 18px; background: repeating-linear-gradient(45deg, #FDF6F0, #FDF6F0 6px, #FCECE4 6px, #FCECE4 12px); }
+    .pp-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 900; color: rgba(185,28,28,0.06); pointer-events: none; }
+    .pp-header-title { text-align: center; font-family: serif; font-weight: 900; font-size: 14px; color: #7F1D1D; letter-spacing: 1px; margin-bottom: 8px; }
+    .pp-grid-top { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; }
+    .pp-field-wide { grid-column: span 2; border-bottom: 1px solid #CBD5E1; padding-bottom: 3px; }
+    .pp-field { border-bottom: 1px solid #CBD5E1; padding-bottom: 3px; }
+    .pp-grid-top span, .pp-row span, .pp-row-2 span { display: block; font-size: 9px; color: #64748B; }
+    .pp-sign-row { grid-column: span 2; display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    .pp-stamp { width: 66px; height: 66px; border: 2px solid rgba(220,38,38,0.65); border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 7px; font-weight: 800; color: rgba(220,38,38,0.75); transform: rotate(-12deg); }
+    .pp-fold { height: 6px; background: linear-gradient(180deg, #94A3B8, #E2E8F0, #94A3B8); }
+    .pp-bottom-flex { display: flex; gap: 12px; }
+    .pp-photo-box { width: 90px; text-align: center; }
+    .pp-photo-seal { font-size: 8px; color: #DC2626; font-weight: 800; margin-top: 2px; }
+    .pp-person-data { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+    .pp-row { border-bottom: 1px solid #CBD5E1; padding-bottom: 2px; }
+    .pp-row-2 { display: flex; gap: 16px; border-bottom: 1px solid #CBD5E1; padding-bottom: 2px; }
+    .pp-mrz { font-family: monospace; font-size: 9.5px; letter-spacing: 0.6px; margin-top: 8px; color: #0F172A; background: rgba(255,255,255,0.6); padding: 4px; }
+    .pp-series-vert { position: absolute; right: 6px; top: 50%; transform: translateY(-50%) rotate(90deg); font-family: monospace; font-weight: 900; font-size: 12px; color: #DC2626; }
+    #vl-doc-close-x {
+      width: 42px; height: 42px; border-radius: 50%; background: #475569; border: 2px solid #94A3B8;
+      color: #F8FAFC; display: flex; align-items: center; justify-content: center; cursor: pointer; align-self: flex-start;
+    }
+    .doc-card-simple { width: 380px; background: #F8FAFC; color: #0F172A; border-radius: 14px; padding: 18px; border: 3px solid #0284C7; }
+    .doc-card-head { font-weight: 900; font-size: 14px; color: #0369A1; margin-bottom: 10px; }
+    /* Смартфон 1-в-1 (корпус как на скриншоте) */
+    #vl-phone-wrap {
+      position: fixed; right: 28px; bottom: 22px; z-index: 55;
+      display: none; align-items: center; justify-content: center;
+    }
+    #vl-phone-wrap.phone-on { animation: phOn 0.32s cubic-bezier(.2,.8,.2,1) forwards; }
+    #vl-phone-wrap.phone-off { transform: translateY(60px) scale(0.85); opacity: 0; transition: 0.28s ease; }
+    @keyframes phOn {
+      0% { transform: translateY(70px) scale(0.85); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .phone-chassis {
+      width: 300px; height: 590px; background: #0F172A; border-radius: 38px;
+      padding: 11px; border: 3px solid #475569; box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+      display: flex; flex-direction: column;
+    }
+    .phone-notch { height: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .phone-speaker { width: 46px; height: 4px; background: #334155; border-radius: 4px; }
+    .phone-cam { width: 7px; height: 7px; background: #1E3A8A; border-radius: 50%; }
+    #vl-phone-screen {
+      flex: 1; border-radius: 22px 22px 0 0; overflow-y: auto; padding: 12px;
+      background: linear-gradient(160deg, #3B82F6 0%, #1D4ED8 52%, #1E3A8A 100%);
+      color: #FFF; display: flex; flex-direction: column;
+    }
+    .phone-navbar {
+      height: 46px; background: #2563EB; border-radius: 0 0 24px 24px;
+      display: flex; align-items: center; justify-content: space-around; border-top: 1px solid rgba(255,255,255,0.2);
+    }
+    .phone-nav-btn {
+      background: transparent; border: none; color: #FFF; display: flex; flex-direction: column;
+      align-items: center; font-size: 10px; font-weight: 700; cursor: pointer; gap: 1px;
+    }
+    .ph-widget { background: rgba(15,23,42,0.35); border-radius: 16px; padding: 10px; text-align: center; margin-bottom: 12px; }
+    .ph-w-time { font-size: 28px; font-weight: 900; line-height: 1.1; }
+    .ph-w-date { font-size: 11px; color: #DBEAFE; margin-top: 2px; }
+    .ph-w-music { font-size: 10px; color: #93C5FD; margin-top: 5px; background: rgba(0,0,0,0.25); padding: 3px 6px; border-radius: 8px; }
+    .ph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .ph-app { display: flex; flex-direction: column; align-items: center; cursor: pointer; text-align: center; }
+    .ph-app-ico { position: relative; }
+    .ph-badge { position: absolute; top: -4px; right: -4px; background: #EF4444; color: #FFF; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 99px; }
+    .ph-app-lbl { font-size: 10px; font-weight: 600; margin-top: 3px; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+    .ph-dots { display: flex; justify-content: center; gap: 6px; margin-top: auto; padding-top: 8px; }
+    .ph-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.35); cursor: pointer; }
+    .ph-dots span.act { background: #FFF; }
+    .ph-app-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; margin-bottom: 8px; }
+    .ph-plus { width: 26px; height: 26px; border-radius: 50%; border: none; background: #22C55E; color: #FFF; font-size: 18px; font-weight: 900; cursor: pointer; }
+    .ph-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+    .ph-tabs button { flex: 1; padding: 5px; border: none; border-radius: 8px; background: rgba(15,23,42,0.4); color: #DBEAFE; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .ph-tabs button.act { background: #FFF; color: #1E3A8A; }
+    .ph-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    .ph-card { background: rgba(15,23,42,0.52); border-radius: 10px; padding: 8px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .ph-card.col { flex-direction: column; align-items: stretch; }
+    .ph-card.unread { border: 1px solid #FACC15; }
+    .ph-row-btns { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+    .ph-sm-green { background: #16A34A; color: #FFF; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+    .ph-sm-red { background: #DC2626; color: #FFF; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+    .ph-sm-gray { background: #475569; color: #FFF; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+    .ph-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+    .ph-form input, .ph-form select, .ph-card input { padding: 6px; border-radius: 7px; border: none; font-size: 12px; }
+    .ph-btn-green { background: #16A34A; color: #FFF; border: none; padding: 7px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .ph-btn-red { background: #DC2626; color: #FFF; border: none; padding: 9px; border-radius: 10px; font-weight: 800; cursor: pointer; width: 100%; }
+    .ph-btn-gray { background: #475569; color: #FFF; border: none; padding: 7px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .ph-dial-screen { background: rgba(15,23,42,0.6); padding: 8px; border-radius: 8px; text-align: center; font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+    .ph-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px; }
+    .ph-keypad button { padding: 9px; border-radius: 8px; border: none; background: rgba(255,255,255,0.2); color: #FFF; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .ph-call-screen { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100%; text-align: center; padding: 12px 4px; }
+    .ph-call-name { font-size: 20px; font-weight: 900; }
+    .ph-call-num { font-size: 13px; color: #BFDBFE; }
+    .ph-call-dialog { background: rgba(15,23,42,0.55); padding: 12px; border-radius: 12px; font-size: 13px; }
+    .dv-card { background: linear-gradient(135deg, #16A34A, #065F46); border-radius: 14px; padding: 12px; margin-bottom: 6px; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+    .dv-card-top { font-size: 11px; font-weight: 800; color: #BBF7D0; }
+    .dv-card-num { font-family: monospace; font-size: 13px; margin: 10px 0 6px; }
+    .dv-card-holder { font-size: 11px; font-weight: 700; }
+    .dv-bal { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
+    .ph-empty { text-align: center; color: #DBEAFE; font-size: 12px; padding: 20px 8px; }
+    /* Экран потери сознания */
+    #vl-unconscious {
+      position: fixed; inset: 0; z-index: 80; display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle, rgba(15,23,42,0.88) 35%, rgba(153,27,27,0.92) 100%);
+    }
+    .unc-title { font-size: 38px; font-weight: 900; color: #EF4444; text-shadow: 0 4px 24px rgba(0,0,0,0.95); letter-spacing: 2px; margin-bottom: 28px; text-align: center; }
+    .unc-btns { display: flex; gap: 16px; }
+    .unc-btns button { padding: 12px 24px; border-radius: 12px; border: none; font-size: 15px; font-weight: 800; cursor: pointer; }
+    #btn-unc-hosp { background: #2563EB; color: #FFF; }
+    #btn-unc-adr { background: #16A34A; color: #FFF; }
+    #btn-unc-adr:disabled { background: #334155; color: #64748B; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <canvas id="vl-canvas"></canvas>
+  <div id="vl-temp-vignette"></div>
+
+  <!-- HUD справа вверху -->
+  <div id="vl-hud">
+    <div class="hud-logo">
+      <div class="hud-title">ВЛАДИВОСТО<span class="hud-k-wrap">К<span class="hud-seagull" id="hud-seagull-slot"></span></span></div>
+      <div class="hud-sub">ОНЛАЙН</div>
+    </div>
+    <div class="hud-meta" id="hud-meta-line">11:00 | 01.01.2026 | ЧТ | -9°C</div>
+
+    <div class="hud-pill">
+      <span class="hud-val" id="hud-sat-val">85</span>
+      <div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-sat-bar" style="width:85%;background:#EAB308"></div></div>
+      <div class="hud-ico-badge badge-yellow" id="hud-ico-burger"></div>
+    </div>
+    <div class="hud-pill">
+      <span class="hud-val" id="hud-hp-val">100</span>
+      <div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-hp-bar" style="width:100%;background:#EF4444"></div></div>
+      <div class="hud-ico-badge badge-red" id="hud-ico-heart"></div>
+    </div>
+    <div class="hud-pill">
+      <span class="hud-val" id="hud-en-val">95</span>
+      <div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-en-bar" style="width:95%;background:#F97316"></div></div>
+      <div class="hud-ico-badge badge-orange" id="hud-ico-bolt"></div>
+    </div>
+    <div class="hud-pill">
+      <span class="hud-val" id="hud-temp-val">0%</span>
+      <div class="hud-ico-badge badge-cold" id="hud-ico-temp"></div>
+    </div>
+  </div>
+
+  <div id="vl-interact-hint"></div>
+  <div id="vl-toast"></div>
+  <div id="vl-modal-layer"></div>
+
+  <div id="vl-shop-prompt">
+    <div class="win-box" style="text-align:center;width:360px">
+      <div class="win-head"><span>Касса Магазина 24/7</span></div>
+      <p style="margin-bottom:14px;font-size:14px">Открыть каталог товаров?<br><small style="color:#94A3B8">Enter — открыть • Правый Shift — отказаться</small></p>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn-green" onclick="VL_UI.shopPromptOpen=false;VL_STATE.ui.activeModal='shop';VL_UI.renderModals()">Открыть (Enter)</button>
+        <button class="btn-red" onclick="VL_UI.shopPromptOpen=false;VL_UI.renderModals()">Отказаться</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Разворот документа -->
+  <div id="vl-doc-overlay">
+    <div id="vl-passport-book"><div id="vl-doc-content"></div></div>
+    <button id="vl-doc-close-x" onclick="VL_DOCS.closeDocument()"></button>
+  </div>
+
+  <!-- Смартфон 1-в-1 -->
+  <div id="vl-phone-wrap">
+    <div class="phone-chassis">
+      <div class="phone-notch"><div class="phone-speaker"></div><div class="phone-cam"></div></div>
+      <div id="vl-phone-screen"></div>
+      <div class="phone-navbar">
+        <button class="phone-nav-btn" id="ph-btn-home" onclick="VL_PHONE.goHome()"></button>
+        <button class="phone-nav-btn" id="ph-btn-off" onclick="VL_PHONE.powerOff()"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Потеря сознания -->
+  <div id="vl-unconscious">
+    <div class="unc-title">ВЫ ПОТЕРЯЛИ СОЗНАНИЕ</div>
+    <div class="unc-btns">
+      <button id="btn-unc-hosp" onclick="VL_UI.reviveHospital()">В больницу</button>
+      <button id="btn-unc-adr" onclick="VL_UI.reviveAdrenaline()">Адреналин</button>
+    </div>
+  </div>
+  <script src="items_db.js?v=1"></script>
+  <script src="svg_icons.js?v=1"></script>
+  <script src="state.js?v=1"></script>
+  <script src="world_engine.js?v=1"></script>
+  <script src="station.js?v=1"></script>
+  <script src="character_render.js?v=1"></script>
+  <script src="documents_ui.js?v=1"></script>
+  <script src="phone_system.js?v=1"></script>
+  <script src="ui_systems.js?v=1"></script>
+  <script>
+    document.getElementById('hud-seagull-slot').innerHTML = VL_ICONS.seagull;
+    document.getElementById('hud-ico-burger').innerHTML = VL_ICONS.burger;
+    document.getElementById('hud-ico-heart').innerHTML = VL_ICONS.heart;
+    document.getElementById('hud-ico-bolt').innerHTML = VL_ICONS.bolt;
+    document.getElementById('vl-doc-close-x').innerHTML = VL_ICONS.closeX;
+    document.getElementById('ph-btn-home').innerHTML = VL_ICONS.homeBtn + '<span>Домой</span>';
+    document.getElementById('ph-btn-off').innerHTML = VL_ICONS.powerBtn + '<span>Выключить</span>';
+
+    const canvas = document.getElementById('vl-canvas');
+    const ctx = canvas.getContext('2d');
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 1 игровой час = 2 реальные минуты => 1 игровая минута = 2000 мс
+    setInterval(() => { VL_WORLD.advanceGameMinutes(1); }, 2000);
+
+    window.addEventListener('keydown', e => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      VL_UI.keys[e.code] = true;
+
+      if (e.code === 'ShiftLeft') VL_STATE.player.isCrouching = true;
+      if (e.code === 'ControlLeft' || e.code === 'ControlRight') VL_STATE.player.isRunning = true;
+      if (e.code === 'Space' && !VL_STATE.player.isJumping && !VL_STATE.player.isUnconscious) {
+        VL_STATE.player.isJumping = true;
+        VL_STATE.player.vy = 9.5;
+        VL_STATE.player.activeAnim = null;
+      }
+      if (e.code === 'KeyU') VL_UI.toggleModal('clothes');
+      if (e.code === 'KeyI') VL_UI.toggleModal('inventory');
+      if (e.code === 'KeyP') VL_UI.toggleModal('anims');
+      if (e.code === 'KeyQ') {
+        if (VL_PHONE.isOpen) VL_PHONE.powerOff();
+        else VL_UI.toggleModal('radial');
+      }
+      if (e.code === 'Escape') VL_UI.closeAllModals();
+
+      if (e.code === 'KeyE' && !VL_STATE.player.isUnconscious) {
+        const inter = VL_UI.getNearbyInteractable(canvas.width);
+        if (inter) inter.action();
+      }
+      if (e.code === 'Enter') {
+        if (VL_UI.shopPromptOpen) {
+          VL_UI.shopPromptOpen = false;
+          VL_STATE.ui.activeModal = 'shop';
+          VL_UI.renderModals();
+        } else {
+          const pending = VL_STATE.phone.sms.find(s => s.pendingPayment);
+          if (pending) VL_PHONE.resolveSmsPayment(pending.id, true);
+        }
+      }
+      if (e.code === 'ShiftRight') {
+        if (VL_UI.shopPromptOpen) {
+          VL_UI.shopPromptOpen = false;
+          VL_UI.renderModals();
+        } else {
+          const pending = VL_STATE.phone.sms.find(s => s.pendingPayment);
+          if (pending) VL_PHONE.resolveSmsPayment(pending.id, false);
+        }
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      VL_UI.keys[e.code] = false;
+      if (e.code === 'ShiftLeft') VL_STATE.player.isCrouching = false;
+      if (e.code === 'ControlLeft' || e.code === 'ControlRight') VL_STATE.player.isRunning = false;
+    });
+
+    function updateHud() {
+      const st = VL_STATE.stats;
+      const season = VL_WORLD.getSeason();
+      const isCold = (season === 'winter' || season === 'autumn');
+      document.getElementById('hud-meta-line').textContent =
+        `${VL_WORLD.formatTime()} | ${VL_WORLD.formatDate()} | ${VL_WORLD.getWeekDay()} | ${VL_WORLD.getDisplayTemp()}°C`;
+      document.getElementById('hud-sat-val').textContent = Math.round(st.satiety);
+      document.getElementById('hud-sat-bar').style.width = st.satiety + '%';
+      document.getElementById('hud-hp-val').textContent = Math.round(st.hp);
+      document.getElementById('hud-hp-bar').style.width = st.hp + '%';
+      document.getElementById('hud-en-val').textContent = Math.round(st.energy);
+      document.getElementById('hud-en-bar').style.width = st.energy + '%';
+      document.getElementById('hud-temp-val').textContent = Math.round(st.tempEffect) + '%';
+
+      const tBadge = document.getElementById('hud-ico-temp');
+      tBadge.className = 'hud-ico-badge ' + (isCold ? 'badge-cold' : 'badge-heat');
+      tBadge.innerHTML = isCold ? VL_ICONS.snowflake : VL_ICONS.sunHeat;
+
+      const vig = document.getElementById('vl-temp-vignette');
+      if (st.tempEffect > 5) {
+        const a = (st.tempEffect / 100) * 0.65;
+        vig.style.boxShadow = isCold
+          ? `inset 0 0 110px rgba(56, 189, 248, ${a})`
+          : `inset 0 0 110px rgba(239, 68, 68, ${a})`;
+      } else {
+        vig.style.boxShadow = 'none';
+      }
+
+      const unc = document.getElementById('vl-unconscious');
+      if (VL_STATE.player.isUnconscious) {
+        unc.style.display = 'flex';
+        document.getElementById('btn-unc-adr').disabled = !VL_STATE.inventory.some(it => it.id === 6);
+      } else {
+        unc.style.display = 'none';
+      }
+    }
+
+    function gameLoop() {
+      const p = VL_STATE.player;
+      const w = canvas.width;
+      const h = canvas.height;
+      const locked = p.isUnconscious || VL_STATE.ui.activeModal || VL_DOCS.isOpen || VL_UI.shopPromptOpen;
+
+      if (!locked) {
+        let moving = false;
+        const spd = p.isCrouching ? 1.5 : (p.isRunning && VL_STATE.stats.energy > 2 ? 4.8 : 2.7);
+        if (VL_UI.keys['KeyA'] || VL_UI.keys['ArrowLeft']) { p.x -= spd; p.facing = -1; moving = true; }
+        if (VL_UI.keys['KeyD'] || VL_UI.keys['ArrowRight']) { p.x += spd; p.facing = 1; moving = true; }
+        p.x = Math.max(40, Math.min(w - 40, p.x));
+        if (moving) { p.walkFrame += p.isRunning ? 0.25 : 0.16; p.activeAnim = null; }
+        else p.walkFrame = 0;
+      }
+
+      if (p.isJumping) {
+        p.y += p.vy;
+        p.vy -= 0.55;
+        if (p.y <= 0) { p.y = 0; p.vy = 0; p.isJumping = false; }
+      }
+
+      ctx.clearRect(0, 0, w, h);
+      VL_SCENE.render(ctx, w, h);
+
+      const groundMap = { station_square: h * 0.64 + 14, station_interior: h * 0.72 + 16, station_platform_1: h * 0.62 + 18, shop_247: h * 0.74 + 16 };
+      VL_CHAR.drawPerson(ctx, p.x, groundMap[VL_STATE.location] || h * 0.7, 1.05);
+
+      const hint = document.getElementById('vl-interact-hint');
+      const inter = !locked ? VL_UI.getNearbyInteractable(w) : null;
+      if (inter) { hint.style.display = 'block'; hint.textContent = inter.label; }
+      else hint.style.display = 'none';
+
+      updateHud();
+      requestAnimationFrame(gameLoop);
+    }
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
