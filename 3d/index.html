@@ -28,9 +28,9 @@
     }
     #controls-hint {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20;
-      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 18px; padding: 6px 16px; color: #e2e8f0; font-size: 12px;
-      font-weight: 600; pointer-events: none;
+      font-weight: 600; pointer-events: none; white-space: nowrap;
     }
     #controls-hint b { color: #38bdf8; }
   </style>
@@ -41,23 +41,16 @@
   <div id="brand-logo">
     <div class="brand-main">
       ВЛАДИВОСТОК
-     <svg class="brand-seagull" viewBox="0 0 80 64" xmlns="http://w3.org">
-        <!-- Лапки чайки, обхватывающие верхнюю лапку буквы К -->
+      <svg class="brand-seagull" viewBox="0 0 80 64" xmlns="http://w3.org">
         <path d="M35 45 L33 58 M31 58 L37 58 M44 45 L46 58 M42 58 L49 58" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/>
-        <!-- Хвост -->
         <polygon points="18,36 4,30 8,40 20,41" fill="#e2e8f0"/>
         <polygon points="8,33 4,30 6,37" fill="#1e293b"/>
-        <!-- Белое туловище и грудка -->
         <path d="M18,37 C18,26 32,22 46,24 C54,26 56,35 49,42 C41,47 24,46 18,37 Z" fill="#ffffff"/>
-        <!-- Серое крыло с тёмным краем -->
         <path d="M21,34 C27,26 40,25 46,32 C39,37 28,38 21,34 Z" fill="#94a3b8"/>
         <path d="M21,34 L12,35 L25,37 Z" fill="#1e293b"/>
-        <!-- Шея и голова -->
         <circle cx="51" cy="20" r="8.5" fill="#ffffff"/>
-        <!-- Клюв с красной точкой как у тихоокеанской чайки -->
         <polygon points="58,18 73,21 58,24" fill="#facc15"/>
         <circle cx="65" cy="22.3" r="1.4" fill="#dc2626"/>
-        <!-- Глаз -->
         <circle cx="53" cy="18.5" r="1.6" fill="#0f172a"/>
         <circle cx="53.5" cy="18" r="0.5" fill="#ffffff"/>
       </svg>
@@ -66,20 +59,25 @@
   </div>
 
   <div id="controls-hint">
-    <b>Мышь</b> — обзор • <b>WASD</b> — ходьба • <b>Shift</b> — присесть на колено • <b>Ctrl</b> — бег • <b>C</b> — зум
+    <b>Клик</b> — обзор 360° (курсор скрыт) • <b>WASD</b> — шаг • <b>Shift</b> — на колено • <b>Ctrl</b> — бег • <b>C</b> — зум • <b>U</b> — анимации (52)
   </div>
 
-   <script>
+  <script>
     (function() {
       var s = document.createElement('script');
-            s.src = ['//cdnjs', 'cloudflare', 'com/ajax/libs/three.js/r128/three.min.js'].join('.');
+      s.src = ['//cdnjs', 'cloudflare', 'com/ajax/libs/three.js/r128/three.min.js'].join('.');
       s.onload = function() {
         var t = document.createElement('script');
-        t.src = 'textures_3d.js?v=2';
+        t.src = 'textures_3d.js?v=4';
         t.onload = function() {
-          var w = document.createElement('script');
-          w.src = 'station_world_3d.js?v=2';
-          document.body.appendChild(w);
+          var p = document.createElement('script');
+          p.src = 'player_rig_3d.js?v=3';
+          p.onload = function() {
+            var w = document.createElement('script');
+            w.src = 'station_world_3d.js?v=4';
+            document.body.appendChild(w);
+          };
+          document.body.appendChild(p);
         };
         document.body.appendChild(t);
       };
