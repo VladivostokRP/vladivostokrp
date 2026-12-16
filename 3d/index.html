@@ -33,16 +33,16 @@
       s.src = ['//cdnjs', 'cloudflare', 'com/ajax/libs/three.js/r128/three.min.js'].join('.');
       s.onload = function() {
         var t = document.createElement('script');
-        t.src = 'textures_3d.js?v=6';
+        t.src = 'textures_3d.js?v=7';
         t.onload = function() {
           var h = document.createElement('script');
-          h.src = 'hud_system_3d.js?v=3';
+          h.src = 'hud_system_3d.js?v=4';
           h.onload = function() {
             var p = document.createElement('script');
-            p.src = 'player_rig_3d.js?v=4';
+            p.src = 'player_rig_3d.js?v=5';
             p.onload = function() {
               var w = document.createElement('script');
-              w.src = 'station_world_3d.js?v=6';
+              w.src = 'station_world_3d.js?v=7';
               document.body.appendChild(w);
             };
             document.body.appendChild(p);
