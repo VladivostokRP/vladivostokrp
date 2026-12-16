@@ -41,14 +41,19 @@
             var p = document.createElement('script');
             p.src = 'player_rig_3d.js?v=7';
             p.onload = function() {
-              var w = document.createElement('script');
-              w.src = 'station_world_3d.js?v=9';
-              w.onload = function() {
-                var d = document.createElement('script');
-                d.src = 'dps_traffic_3d.js?v=3';
-                document.body.appendChild(d);
+              var d = document.createElement('script');
+              d.src = 'dps_traffic_3d.js?v=3';
+              d.onload = function() {
+                var ai = document.createElement('script');
+                ai.src = 'dps_ai_dialog_3d.js?v=1';
+                ai.onload = function() {
+                  var w = document.createElement('script');
+                  w.src = 'station_world_3d.js?v=8';
+                  document.body.appendChild(w);
+                };
+                document.body.appendChild(ai);
               };
-              document.body.appendChild(w);
+              document.body.appendChild(d);
             };
             document.body.appendChild(p);
           };
