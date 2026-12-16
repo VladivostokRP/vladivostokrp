@@ -1,4 +1,4 @@
-// 3d/dps_ai_dialog_3d.js — ИИ-диалог с инспектором ДПС в чате (/me, /do, штрафы, розыск) (v1)
+// 3d/dps_ai_dialog_3d.js — ИИ-диалог с инспектором ДПС в чате (/me, /do, штрафы + 15к, розыск) (v2)
 (function () {
   'use strict';
 
@@ -33,23 +33,20 @@
         const dps = window.VLDpsSystem;
         if (!dps || !dps.initialized) return;
 
-        // Как только игрок остановился по требованию ДПС -> запускаем подход инспектора
         if (dps.state === 'ARREST_DIALOG' && !this.dialogActive) {
           this._beginInspection(dps);
         }
 
-        // Если игрок завёл мотор и уехал во время проверки -> срыв проверки и погоня!
         if (this.dialogActive && dps.world) {
           const sc = dps.world.getScooter();
           const pPos = (VLState.inVehicle && sc) ? sc.mesh.group.position : dps.world.player.position;
           const speed = (VLState.inVehicle && sc) ? Math.abs(sc.speed) : 0;
 
-          if (speed > 2.2 || pPos.distanceTo(dps.postPos) > 26) {
+          if (speed > 2.2) {
             this._abortDialogToChase(dps);
             return;
           }
 
-          // Плавная ходьба инспектора к водительской двери игрока
           if (this.officer && !this.inspectorReached) {
             this._moveOfficerToPlayer(dt, pPos);
           }
@@ -96,17 +93,21 @@
     },
 
     _sendInitialRpGreeting() {
+      const dps = window.VLDpsSystem;
       const fullName = `${this.officer.rank} ${this.officer.name}`;
+      const extraText = (dps && dps.disobedienceFinePending)
+        ? ' Кроме того, вы не остановились сразу и игнорировали законные требования (штраф 15 000 ₽ за неподчинение).'
+        : '';
+
       VLHud.addChatMessage('/do Стекло/шлем водителя закрыт, двигатель работает.', '#38bdf8');
       VLHud.addChatMessage(`/me ${this.officer.name} приложил правую руку к фуражке, затем постучал костяшками пальцев по борту`, '#c084fc');
-      const greeting = `Здравия желаю! Инспектор ДПС УМВД по г. Владивостоку, ${fullName}. Причина остановки: ${this.violation}. Будьте добры, ваши документы на транспорт и водительское удостоверение.`;
+      const greeting = `Здравия желаю! Инспектор ДПС УМВД по г. Владивостоку, ${fullName}. Причина остановки: ${this.violation}.${extraText} Будьте добры, ваши документы на транспорт и водительское удостоверение.`;
       VLHud.addChatMessage(`[ДПС | ${this.officer.name}] ${greeting}`, '#60a5fa');
       VLHud.addChatMessage('[Подсказка] Нажмите T (или F6), чтобы ответить инспектору или отыграть /me и /do.', '#94a3b8');
 
       this.history.push({ role: 'assistant', content: greeting });
     },
-    _hookChatInput() {
-      // Перехватываем отправку сообщений через поле ввода чата (Enter)
+        _hookChatInput() {
       window.addEventListener('keydown', (e) => {
         if (e.code !== 'Enter' || !this.dialogActive) return;
         const active = document.activeElement;
@@ -115,7 +116,6 @@
         const text = (active.value || '').trim();
         if (!text) return;
 
-        // Даём стандартному обработчику чата вывести реплику игрока в лог, а затем отвечаем от лица ИИ
         setTimeout(() => {
           this._handlePlayerMessage(text);
         }, 120);
@@ -140,17 +140,22 @@
         this.busyThinking = false;
       }
     },
-    async _queryFreeAiInspector(playerText) {
+        async _queryFreeAiInspector(playerText) {
+      const dps = window.VLDpsSystem;
+      const disobNote = (dps && dps.disobedienceFinePending)
+        ? 'Водитель остановился только после начала погони (на 1-м или 2-м требовании), поэтому помимо штрафа за ПДД ему автоматически добавится 15 000 рублей за неподчинение.'
+        : 'Водитель остановился сразу по первому жесту на посту.';
+
       const systemPrompt = [
         `Ты — ${this.officer.rank} ДПС ГИБДД УМВД России по г. Владивостоку ${this.officer.name}.`,
-        `Ты остановил водителя на Привокзальной площади Владивостока за нарушение: "${this.violation}".`,
+        `Ты остановил водителя на Привокзальной площади Владивостока за нарушение: "${this.violation}". ${disobNote}`,
         `У водителя сейчас ${VLState.cash || 0} рублей наличными. Ход диалога №${this.turnCount}.`,
         `Отвечай строго на русском языке, коротко (1-3 предложения), реалистично как российский инспектор ДПС в CRMP / Amazing Online.`,
         `Обязательно используй РП-отыгровки /me и /do с новой строки перед репликой, если совершаешь действие (проверяешь документы, выписываешь постановление, возвращаешь права).`,
         `В самом конце ответа добавь ОДИН служебный тег решения:`,
         `[ACTION:CONTINUE] — если диалог продолжается (ждёшь документы или объяснение);`,
-        `[ACTION:FINE:1500] — если выписываешь штраф (укажи сумму от 500 до 5000) и отпускаешь водителя;`,
-        `[ACTION:WARN] — если отпускаешь с устным предупреждением без штрафа;`,
+        `[ACTION:FINE:1500] — если выписываешь штраф за ПДД (укажи сумму от 500 до 5000) и отпускаешь водителя;`,
+        `[ACTION:WARN] — если отпускаешь с устным предупреждением (без штрафа за ПДД);`,
         `[ACTION:CHASE] — если водитель грубо хамит, угрожает, пытается дать взятку или отказывается подчиняться (объявляешь в розыск).`
       ].join(' ');
 
@@ -166,11 +171,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({
-          model: 'openai',
-          messages,
-          temperature: 0.7
-        })
+        body: JSON.stringify({ model: 'openai', messages, temperature: 0.7 })
       });
       clearTimeout(timeoutId);
 
@@ -190,12 +191,12 @@
       }
 
       if (low.includes('/me') || low.includes('/do') || low.includes('прав') || low.includes('документ') || low.includes('паспорт') || low.includes('стс') || low.includes('держи') || low.includes('вот')) {
-        return `/me ${this.officer.name} взял документы у водителя, сверил фотографию и пробил данные по базе ГИБДД\n/do Документы в полном порядке.\nС документами всё чисто, но за "${this.violation}" оформляю постановление на 1 500 рублей. Оплачивайте и больше не нарушайте, счастливого пути! [ACTION:FINE:1500]`;
+        return `/me ${this.officer.name} взял документы у водителя, сверил фотографию и пробил данные по базе ГИБДД\n/do Документы в полном порядке.\nС документами всё чисто, но за "${this.violation}" оформляю постановление на 1 500 рублей. Оплачивайте и больше не нарушайте! [ACTION:FINE:1500]`;
       }
 
       if (low.includes('извин') || low.includes('прост') || low.includes('случайн') || low.includes('первый раз') || low.includes('виноват')) {
         if (this.turnCount >= 2) {
-          return `/me ${this.officer.name} строго посмотрел на водителя и кивнул\nНа первый раз ограничимся устным предупреждением. Будьте внимательнее на дорогах Владивостока, проезжайте! [ACTION:WARN]`;
+          return `/me ${this.officer.name} строго посмотрел на водителя и кивнул\nНа первый раз по ПДД ограничимся предупреждением. Будьте внимательнее на дорогах Владивостока, проезжайте! [ACTION:WARN]`;
         }
         return `/me ${this.officer.name} постучал пальцем по планшету\nПризнание вины — это хорошо, но документы для проверки всё равно предъявите! [ACTION:CONTINUE]`;
       }
@@ -223,7 +224,6 @@
       const cleanText = rawText.replace(/\[ACTION:[^\]]+\]/gi, '').trim();
       this.history.push({ role: 'assistant', content: cleanText });
 
-      // Выводим каждую строку с правильной цветовой подсветкой CRMP (/me, /do и речь)
       cleanText.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
         if (line.startsWith('/me')) {
           VLHud.addChatMessage(line, '#c084fc');
@@ -244,20 +244,42 @@
     },
 
     _applyFineAndRelease(amount) {
-      if ((VLState.cash || 0) >= amount) {
-        VLState.cash -= amount;
-        VLHud.addChatMessage(`[Штраф ГИБДД] Списано ${amount.toLocaleString('ru-RU')} ₽ по постановлению ДПС. Можете продолжать движение.`, '#facc15');
+      const dps = window.VLDpsSystem;
+      const isDisobedience = Boolean(dps && dps.disobedienceFinePending);
+      const totalFine = isDisobedience ? (amount + 15000) : amount;
+      const label = isDisobedience
+        ? `${amount.toLocaleString('ru-RU')} ₽ (ПДД) + 15 000 ₽ (неподчинение) = ${totalFine.toLocaleString('ru-RU')} ₽`
+        : `${totalFine.toLocaleString('ru-RU')} ₽`;
+
+      if ((VLState.cash || 0) >= totalFine) {
+        VLState.cash -= totalFine;
+        VLHud.addChatMessage(`[Штраф ГИБДД] Списано ${label}. Можете продолжать движение.`, '#facc15');
       } else {
         VLState.cash = 0;
-        VLHud.addChatMessage(`[Штраф ГИБДД] Выписан штраф ${amount.toLocaleString('ru-RU')} ₽ (списан остаток наличных). Можете ехать.`, '#facc15');
+        VLHud.addChatMessage(`[Штраф ГИБДД] Выписан штраф ${label} (списан остаток наличных). Можете ехать.`, '#facc15');
+      }
+      if (dps) dps.disobedienceFinePending = false;
+      this._finishDialogAndReturnOfficer();
+    },
+    _releaseWithWarning() {
+      const dps = window.VLDpsSystem;
+      const isDisobedience = Boolean(dps && dps.disobedienceFinePending);
+
+      if (isDisobedience) {
+        if ((VLState.cash || 0) >= 15000) {
+          VLState.cash -= 15000;
+          VLHud.addChatMessage('[Штраф ГИБДД] По ПДД — предупреждение, но за неподчинение требованию об остановке списано 15 000 ₽.', '#facc15');
+        } else {
+          VLState.cash = 0;
+          VLHud.addChatMessage('[Штраф ГИБДД] По ПДД — предупреждение, списан остаток за неподчинение (15 000 ₽).', '#facc15');
+        }
+        dps.disobedienceFinePending = false;
+      } else {
+        VLHud.addChatMessage('[ДПС] Инспектор отпустил вас с устным предупреждением. Счастливого пути!', '#4ade80');
       }
       this._finishDialogAndReturnOfficer();
     },
 
-    _releaseWithWarning() {
-      VLHud.addChatMessage('[ДПС] Инспектор отпустил вас с устным предупреждением. Счастливого пути!', '#4ade80');
-      this._finishDialogAndReturnOfficer();
-    },
     _finishDialogAndReturnOfficer() {
       this.dialogActive = false;
       this.inspectorReached = false;
@@ -265,17 +287,8 @@
       if (!dps) return;
 
       dps.carState.sirenOn = false;
-      dps.car.redLight.intensity = 0;
-      dps.car.blueLight.intensity = 0;
-      dps.car.redBeaconMat.emissiveIntensity = 0.2;
-      dps.car.blueBeaconMat.emissiveIntensity = 0.2;
+      dps._resetPatrolToPost();
 
-      if (this.officer) {
-        this.officer.mesh.position.copy(this.officer.homePos);
-        this.officer.mesh.rotation.y = this.officer.homeRotY;
-      }
-
-      // Даём 6 секунд «иммунитета» чтобы спокойно отъехать от поста без повторного срабатывания
       dps.state = 'COOLDOWN';
       setTimeout(() => {
         if (dps.state === 'COOLDOWN') dps.state = 'POST_WATCH';
