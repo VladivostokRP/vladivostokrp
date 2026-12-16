@@ -508,5 +508,10 @@
     VLHud.updateHud(dt, player.position, camYaw, activeScooter ? activeScooter.mesh.group.position : null);
     renderer.render(scene, camera);
   }
+      VLHud.updateHud(dt, player.position, camYaw, activeScooter ? activeScooter.mesh.group.position : null);
+    renderer.render(scene, camera);
+  }
   animate();
+})();
+
 })();
