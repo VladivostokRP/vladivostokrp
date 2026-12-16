@@ -373,17 +373,22 @@ window.VL_PHONE = {
 
   renderAdmin: function() {
     return `
-      <div class="ph-app-head"><span>Панель АДМИНА</span></div>
-      <div class="ph-list">
-        <div class="ph-card col">
-          <b>Мед. карта / Вод. удостоверение</b>
+              <div class="ph-card col">
+          <b>Характеристики (±25%)</b>
           <div class="ph-row-btns">
-            <button class="ph-sm-green" onclick="VL_UI.adminToggleDoc(26, true)">Выдать Медкарту</button>
-            <button class="ph-sm-red" onclick="VL_UI.adminToggleDoc(26, false)">Забрать</button>
+            <span>HP (${Math.round(VL_STATE.stats.hp)}%):</span>
+            <button class="ph-sm-green" onclick="VL_UI.adminStat('hp', 25)">+25%</button>
+            <button class="ph-sm-red" onclick="VL_UI.adminStat('hp', -25)">-25%</button>
           </div>
           <div class="ph-row-btns">
-            <button class="ph-sm-green" onclick="VL_UI.adminToggleDoc(27, true)">Выдать Права</button>
-            <button class="ph-sm-red" onclick="VL_UI.adminToggleDoc(27, false)">Забрать</button>
+            <span>Сытость (${Math.round(VL_STATE.stats.satiety)}%):</span>
+            <button class="ph-sm-green" onclick="VL_UI.adminStat('satiety', 25)">+25%</button>
+            <button class="ph-sm-red" onclick="VL_UI.adminStat('satiety', -25)">-25%</button>
+          </div>
+          <div class="ph-row-btns">
+            <span>Бодрость (${Math.round(VL_STATE.stats.energy)}%):</span>
+            <button class="ph-sm-green" onclick="VL_UI.adminStat('energy', 25)">+25%</button>
+            <button class="ph-sm-red" onclick="VL_UI.adminStat('energy', -25)">-25%</button>
           </div>
         </div>
         <div class="ph-card col">
