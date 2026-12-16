@@ -1,26 +1,27 @@
-// station_world_3d.js — Детализированная площадь (часы, фонари, клумбы, урны, стенды), скутер (поворотники [ / ]) и физика (v7)
+// station_world_3d.js — Детализированная площадь, скутер и единый цикл всех модулей (v9)
 (function() {
   const container = document.getElementById('game-container');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7dd3fc);
   scene.fog = new THREE.FogExp2(0xbae6fd, 0.003);
 
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 700);
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 900);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   container.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.72));
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.72);
+  scene.add(hemiLight);
   const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.38);
   sunLight.position.set(55, 80, 60);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
-  const d = 85;
+  sunLight.shadow.mapSize.set(1024, 1024);
+  const d = 95;
   sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
   sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
   sunLight.shadow.bias = -0.0005;
@@ -31,12 +32,11 @@
     colliders.push({ minX: cx - width * 0.5, maxX: cx + width * 0.5, minZ: cz - depth * 0.5, maxZ: cz + depth * 0.5 });
   }
 
-  const baseGround = new THREE.Mesh(new THREE.BoxGeometry(340, 0.5, 240), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }));
+  const baseGround = new THREE.Mesh(new THREE.BoxGeometry(900, 0.5, 900), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }));
   baseGround.position.set(10, -0.32, 20); baseGround.receiveShadow = true; scene.add(baseGround);
 
   const plaza = new THREE.Mesh(new THREE.BoxGeometry(82, 0.24, 52), new THREE.MeshStandardMaterial(VLTextures.createCobbleSet(24, 16)));
   plaza.position.set(-14, -0.08, 1); plaza.receiveShadow = true; scene.add(plaza);
-
   const roadMat = new THREE.MeshStandardMaterial(VLTextures.createAsphaltSet(32, 6));
   const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(280, 0.22, 28), roadMat);
   mainRoad.position.set(10, -0.09, 41); mainRoad.receiveShadow = true; scene.add(mainRoad);
@@ -113,7 +113,6 @@
     stGrp.add(tower, tPlinth, tSpire);
     addBoxCollider(tx, -7.8, 3.4, 4.2);
   });
-
   for (let s = 0; s < 4; s++) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(13.2 - s * 0.4, 0.16, 3.2 - s * 0.45), whiteTrim);
     step.position.set(-14, 0.08 + s * 0.16, -6.2 - s * 0.25); step.receiveShadow = true;
@@ -155,7 +154,6 @@
   roofSign.position.set(-14, 15.2, -9.8); roofSign.rotation.x = -0.35;
   stGrp.add(roofSign);
   scene.add(stGrp);
-
   const woodBenchMat = new THREE.MeshStandardMaterial(VLTextures.createWoodSet('#78350f'));
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.85 });
   function spawnDetailedBench(x, z, rotY) {
@@ -194,7 +192,6 @@
     l.add(pole, globe); l.position.set(pos[0], 0, pos[1]); scene.add(l);
     addBoxCollider(pos[0], pos[1], 0.35, 0.35);
   });
-
   const flowerMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
   const redBloom = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.6 });
   [[-26, 12], [-2, 12]].forEach(fp => {
@@ -228,6 +225,7 @@
   }
   spawnAdStand(-38, 12, 'ДВБАНК 125', 'Кэшбэк во Владивостоке', '#0284c7');
   spawnAdStand(14, 10, 'ЗЕЛЁНЫЙ УГОЛ', 'Авто из Японии в наличии', '#dc2626');
+
   const boothPos = { x: 23.5, z: 18 };
   const booth = new THREE.Group();
   const boothBody = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.6, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 }));
@@ -247,7 +245,6 @@
   booth.add(boothBody, boothRoof, boothWin, boothSign);
   booth.position.set(boothPos.x, 0, boothPos.z); scene.add(booth);
   addBoxCollider(boothPos.x, boothPos.z, 2.8, 2.4);
-
   let activeScooter = null, rentDialogOpen = false, rentPromptCooldown = 0;
 
   function buildScooterMesh() {
@@ -315,7 +312,6 @@
     g.add(floor, rearShell, seat, frontShield, fender, headUnit, bar, headLamp, tailLamp, fWheel, rWheel);
     return { group: g, fWheel, rWheel, headLampMat, tailLampMat, spotLight, leftBlinkMats, rightBlinkMats };
   }
-
   function spawnRentedScooter() {
     if (activeScooter) scene.remove(activeScooter.mesh.group);
     const mesh = buildScooterMesh();
@@ -336,14 +332,16 @@
     document.getElementById('btn-rent-yes').onclick = () => { modal.remove(); rentDialogOpen = false; VLState.isModalOpen = false; rentPromptCooldown = 4.0; if (VLState.cash < 150) { VLHud.addChatMessage('[Аренда] Недостаточно наличных (нужно 150 ₽)!', '#f87171'); return; } VLState.cash -= 150; spawnRentedScooter(); VLHud.addChatMessage('[Аренда] Скутер подан на парковку справа (F — сесть, L — фары, [ и ] — поворотники).', '#facc15'); };
     document.getElementById('btn-rent-no').onclick = () => { modal.remove(); rentDialogOpen = false; VLState.isModalOpen = false; rentPromptCooldown = 4.0; };
   }
+
   const charRig = VLPlayerRig.createCharacter();
   const player = charRig.root;
   player.position.set(-14, 0, 8);
   scene.add(player);
 
+  const worldBounds = { minX: -120, maxX: 420, minZ: -120, maxZ: 420 };
   function canMoveTo(nx, nz) {
     const r = 0.22;
-    if (nx < -65 || nx > 130 || nz < -22 || nz > 54) return false;
+    if (nx < worldBounds.minX || nx > worldBounds.maxX || nz < worldBounds.minZ || nz > worldBounds.maxZ) return false;
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
       if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) return false;
@@ -354,15 +352,12 @@
   const keys = {};
   let camYaw = 0, camPitch = 0.22, camDist = 5.2, blinkTimer = 0;
   let playerVelY = 0, isGrounded = true;
-
   window.addEventListener('keydown', e => {
     if (VLState.chatOpen || VLState.isModalOpen) return;
     if (['ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight', 'Space'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyU' && !e.repeat) { charRig.toggleAnimMenu(); return; }
     if (e.code === 'Space' && !e.repeat && isGrounded && !VLState.inVehicle) {
-      playerVelY = 6.2;
-      isGrounded = false;
-      charRig.stopAnim();
+      playerVelY = 6.2; isGrounded = false; charRig.stopAnim();
     }
     if (e.code === 'KeyF' && !e.repeat && activeScooter) {
       const scPos = activeScooter.mesh.group.position;
@@ -388,13 +383,9 @@
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-  function lockCursorIfGameplay() {
-    if (VLState.chatOpen || VLState.isModalOpen || document.getElementById('vl-anim-menu')) return;
-    if (document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
-  }
   renderer.domElement.addEventListener('mousedown', e => {
     if (document.pointerLockElement !== renderer.domElement) {
-      lockCursorIfGameplay();
+      if (!VLState.chatOpen && !VLState.isModalOpen && !document.getElementById('vl-anim-menu') && renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
       return;
     }
     if (VLState.inVehicle) return;
@@ -403,13 +394,6 @@
   });
   window.addEventListener('mouseup', e => { if (e.button === 2) charRig.aiming = false; });
   window.addEventListener('contextmenu', e => e.preventDefault());
-
-  window.addEventListener('mousemove', e => {
-    if (document.pointerLockElement === renderer.domElement) {
-      camYaw -= e.movementX * 0.0028;
-      camPitch = Math.max(-0.1, Math.min(1.05, camPitch + e.movementY * 0.0024));
-    }
-  });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -462,29 +446,9 @@
       if (!isGrounded || player.position.y > 0) {
         player.position.y += playerVelY * dt;
         playerVelY -= 17.5 * dt;
-        if (player.position.y <= 0) {
-          player.position.y = 0;
-          playerVelY = 0;
-          isGrounded = true;
-        }
+        if (player.position.y <= 0) { player.position.y = 0; playerVelY = 0; isGrounded = true; }
       }
-
-      const isCrouching = isGrounded && !!(keys['ShiftLeft'] || keys['ShiftRight']);
-      const isSprinting = !isCrouching && !!(keys['ControlLeft'] || keys['ControlRight']);
-      const forward = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0);
-      const strafe = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
-      const isMoving = (forward !== 0 || strafe !== 0);
-      const speed = isCrouching ? 1.7 : (isSprinting ? 7.8 : 4.1);
-
-      if (isMoving) {
-        const moveAngle = camYaw + Math.atan2(-strafe, -forward);
-        const dx = Math.sin(moveAngle) * speed * dt;
-        const dz = Math.cos(moveAngle) * speed * dt;
-        if (canMoveTo(player.position.x + dx, player.position.z)) player.position.x += dx;
-        if (canMoveTo(player.position.x, player.position.z + dz)) player.position.z += dz;
-        player.rotation.y = moveAngle;
-      }
-      charRig.update(dt, { isMoving, isSprinting, isCrouching });
+      if (window.VLSmoothControls) window.VLSmoothControls.stepMovement(dt, window.VLWorld, keys, isGrounded, charRig);
       VLHud.setActionHint(activeScooter && player.position.distanceTo(activeScooter.mesh.group.position) < 2.6 ? 'Нажмите F, чтобы сесть на скутер' : null);
     }
 
@@ -498,18 +462,23 @@
 
     const targetDist = (charRig.aiming ? 1.8 : (keys['KeyC'] ? 2.0 : 5.2));
     camDist += (targetDist - camDist) * Math.min(1, dt * 10);
-    const lookY = 1.48 - 0.34 * charRig.crouchLerp;
-    const targetPos = new THREE.Vector3(player.position.x, player.position.y + lookY, player.position.z);
-    camera.position.x = targetPos.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
-    camera.position.y = Math.max(0.35, targetPos.y + Math.sin(camPitch) * camDist);
-    camera.position.z = targetPos.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
-    camera.lookAt(targetPos);
+    if (window.VLSmoothControls) camYaw = window.VLSmoothControls.stepCamera(dt, window.VLWorld, camDist, charRig.crouchLerp);
+
+    if (window.VLClimate) window.VLClimate.update(dt, window.VLWorld);
+    if (window.VLDeathSystem) window.VLDeathSystem.update(dt, window.VLWorld, charRig);
+    if (window.VLCityTraffic) window.VLCityTraffic.update(dt, window.VLWorld);
 
     VLHud.updateHud(dt, player.position, camYaw, activeScooter ? activeScooter.mesh.group.position : null);
     renderer.render(scene, camera);
   }
-  window.VLWorld = { scene, colliders, player, canMoveTo, getScooter: () => activeScooter };
+  window.VLWorld = { scene, camera, renderer, sunLight, hemiLight, colliders, player, charRig, worldBounds, canMoveTo, getScooter: () => activeScooter };
+  if (window.VLSmoothControls) window.VLSmoothControls.init(window.VLWorld);
+  if (window.VLClimate) window.VLClimate.init(window.VLWorld);
+  if (window.VLDeathSystem) window.VLDeathSystem.init(window.VLWorld);
+  if (window.VLCityRoads) window.VLCityRoads.init(window.VLWorld);
+  if (window.VLGovBuildings) window.VLGovBuildings.init(window.VLWorld);
+  if (window.VLCityBuildings) window.VLCityBuildings.init(window.VLWorld);
+  if (window.VLCityTraffic) window.VLCityTraffic.init(window.VLWorld);
   if (window.VLDpsSystem) window.VLDpsSystem.init(window.VLWorld);
   animate();
 })();
-
