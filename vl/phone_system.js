@@ -116,9 +116,12 @@ window.VL_PHONE = {
     const title = contact ? contact.name : 'Неизвестный номер';
     VL_STATE.phone.callHistory.unshift({ id: 'call_' + Date.now(), name: title, number: num, time: VL_WORLD.formatDateTime() });
     let dialog = 'Идёт соединение... Абонент не отвечает.';
-    if (num === '444') dialog = 'Диспетчер Такси Максим: Здравствуйте! Заказ такси будет доступен после добавления районов города.';
+        if (num === '444') dialog = VL_TAXI.callTaxi();
+    else if (num === '03' || num === '103') {
+      dialog = 'СМП г. Владивосток: Бригада скорой помощи доставила вас в палату Краевой Клинической Больницы.';
+      setTimeout(() => { VL_STATE.location = 'hospital_ward'; VL_STATE.player.x = 260; VL_PHONE.endCall(); VL_PHONE.powerOff(); }, 1500);
+    }
     else if (num === '01' || num === '101') dialog = 'Дежурная часть МВД Владивостока: Линия 102 на связи. Ожидайте патруль.';
-    else if (num === '03' || num === '103') dialog = 'СМП г. Владивосток: Бригада скорой помощи приняла вызов.';
     VL_STATE.ui.activeCall = { name: title, number: num, dialog: dialog };
     this.render();
   },
