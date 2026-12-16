@@ -23,7 +23,7 @@ window.VLDistrictCenter = (function() {
       for (let col = 0; col < cols; col++) {
         const x = col * px + px * 0.16, y = r * py + py * 0.16;
         const w = px * 0.68, h = py * 0.68;
-        ctx.fillStyle = frameHex; ctx.fillRect(x - 2, y - 2, w + 4, wh + 4);
+        ctx.fillStyle = frameHex; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
         ctx.fillStyle = winHex; ctx.fillRect(x, y, w, h);
         ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(x + 2, y + 2, w * 0.35, h - 4);
       }
