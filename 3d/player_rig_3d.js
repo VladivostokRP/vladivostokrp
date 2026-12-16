@@ -1,99 +1,141 @@
-// player_rig_3d.js — Реалистичный анатомический персонаж + 52 РП-анимации и векторное меню (v3)
+// player_rig_3d.js — Детализированный персонаж с лицом, причёской, ладонями и исправленными 52 анимациями (v4)
 window.VLPlayerRig = (function() {
   function createCharacter() {
     const root = new THREE.Group();
     const mats = {
-      skin: new THREE.MeshStandardMaterial({ color: 0xebb894, roughness: 0.55 }),
-      hair: new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.85 }),
+      skin: new THREE.MeshStandardMaterial({ color: 0xf1c29b, roughness: 0.52 }),
+      hair: new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.85 }),
+      eyeWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }),
+      pupil: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 }),
+      lips: new THREE.MeshStandardMaterial({ color: 0xc2786b, roughness: 0.65 }),
       top: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72 }),
       topAccent: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 }),
-      pants: new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.82 }),
-      shoes: new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.45 })
+      pants: new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.8 }),
+      shoes: new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.4 }),
+      sole: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
     };
 
     const pelvis = new THREE.Group();
     pelvis.position.y = 0.94;
     root.add(pelvis);
 
-    const hipMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.18, 16), mats.pants);
-    hipMesh.scale.set(1.15, 1, 0.75); hipMesh.castShadow = true;
+    const hipMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.155, 0.18, 18), mats.pants);
+    hipMesh.scale.set(1.18, 1, 0.76); hipMesh.castShadow = true;
     pelvis.add(hipMesh);
 
     const spine = new THREE.Group();
     spine.position.y = 0.08;
     pelvis.add(spine);
 
-    const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.17, 0.52, 18), mats.top);
-    chest.scale.set(1.15, 1, 0.72); chest.position.y = 0.26; chest.castShadow = true;
+    const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.165, 0.50, 20), mats.top);
+    chest.scale.set(1.18, 1, 0.74); chest.position.y = 0.25; chest.castShadow = true;
     spine.add(chest);
 
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.025, 10, 20), mats.topAccent);
-    collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.52, 0.01);
-    spine.add(collar);
+    const hoodCollar = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.032, 12, 22), mats.topAccent);
+    hoodCollar.rotation.x = Math.PI / 2.15; hoodCollar.position.set(0, 0.50, -0.01);
+    spine.add(hoodCollar);
 
     const neck = new THREE.Group();
-    neck.position.y = 0.52;
+    neck.position.y = 0.50;
     spine.add(neck);
-
-    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.11, 14), mats.skin);
-    neckMesh.position.y = 0.05;
-    neck.add(neckMesh);
+    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.068, 0.11, 14), mats.skin);
+    neckMesh.position.y = 0.05; neck.add(neckMesh);
 
     const head = new THREE.Group();
-    head.position.y = 0.11;
+    head.position.y = 0.10;
     neck.add(head);
 
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 20), mats.skin);
-    cranium.scale.set(0.92, 1.08, 0.98); cranium.position.y = 0.11; cranium.castShadow = true;
+    // Череп и челюсть
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.118, 22, 22), mats.skin);
+    cranium.scale.set(0.92, 1.08, 0.98); cranium.position.y = 0.115; cranium.castShadow = true;
     head.add(cranium);
 
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.131, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), mats.hair);
-    hairCap.scale.set(0.94, 1.06, 1.02); hairCap.position.set(0, 0.12, -0.01);
-    head.add(hairCap);
+    // Причёска (объёмная шапка волос + затылок + виски + чёлка)
+    const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.125, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.hair);
+    hairTop.scale.set(0.95, 1.08, 1.04); hairTop.position.set(0, 0.125, -0.012);
+    const hairBang = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.038, 0.055), mats.hair);
+    hairBang.position.set(0, 0.185, 0.098); hairBang.rotation.x = 0.22;
+    head.add(hairTop, hairBang);
 
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.045, 8), mats.skin);
-    nose.rotation.x = Math.PI / 2.2; nose.position.set(0, 0.105, 0.125);
-    head.add(nose);
+    // Глаза, брови, нос, губы и уши
+    [-0.038, 0.038].forEach(ex => {
+      const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), mats.eyeWhite);
+      eyeW.position.set(ex, 0.125, 0.104);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), mats.pupil);
+      pupil.position.set(ex, 0.125, 0.115);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.008, 0.012), mats.hair);
+      brow.position.set(ex, 0.146, 0.108);
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.042, 0.025), mats.skin);
+      ear.position.set(ex * 2.85, 0.115, 0);
+      head.add(eyeW, pupil, brow, ear);
+    });
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.038, 8), mats.skin);
+    nose.rotation.x = Math.PI / 2.2; nose.position.set(0, 0.106, 0.12);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.009, 0.01), mats.lips);
+    mouth.position.set(0, 0.072, 0.11);
+    head.add(nose, mouth);
     function buildArm(side) {
+      // Порядок YXZ гарантирует, что отведение вбок (Z) и сгиб вперёд (X) работают анатомически точно!
       const shoulder = new THREE.Group();
-      shoulder.position.set(side * 0.255, 0.47, 0);
-      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.048, 0.29, 12), mats.top);
-      upperArm.position.y = -0.14; upperArm.castShadow = true;
-      shoulder.add(upperArm);
+      shoulder.rotation.order = 'YXZ';
+      shoulder.position.set(side * 0.245, 0.455, 0);
+
+      const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 12), mats.top);
+      deltoid.castShadow = true;
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.046, 0.27, 14), mats.top);
+      upperArm.position.y = -0.135; upperArm.castShadow = true;
+      shoulder.add(deltoid, upperArm);
 
       const elbow = new THREE.Group();
-      elbow.position.y = -0.29;
+      elbow.rotation.order = 'YXZ';
+      elbow.position.y = -0.27;
       shoulder.add(elbow);
-      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.038, 0.26, 12), mats.top);
-      forearm.position.y = -0.13; forearm.castShadow = true;
-      elbow.add(forearm);
 
-      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.095, 0.075), mats.skin);
-      hand.position.y = -0.28; hand.castShadow = true;
-      elbow.add(hand);
-      return { shoulder, elbow, hand };
+      const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), mats.top);
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.24, 14), mats.top);
+      forearm.position.y = -0.12; forearm.castShadow = true;
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.037, 0.03, 12), mats.topAccent);
+      cuff.position.y = -0.235;
+      elbow.add(elbowJoint, forearm, cuff);
+
+      // Ладонь и большой палец
+      const handGroup = new THREE.Group();
+      handGroup.position.y = -0.255;
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.088, 0.068), mats.skin);
+      palm.position.y = -0.042; palm.castShadow = true;
+      const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.042, 0.02), mats.skin);
+      thumb.position.set(0, -0.03, 0.04); thumb.rotation.x = 0.45;
+      handGroup.add(palm, thumb);
+      elbow.add(handGroup);
+
+      return { shoulder, elbow, hand: handGroup };
     }
 
     function buildLeg(side) {
       const hip = new THREE.Group();
-      hip.position.set(side * 0.105, -0.04, 0);
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.072, 0.43, 14), mats.pants);
+      hip.rotation.order = 'YXZ';
+      hip.position.set(side * 0.102, -0.04, 0);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.068, 0.42, 16), mats.pants);
       thigh.position.y = -0.21; thigh.castShadow = true;
       hip.add(thigh);
 
       const knee = new THREE.Group();
-      knee.position.y = -0.43;
+      knee.position.y = -0.42;
       hip.add(knee);
-      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.056, 0.41, 14), mats.pants);
+      const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 12), mats.pants);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.052, 0.40, 16), mats.pants);
       shin.position.y = -0.20; shin.castShadow = true;
-      knee.add(shin);
+      knee.add(kneeCap, shin);
 
       const ankle = new THREE.Group();
-      ankle.position.y = -0.41;
+      ankle.position.y = -0.40;
       knee.add(ankle);
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.075, 0.24), mats.shoes);
-      shoe.position.set(0, -0.025, 0.045); shoe.castShadow = true;
-      ankle.add(shoe);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.068, 0.235), mats.shoes);
+      shoe.position.set(0, -0.022, 0.042); shoe.castShadow = true;
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.114, 0.018, 0.24), mats.sole);
+      sole.position.set(0, -0.058, 0.042);
+      ankle.add(shoe, sole);
+
       return { hip, knee, ankle, shoe };
     }
 
@@ -101,24 +143,23 @@ window.VLPlayerRig = (function() {
     spine.add(leftArm.shoulder, rightArm.shoulder);
     const leftLeg = buildLeg(-1), rightLeg = buildLeg(1);
     pelvis.add(leftLeg.hip, rightLeg.hip);
-
-    // 52 процедурные РП-анимации (Служба, Стойки, Сидеть/Лежать, Спорт, Эмоции)
     const ANIMATIONS = {
-      salute: { cat: 'Служба', name: 'Воинское приветствие', fn: () => ({ rShX: -1.45, rShZ: -0.35, rElX: -1.85, spX: -0.04 }) },
-      attention: { cat: 'Служба', name: 'Стойка смирно', fn: () => ({ lShZ: 0.02, rShZ: -0.02, spX: -0.05 }) },
-      at_ease: { cat: 'Служба', name: 'Вольно (руки за спину)', fn: () => ({ lShX: 0.35, lShZ: -0.24, lElX: -0.68, rShX: 0.35, rShZ: 0.24, rElX: -0.68 }) },
-      hands_up: { cat: 'Служба', name: 'Руки вверх (задержание)', fn: () => ({ lShX: -2.85, lShZ: 0.2, lElX: -0.3, rShX: -2.85, rShZ: -0.2, rElX: -0.3 }) },
-      surrender_knees: { cat: 'Служба', name: 'На колени, руки за голову', fn: () => ({ pelY: 0.54, lHipX: 0.25, lKneeX: 1.48, rHipX: 0.25, rKneeX: 1.48, lShX: -2.5, lElX: -1.7, rShX: -2.5, rElX: -1.7 }) },
-      stop_traffic: { cat: 'Служба', name: 'Жест регулировщика (Стой)', fn: () => ({ rShX: -2.7, rElX: -0.1, lShX: -1.3, lShZ: 1.1 }) },
-      cpr_pump: { cat: 'Служба', name: 'Реанимация СЛР (30:2)', fn: t => ({ pelY: 0.56, spX: 0.55, lHipX: 0.2, lKneeX: 1.45, rHipX: 0.2, rKneeX: 1.45, lShX: -1.1 + Math.sin(t * 11) * 0.15, rShX: -1.1 + Math.sin(t * 11) * 0.15 }) },
+      // Воинское приветствие: правое плечо отведено вбок и чуть вперёд, локоть согнут так, что ладонь ровно у правого виска!
+      salute: { cat: 'Служба', name: 'Воинское приветствие', fn: () => ({ rShX: -0.55, rShZ: -1.85, rShY: 0.35, rElX: -2.05, lShZ: 0.04, lElX: -0.05, spX: -0.03 }) },
+      attention: { cat: 'Служба', name: 'Стойка смирно', fn: () => ({ lShX: 0.02, lShZ: 0.03, lElX: -0.04, rShX: 0.02, rShZ: -0.03, rElX: -0.04, spX: -0.04, hdX: -0.03 }) },
+      at_ease: { cat: 'Служба', name: 'Вольно (руки за спину)', fn: () => ({ lShX: 0.38, lShZ: 0.15, lElX: -0.75, rShX: 0.38, rShZ: -0.15, rElX: -0.75, lHipZ: 0.08, rHipZ: -0.08 }) },
+      hands_up: { cat: 'Служба', name: 'Руки вверх (задержание)', fn: () => ({ lShX: -2.85, lShZ: 0.25, lElX: -0.25, rShX: -2.85, rShZ: -0.25, rElX: -0.25 }) },
+      surrender_knees: { cat: 'Служба', name: 'На колени, руки за голову', fn: () => ({ pelY: 0.54, lHipX: 0.25, lKneeX: 1.48, rHipX: 0.25, rKneeX: 1.48, lShX: -2.4, lShZ: 0.35, lElX: -1.9, rShX: -2.4, rShZ: -0.35, rElX: -1.9 }) },
+      stop_traffic: { cat: 'Служба', name: 'Жест регулировщика (Стой)', fn: () => ({ rShX: -2.75, rElX: -0.08, lShZ: 1.35, lElX: -0.1 }) },
+      cpr_pump: { cat: 'Служба', name: 'Реанимация СЛР (30:2)', fn: t => ({ pelY: 0.56, spX: 0.55, lHipX: 0.2, lKneeX: 1.45, rHipX: 0.2, rKneeX: 1.45, lShX: -1.1 + Math.sin(t * 11) * 0.14, rShX: -1.1 + Math.sin(t * 11) * 0.14 }) },
       inspect_ground: { cat: 'Служба', name: 'Осмотр пациента / улик', fn: () => ({ pelY: 0.58, spX: 0.35, lHipX: -1.05, lKneeX: 1.15, rHipX: 0.35, rKneeX: 1.38, rShX: -0.85, rElX: -0.45 }) },
-      guard_cross: { cat: 'Стойки', name: 'Руки скрещены на груди', fn: () => ({ lShX: -0.65, lShZ: -0.35, lElX: -1.35, rShX: -0.65, rShZ: 0.35, rElX: -1.35 }) },
-      hands_hips: { cat: 'Стойки', name: 'Руки на поясе', fn: () => ({ lShZ: 0.48, lElX: -1.15, rShZ: -0.48, rElX: -1.15 }) },
+      guard_cross: { cat: 'Стойки', name: 'Руки скрещены на груди', fn: () => ({ lShX: -0.65, lShZ: 0.15, lShY: -0.45, lElX: -1.45, rShX: -0.65, rShZ: -0.15, rShY: 0.45, rElX: -1.45 }) },
+      hands_hips: { cat: 'Стойки', name: 'Руки на поясе', fn: () => ({ lShZ: 0.55, lElX: -1.15, lElY: -0.4, rShZ: -0.55, rElX: -1.15, rElY: 0.4 }) },
       lean_wall: { cat: 'Стойки', name: 'Опереться спиной', fn: () => ({ spX: -0.14, lShX: -0.5, lElX: -1.2, rShX: -0.5, rElX: -1.2, lHipX: -0.25, lKneeX: 0.45 }) },
-      think: { cat: 'Стойки', name: 'Задуматься (рука у подбородка)', fn: () => ({ rShX: -1.15, rShZ: -0.25, rElX: -1.85, lShX: -0.4, lElX: -1.1, hdX: 0.12 }) },
-      look_watch: { cat: 'Стойки', name: 'Посмотреть на часы', fn: () => ({ lShX: -0.95, lShZ: -0.35, lElX: -1.55, hdX: 0.28, hdY: 0.25 }) },
-      phone_call: { cat: 'Стойки', name: 'Разговор по телефону', fn: () => ({ rShX: -1.25, rShZ: -0.25, rElX: -1.95, hdZ: -0.08 }) },
-      phone_text: { cat: 'Стойки', name: 'Печатать в смартфоне', fn: () => ({ lShX: -0.75, lShZ: -0.25, lElX: -1.35, rShX: -0.75, rShZ: 0.25, rElX: -1.35, hdX: 0.32 }) },
+      think: { cat: 'Стойки', name: 'Задуматься (рука у подбородка)', fn: () => ({ rShX: -1.15, rShZ: -0.15, rShY: 0.35, rElX: -1.95, lShX: -0.45, lElX: -1.25, hdX: 0.12 }) },
+      look_watch: { cat: 'Стойки', name: 'Посмотреть на часы', fn: () => ({ lShX: -0.95, lShY: -0.45, lElX: -1.55, hdX: 0.28, hdY: 0.25 }) },
+      phone_call: { cat: 'Стойки', name: 'Разговор по телефону', fn: () => ({ rShX: -0.75, rShZ: -1.35, rShY: 0.3, rElX: -2.05, hdZ: -0.06 }) },
+      phone_text: { cat: 'Стойки', name: 'Печатать в смартфоне', fn: () => ({ lShX: -0.75, lShY: -0.35, lElX: -1.35, rShX: -0.75, rShY: 0.35, rElX: -1.35, hdX: 0.32 }) },
       take_photo: { cat: 'Стойки', name: 'Сделать фото на телефон', fn: () => ({ rShX: -1.45, rElX: -0.85, lShX: -1.2, lElX: -1.0 }) },
       sit_bench: { cat: 'Сидеть/Лежать', name: 'Сидеть на скамье', fn: () => ({ pelY: 0.54, lHipX: -1.48, lKneeX: 1.48, rHipX: -1.48, rKneeX: 1.48, lElX: -0.45, rElX: -0.45 }) },
       sit_relaxed: { cat: 'Сидеть/Лежать', name: 'Сидеть откинувшись', fn: () => ({ pelY: 0.52, spX: -0.22, lHipX: -1.35, lKneeX: 1.2, rHipX: -1.35, rKneeX: 1.2, lShZ: 0.25, rShZ: -0.25 }) },
@@ -127,25 +168,23 @@ window.VLPlayerRig = (function() {
       kneel_one: { cat: 'Сидеть/Лежать', name: 'Присесть на одно колено', fn: () => ({ pelY: 0.60, spX: 0.14, lHipX: -1.05, lKneeX: 1.15, rHipX: 0.35, rKneeX: 1.38 }) },
       lie_back: { cat: 'Сидеть/Лежать', name: 'Лежать на спине', fn: () => ({ pelY: 0.14, pelRotX: -1.55, lElX: -0.2, rElX: -0.2 }) },
       lie_stomach: { cat: 'Сидеть/Лежать', name: 'Лежать на животе', fn: () => ({ pelY: 0.14, pelRotX: 1.55, hdX: -0.6, lShX: -2.6, rShX: -2.6 }) },
-      sleep_side: { cat: 'Сидеть/Лежать', name: 'Спать на боку', fn: () => ({ pelY: 0.15, pelRotZ: 1.5, lHipX: -0.5, lKneeX: 0.8, rHipX: -0.7, rKneeX: 1.0, rShX: -1.3, rElX: -1.7 }) }
-    };
-    Object.assign(ANIMATIONS, {
+      sleep_side: { cat: 'Сидеть/Лежать', name: 'Спать на боку', fn: () => ({ pelY: 0.15, pelRotZ: 1.5, lHipX: -0.5, lKneeX: 0.8, rHipX: -0.7, rKneeX: 1.0, rShX: -1.3, rElX: -1.7 }) },
       pushups: { cat: 'Спорт', name: 'Отжимания', fn: t => { const p = (Math.sin(t * 4.2) + 1) * 0.5; return { pelY: 0.22 + p * 0.22, pelRotX: 1.38, hdX: -0.7, lShX: -1.35, lElX: -0.2 - (1 - p) * 1.1, rShX: -1.35, rElX: -0.2 - (1 - p) * 1.1 }; } },
       squats: { cat: 'Спорт', name: 'Приседания', fn: t => { const p = (Math.sin(t * 3.6) + 1) * 0.5; return { pelY: 0.94 - p * 0.42, lHipX: -1.15 * p, lKneeX: 2.1 * p, rHipX: -1.15 * p, rKneeX: 2.1 * p, lShX: -1.3 * p, rShX: -1.3 * p }; } },
       plank: { cat: 'Спорт', name: 'Планка на локтях', fn: () => ({ pelY: 0.26, pelRotX: 1.48, hdX: -0.5, lShX: -1.45, lElX: -1.5, rShX: -1.45, rElX: -1.5 }) },
       abs_crunch: { cat: 'Спорт', name: 'Качать пресс', fn: t => { const p = (Math.sin(t * 3.8) + 1) * 0.5; return { pelY: 0.14, pelRotX: -1.55, spX: p * 1.1, lHipX: -1.2, lKneeX: 1.6, rHipX: -1.2, rKneeX: 1.6, lShX: -2.2, lElX: -1.8, rShX: -2.2, rElX: -1.8 }; } },
-      jumping_jacks: { cat: 'Спорт', name: 'Прыжки с разминкой', fn: t => { const p = Math.abs(Math.sin(t * 5)); return { pelY: 0.94 + p * 0.16, lShZ: 0.2 + p * 2.5, rShZ: -0.2 - p * 2.5, lHipZ: 0.1 + p * 0.35, rHipZ: -0.1 - p * 0.35 }; } },
+      jumping_jacks: { cat: 'Спорт', name: 'Прыжки с разминкой', fn: t => { const p = Math.abs(Math.sin(t * 5)); return { pelY: 0.94 + p * 0.16, lShZ: 0.1 + p * 2.6, rShZ: -0.1 - p * 2.6, lHipZ: 0.08 + p * 0.35, rHipZ: -0.08 - p * 0.35 }; } },
       boxing_guard: { cat: 'Спорт', name: 'Боксёрская стойка', fn: t => ({ lShX: -1.15, lElX: -1.85, rShX: -1.25, rElX: -2.05, spY: -0.35 + Math.sin(t * 5) * 0.08, lHipX: -0.25, rHipX: 0.25 }) },
       punch_combo: { cat: 'Спорт', name: 'Бой с тенью (удары)', fn: t => { const s = Math.sin(t * 9); return { lShX: s > 0 ? -1.55 : -0.9, lElX: s > 0 ? -0.15 : -1.8, rShX: s < 0 ? -1.55 : -0.9, rElX: s < 0 ? -0.15 : -1.8 }; } },
       stretch_arms: { cat: 'Спорт', name: 'Потянуться вверх', fn: () => ({ lShX: -2.95, rShX: -2.95, spX: -0.12 }) },
-      wave_hi: { cat: 'Эмоции', name: 'Помахать рукой', fn: t => ({ rShX: -2.55, rShZ: -0.35 + Math.sin(t * 8) * 0.35, rElX: -0.45 }) },
-      wave_both: { cat: 'Эмоции', name: 'Махать двумя руками', fn: t => ({ lShX: -2.65, lShZ: 0.3 + Math.sin(t * 8) * 0.3, rShX: -2.65, rShZ: -0.3 - Math.sin(t * 8) * 0.3 }) },
-      clap: { cat: 'Эмоции', name: 'Аплодисменты', fn: t => { const c = Math.abs(Math.sin(t * 9)); return { lShX: -0.95, lShZ: -0.25 + c * 0.18, lElX: -1.1, rShX: -0.95, rShZ: 0.25 - c * 0.18, rElX: -1.1 }; } },
-      facepalm: { cat: 'Эмоции', name: 'Рука-лицо (фейспалм)', fn: () => ({ rShX: -1.55, rShZ: -0.2, rElX: -2.15, hdX: 0.22 }) },
-      shrug: { cat: 'Эмоции', name: 'Пожать плечами', fn: () => ({ lShX: -0.35, lShZ: 0.55, lElX: -1.25, rShX: -0.35, rShZ: -0.55, rElX: -1.25, hdZ: 0.12 }) },
+      wave_hi: { cat: 'Эмоции', name: 'Помахать рукой', fn: t => ({ rShZ: -2.55 + Math.sin(t * 8) * 0.35, rElX: -0.35 }) },
+      wave_both: { cat: 'Эмоции', name: 'Махать двумя руками', fn: t => ({ lShZ: 2.55 + Math.sin(t * 8) * 0.3, rShZ: -2.55 - Math.sin(t * 8) * 0.3 }) },
+      clap: { cat: 'Эмоции', name: 'Аплодисменты', fn: t => { const c = Math.abs(Math.sin(t * 9)); return { lShX: -0.95, lShY: -0.35 + c * 0.2, lElX: -1.1, rShX: -0.95, rShY: 0.35 - c * 0.2, rElX: -1.1 }; } },
+      facepalm: { cat: 'Эмоции', name: 'Рука-лицо (фейспалм)', fn: () => ({ rShX: -1.5, rShY: 0.25, rElX: -2.15, hdX: 0.22 }) },
+      shrug: { cat: 'Эмоции', name: 'Пожать плечами', fn: () => ({ lShZ: 0.55, lElX: -1.25, rShZ: -0.55, rElX: -1.25, hdZ: 0.12 }) },
       nod_yes: { cat: 'Эмоции', name: 'Кивать головой (Да)', fn: t => ({ hdX: Math.sin(t * 7) * 0.28 }) },
       shake_no: { cat: 'Эмоции', name: 'Качать головой (Нет)', fn: t => ({ hdY: Math.sin(t * 7) * 0.38 }) },
-      bow: { cat: 'Эмоции', name: 'Вежливый поклон', fn: () => ({ spX: 0.65, hdX: 0.25, lShX: -0.2, rShX: -0.2 }) },
+      bow: { cat: 'Эмоции', name: 'Вежливый поклон', fn: () => ({ spX: 0.65, hdX: 0.25 }) },
       laugh: { cat: 'Эмоции', name: 'Смеяться держась за живот', fn: t => ({ spX: 0.22 + Math.sin(t * 14) * 0.08, hdX: -0.2, lShX: -0.55, lElX: -1.45, rShX: -0.55, rElX: -1.45 }) },
       cry: { cat: 'Эмоции', name: 'Закрыть лицо руками', fn: () => ({ spX: 0.18, hdX: 0.25, lShX: -1.5, lElX: -2.05, rShX: -1.5, rElX: -2.05 }) },
       point_forward: { cat: 'Действия', name: 'Указать пальцем вперёд', fn: () => ({ rShX: -1.52, rElX: -0.05 }) },
@@ -155,11 +194,10 @@ window.VLPlayerRig = (function() {
       drink_coffee: { cat: 'Действия', name: 'Пить горячий кофе', fn: t => { const p = (Math.sin(t * 2.5) + 1) * 0.5; return { rShX: -0.8 - p * 0.7, rElX: -1.2 - p * 0.9, hdX: -p * 0.25 }; } },
       eat_burger: { cat: 'Действия', name: 'Есть перекус', fn: t => { const p = (Math.sin(t * 3.2) + 1) * 0.5; return { lShX: -0.9 - p * 0.6, lElX: -1.3 - p * 0.8 }; } },
       dj_dance: { cat: 'Танцы', name: 'Танец на набережной', fn: t => ({ pelY: 0.94 + Math.abs(Math.sin(t * 6)) * 0.06, spY: Math.sin(t * 3) * 0.35, lShX: -1.2, lElX: -1.4 + Math.sin(t * 6) * 0.4, rShX: -1.2, rElX: -1.4 - Math.sin(t * 6) * 0.4 }) },
-      hands_air_dance: { cat: 'Танцы', name: 'Руки в воздух (клуб)', fn: t => ({ pelY: 0.94 + Math.abs(Math.sin(t * 7)) * 0.07, lShX: -2.7, lElX: -0.3 + Math.sin(t * 7) * 0.35, rShX: -2.7, rElX: -0.3 - Math.sin(t * 7) * 0.35 }) },
+      hands_air_dance: { cat: 'Танцы', name: 'Руки в воздух (клуб)', fn: t => ({ pelY: 0.94 + Math.abs(Math.sin(t * 7)) * 0.07, lShZ: 2.6, lElX: -0.3 + Math.sin(t * 7) * 0.35, rShZ: -2.6, rElX: -0.3 - Math.sin(t * 7) * 0.35 }) },
       cossack_dance: { cat: 'Танцы', name: 'Присядка', fn: t => { const s = Math.sin(t * 6); return { pelY: 0.52, lShX: -0.65, lElX: -1.35, rShX: -0.65, rElX: -1.35, lHipX: s > 0 ? -1.45 : -1.1, lKneeX: s > 0 ? 0.1 : 2.1, rHipX: s < 0 ? -1.45 : -1.1, rKneeX: s < 0 ? 0.1 : 2.1 }; } },
-      victory_pose: { cat: 'Танцы', name: 'Победная стойка', fn: () => ({ lShX: -2.65, lShZ: 0.45, rShX: -2.65, rShZ: -0.45, spX: -0.15 }) }
-    });
-
+      victory_pose: { cat: 'Танцы', name: 'Победная стойка', fn: () => ({ lShZ: 2.55, rShZ: -2.55, spX: -0.15 }) }
+    };
     const rig = { root, pelvis, spine, neck, head, leftArm, rightArm, leftLeg, rightLeg, mats, ANIMATIONS, activeAnim: null, animTime: 0, walkPhase: 0, crouchLerp: 0 };
     rig.playAnim = id => { rig.activeAnim = ANIMATIONS[id] ? id : null; rig.animTime = 0; };
     rig.stopAnim = () => { rig.activeAnim = null; };
@@ -167,10 +205,10 @@ window.VLPlayerRig = (function() {
 
     rig.update = function(dt, state) {
       const { isMoving, isSprinting, isCrouching } = state;
-      const a = Math.min(1, dt * 11);
+      const a = Math.min(1, dt * 12);
       if (isMoving || isCrouching) rig.activeAnim = null;
 
-      let p = { pelY: 0.94, pelRotX: 0, pelRotZ: 0, spX: 0.02, spY: 0, hdX: 0, hdY: 0, hdZ: 0, lShX: 0, lShZ: 0.08, lElX: -0.15, rShX: 0, rShZ: -0.08, rElX: -0.15, lHipX: 0, lHipZ: 0, lKneeX: 0.03, rHipX: 0, rHipZ: 0, rKneeX: 0.03 };
+      let p = { pelY: 0.94, pelRotX: 0, pelRotZ: 0, spX: 0.02, spY: 0, hdX: 0, hdY: 0, hdZ: 0, lShX: 0, lShY: 0, lShZ: 0.06, lElX: -0.12, lElY: 0, rShX: 0, rShY: 0, rShZ: -0.06, rElX: -0.12, rElY: 0, lHipX: 0, lHipZ: 0, lKneeX: 0.03, rHipX: 0, rHipZ: 0, rKneeX: 0.03 };
 
       if (rig.activeAnim && ANIMATIONS[rig.activeAnim]) {
         rig.animTime += dt;
@@ -207,11 +245,16 @@ window.VLPlayerRig = (function() {
       head.rotation.z = lerpA(head.rotation.z, p.hdZ, a);
 
       leftArm.shoulder.rotation.x = lerpA(leftArm.shoulder.rotation.x, p.lShX, a);
+      leftArm.shoulder.rotation.y = lerpA(leftArm.shoulder.rotation.y, p.lShY, a);
       leftArm.shoulder.rotation.z = lerpA(leftArm.shoulder.rotation.z, p.lShZ, a);
       leftArm.elbow.rotation.x = lerpA(leftArm.elbow.rotation.x, p.lElX, a);
+      leftArm.elbow.rotation.y = lerpA(leftArm.elbow.rotation.y, p.lElY, a);
+
       rightArm.shoulder.rotation.x = lerpA(rightArm.shoulder.rotation.x, p.rShX, a);
+      rightArm.shoulder.rotation.y = lerpA(rightArm.shoulder.rotation.y, p.rShY, a);
       rightArm.shoulder.rotation.z = lerpA(rightArm.shoulder.rotation.z, p.rShZ, a);
       rightArm.elbow.rotation.x = lerpA(rightArm.elbow.rotation.x, p.rElX, a);
+      rightArm.elbow.rotation.y = lerpA(rightArm.elbow.rotation.y, p.rElY, a);
 
       leftLeg.hip.rotation.x = lerpA(leftLeg.hip.rotation.x, p.lHipX, a);
       leftLeg.hip.rotation.z = lerpA(leftLeg.hip.rotation.z, p.lHipZ, a);
@@ -221,42 +264,21 @@ window.VLPlayerRig = (function() {
       rightLeg.knee.rotation.x = lerpA(rightLeg.knee.rotation.x, p.rKneeX, a);
     };
 
-    // Векторное меню 52 анимаций на клавишу U (без эмодзи)
     rig.toggleAnimMenu = function() {
       let box = document.getElementById('vl-anim-menu');
       if (box) { box.remove(); return; }
       if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
-
       box = document.createElement('div');
       box.id = 'vl-anim-menu';
-      box.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:50;width:540px;max-width:94vw;max-height:78vh;background:rgba(15,23,42,0.94);border:1.5px solid #38bdf8;border-radius:12px;padding:14px;color:#f8fafc;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,0.85);';
-
+      box.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:50;width:540px;max-width:94vw;max-height:78vh;background:rgba(15,23,42,0.95);border:1.5px solid #38bdf8;border-radius:12px;padding:14px;color:#f8fafc;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,0.85);';
       const keys = Object.keys(ANIMATIONS);
-      const listHtml = keys.map((k, idx) => `
-        <button data-anim="${k}" style="background:#1e293b;border:1px solid #334155;border-radius:7px;padding:7px 9px;color:#e2e8f0;font-size:11px;font-weight:600;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
-          <span><b style="color:#38bdf8;">${idx + 1}.</b> ${ANIMATIONS[k].name}</span>
-          <span style="font-size:9px;color:#94a3b8;text-transform:uppercase;">${ANIMATIONS[k].cat}</span>
-        </button>`).join('');
-
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:9px;">
-          <div style="font-weight:800;font-size:14px;color:#38bdf8;">АНИМАЦИИ ПЕРСОНАЖА (${keys.length})</div>
-          <div style="display:flex;gap:6px;">
-            <button id="vl-anim-stop" style="background:#475569;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">Остановить</button>
-            <button id="vl-anim-close" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">Закрыть</button>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;overflow-y:auto;padding-right:4px;">${listHtml}</div>
-      `;
+      const listHtml = keys.map((k, idx) => `<button data-anim="${k}" style="background:#1e293b;border:1px solid #334155;border-radius:7px;padding:7px 9px;color:#e2e8f0;font-size:11px;font-weight:600;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;"><span><b style="color:#38bdf8;">${idx + 1}.</b> ${ANIMATIONS[k].name}</span><span style="font-size:9px;color:#94a3b8;text-transform:uppercase;">${ANIMATIONS[k].cat}</span></button>`).join('');
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:9px;"><div style="font-weight:800;font-size:14px;color:#38bdf8;">АНИМАЦИИ ПЕРСОНАЖА (${keys.length})</div><div style="display:flex;gap:6px;"><button id="vl-anim-stop" style="background:#475569;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">Остановить</button><button id="vl-anim-close" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">Закрыть</button></div></div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;overflow-y:auto;padding-right:4px;">${listHtml}</div>`;
       document.body.appendChild(box);
-
-      box.querySelectorAll('[data-anim]').forEach(btn => {
-        btn.onclick = () => { rig.playAnim(btn.getAttribute('data-anim')); box.remove(); };
-      });
+      box.querySelectorAll('[data-anim]').forEach(btn => { btn.onclick = () => { rig.playAnim(btn.getAttribute('data-anim')); box.remove(); }; });
       document.getElementById('vl-anim-stop').onclick = () => { rig.stopAnim(); box.remove(); };
       document.getElementById('vl-anim-close').onclick = () => box.remove();
     };
-
     return rig;
   }
   return { createCharacter };
