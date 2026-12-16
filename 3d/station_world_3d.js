@@ -464,8 +464,9 @@
     camDist += (targetDist - camDist) * Math.min(1, dt * 10);
     if (window.VLSmoothControls) camYaw = window.VLSmoothControls.stepCamera(dt, window.VLWorld, camDist, charRig.crouchLerp);
 
-    if (window.VLClimate) window.VLClimate.update(dt, window.VLWorld);
+       if (window.VLClimate) window.VLClimate.update(dt, window.VLWorld);
     if (window.VLDeathSystem) window.VLDeathSystem.update(dt, window.VLWorld, charRig);
+    if (window.VLCityRoads) window.VLCityRoads.update(dt, window.VLWorld);
     if (window.VLCityTraffic) window.VLCityTraffic.update(dt, window.VLWorld);
 
     VLHud.updateHud(dt, player.position, camYaw, activeScooter ? activeScooter.mesh.group.position : null);
@@ -476,9 +477,11 @@
   if (window.VLClimate) window.VLClimate.init(window.VLWorld);
   if (window.VLDeathSystem) window.VLDeathSystem.init(window.VLWorld);
   if (window.VLCityRoads) window.VLCityRoads.init(window.VLWorld);
-  if (window.VLGovBuildings) window.VLGovBuildings.init(window.VLWorld);
-  if (window.VLCityBuildings) window.VLCityBuildings.init(window.VLWorld);
+  if (window.VLDistrictCenter) window.VLDistrictCenter.init(window.VLWorld);
+  if (window.VLDistrictChurkinIsland) window.VLDistrictChurkinIsland.init(window.VLWorld);
+  if (window.VLDistrictNorthArtem) window.VLDistrictNorthArtem.init(window.VLWorld);
   if (window.VLCityTraffic) window.VLCityTraffic.init(window.VLWorld);
   if (window.VLDpsSystem) window.VLDpsSystem.init(window.VLWorld);
   animate();
 })();
+
