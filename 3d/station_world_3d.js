@@ -508,10 +508,8 @@
     VLHud.updateHud(dt, player.position, camYaw, activeScooter ? activeScooter.mesh.group.position : null);
     renderer.render(scene, camera);
   }
-      VLHud.updateHud(dt, player.position, camYaw, activeScooter ? activeScooter.mesh.group.position : null);
-    renderer.render(scene, camera);
-  }
+  window.VLWorld = { scene, colliders, player, canMoveTo, getScooter: () => activeScooter };
+  if (window.VLDpsSystem) window.VLDpsSystem.init(window.VLWorld);
   animate();
 })();
 
-})();
