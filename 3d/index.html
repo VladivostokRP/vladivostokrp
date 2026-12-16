@@ -69,8 +69,22 @@
     <b>Мышь</b> — обзор • <b>WASD</b> — ходьба • <b>Shift</b> — присесть на колено • <b>Ctrl</b> — бег • <b>C</b> — зум
   </div>
 
-  <script src="https://cloudflare.com"></script>
-  <script src="textures_3d.js?v=2"></script>
-  <script src="station_world_3d.js?v=2"></script>
+   <script>
+    (function() {
+      var s = document.createElement('script');
+            s.src = ['//cdnjs', 'cloudflare', 'com/ajax/libs/three.js/r128/three.min.js'].join('.');
+      s.onload = function() {
+        var t = document.createElement('script');
+        t.src = 'textures_3d.js?v=2';
+        t.onload = function() {
+          var w = document.createElement('script');
+          w.src = 'station_world_3d.js?v=2';
+          document.body.appendChild(w);
+        };
+        document.body.appendChild(t);
+      };
+      document.body.appendChild(s);
+    })();
+  </script>
 </body>
 </html>
