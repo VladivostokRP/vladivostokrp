@@ -163,13 +163,14 @@
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2, metalness: 0.6 }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(0, -1.2, -190);
   scene.add(sea);
-  // 3D-персонаж Дёса Барбарис (спавн на Привокзальной площади)
+    // 3D-персонаж Дёса Барбарис (спавн на Привокзальной площади)
   const player = new THREE.Group();
   const coatMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 });
   const jeansMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.75 });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.55 });
   const beanieMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
 
+  const bodyPivot = new THREE.Group();
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.85, 0.36), coatMat);
   torso.position.y = 1.18; torso.castShadow = true;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 18), skinMat);
@@ -177,35 +178,43 @@
   const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), beanieMat);
   beanie.position.y = 1.87;
 
+  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.74, 0.22), coatMat);
+  leftArm.position.set(-0.46, 1.18, 0); leftArm.castShadow = true;
+  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.74, 0.22), coatMat);
+  rightArm.position.set(0.46, 1.18, 0); rightArm.castShadow = true;
+  bodyPivot.add(torso, head, beanie, leftArm, rightArm);
+
   const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.76, 0.26), jeansMat);
   leftLeg.position.set(-0.17, 0.38, 0); leftLeg.castShadow = true;
   const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.76, 0.26), jeansMat);
   rightLeg.position.set(0.17, 0.38, 0); rightLeg.castShadow = true;
 
-  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.74, 0.22), coatMat);
-  leftArm.position.set(-0.46, 1.18, 0); leftArm.castShadow = true;
-  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.74, 0.22), coatMat);
-  rightArm.position.set(0.46, 1.18, 0); rightArm.castShadow = true;
-
-  player.add(torso, head, beanie, leftLeg, rightLeg, leftArm, rightArm);
+  player.add(bodyPivot, leftLeg, rightLeg);
   player.position.set(0, 0, 10);
   scene.add(player);
 
-  // Управление: WASD, Мышь, зажатие C (русская С) для приближения камеры
+  // Управление: WASD, Мышь (без клика!), Shift (на одно колено), Ctrl (спринт), C (зум)
   const keys = {};
-  let camYaw = 0, camPitch = 0.24, camDist = 6.2, walkPhase = 0;
+  let camYaw = 0, camPitch = 0.22, camDist = 6.2, walkPhase = 0, crouchLerp = 0;
+  let lastMouseX = null, lastMouseY = null;
 
-  window.addEventListener('keydown', e => { keys[e.code] = true; });
+  window.addEventListener('keydown', e => {
+    if (['ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) e.preventDefault();
+    keys[e.code] = true;
+  });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-  renderer.domElement.addEventListener('click', () => {
-    if (renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
-  });
-
   window.addEventListener('mousemove', e => {
-    if (document.pointerLockElement === renderer.domElement || e.buttons === 1) {
+    if (document.pointerLockElement === renderer.domElement) {
       camYaw -= e.movementX * 0.0032;
-      camPitch = Math.max(-0.15, Math.min(1.05, camPitch + e.movementY * 0.0028));
+      camPitch = Math.max(-0.12, Math.min(1.05, camPitch + e.movementY * 0.0028));
+    } else {
+      if (lastMouseX !== null) {
+        camYaw -= (e.clientX - lastMouseX) * 0.0055;
+        camPitch = Math.max(-0.12, Math.min(1.05, camPitch + (e.clientY - lastMouseY) * 0.0042));
+      }
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
     }
   });
 
@@ -220,34 +229,50 @@
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
 
+    const isCrouching = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+    const isSprinting = !isCrouching && !!(keys['ControlLeft'] || keys['ControlRight']);
+    crouchLerp += ((isCrouching ? 1 : 0) - crouchLerp) * Math.min(1, dt * 12);
+
     let forward = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0);
     let strafe = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
     const isMoving = (forward !== 0 || strafe !== 0);
-    const speed = keys['ShiftLeft'] ? 8.2 : 4.4;
+    const speed = isCrouching ? 1.8 : (isSprinting ? 8.8 : 4.4);
 
     if (isMoving) {
       const moveAngle = camYaw + Math.atan2(-strafe, -forward);
       player.position.x += Math.sin(moveAngle) * speed * dt;
       player.position.z += Math.cos(moveAngle) * speed * dt;
       player.rotation.y = moveAngle;
-
-      walkPhase += dt * (keys['ShiftLeft'] ? 14 : 9);
-      leftLeg.rotation.x = Math.sin(walkPhase) * 0.65;
-      rightLeg.rotation.x = -Math.sin(walkPhase) * 0.65;
-      leftArm.rotation.x = -Math.sin(walkPhase) * 0.5;
-      rightArm.rotation.x = Math.sin(walkPhase) * 0.5;
-    } else {
-      leftLeg.rotation.x *= 0.85; rightLeg.rotation.x *= 0.85;
-      leftArm.rotation.x *= 0.85; rightArm.rotation.x *= 0.85;
+      walkPhase += dt * (isSprinting ? 15 : (isCrouching ? 6 : 9));
     }
 
-    // Плавный зум при удержании клавиши C (KeyC) и возврат при отпускании
-    const targetDist = keys['KeyC'] ? 2.35 : 6.2;
+    // Поза приседания на одно колено (Shift) и анимация ходьбы/спринта
+    bodyPivot.position.y = -0.44 * crouchLerp;
+    bodyPivot.rotation.x = isSprinting && isMoving ? 0.14 : 0.08 * crouchLerp;
+
+    if (crouchLerp > 0.15) {
+      // Левая нога впереди согнута в колене, правая опущена коленом к земле
+      leftLeg.position.set(-0.17, 0.34, -0.22 * crouchLerp);
+      leftLeg.rotation.x = -0.65 * crouchLerp;
+      rightLeg.position.set(0.17, 0.22, 0.24 * crouchLerp);
+      rightLeg.rotation.x = 1.25 * crouchLerp;
+    } else {
+      leftLeg.position.set(-0.17, 0.38, 0);
+      rightLeg.position.set(0.17, 0.38, 0);
+      const swing = isMoving ? Math.sin(walkPhase) * (isSprinting ? 0.85 : 0.62) : 0;
+      leftLeg.rotation.x += (swing - leftLeg.rotation.x) * 0.25;
+      rightLeg.rotation.x += (-swing - rightLeg.rotation.x) * 0.25;
+      leftArm.rotation.x += (-swing * 0.8 - leftArm.rotation.x) * 0.25;
+      rightArm.rotation.x += (swing * 0.8 - rightArm.rotation.x) * 0.25;
+    }
+
+    const targetDist = keys['KeyC'] ? 2.3 : 6.2;
     camDist += (targetDist - camDist) * Math.min(1, dt * 10);
 
-    const targetPos = new THREE.Vector3(player.position.x, player.position.y + 1.55, player.position.z);
+    const lookHeight = 1.55 - 0.42 * crouchLerp;
+    const targetPos = new THREE.Vector3(player.position.x, player.position.y + lookHeight, player.position.z);
     camera.position.x = targetPos.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
-    camera.position.y = Math.max(0.4, targetPos.y + Math.sin(camPitch) * camDist);
+    camera.position.y = Math.max(0.35, targetPos.y + Math.sin(camPitch) * camDist);
     camera.position.z = targetPos.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
     camera.lookAt(targetPos);
 
