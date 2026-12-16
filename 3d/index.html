@@ -8,9 +8,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #020617; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
     #game-container { position: fixed; inset: 0; width: 100%; height: 100%; }
-    #brand-logo {
-      display: flex; flex-direction: column; align-items: flex-end; margin-bottom: 6px;
-    }
+    #brand-logo { display: flex; flex-direction: column; align-items: flex-end; margin-bottom: 6px; }
     .brand-main {
       position: relative; font-size: 22px; font-weight: 900; letter-spacing: 1px;
       color: #38bdf8; text-transform: uppercase; line-height: 1;
@@ -29,23 +27,22 @@
 </head>
 <body>
   <div id="game-container"></div>
-
   <script>
     (function() {
       var s = document.createElement('script');
       s.src = ['//cdnjs', 'cloudflare', 'com/ajax/libs/three.js/r128/three.min.js'].join('.');
       s.onload = function() {
         var t = document.createElement('script');
-        t.src = 'textures_3d.js?v=5';
+        t.src = 'textures_3d.js?v=6';
         t.onload = function() {
           var h = document.createElement('script');
-          h.src = 'hud_system_3d.js?v=2';
+          h.src = 'hud_system_3d.js?v=3';
           h.onload = function() {
             var p = document.createElement('script');
-            p.src = 'player_rig_3d.js?v=3';
+            p.src = 'player_rig_3d.js?v=4';
             p.onload = function() {
               var w = document.createElement('script');
-              w.src = 'station_world_3d.js?v=5';
+              w.src = 'station_world_3d.js?v=6';
               document.body.appendChild(w);
             };
             document.body.appendChild(p);
