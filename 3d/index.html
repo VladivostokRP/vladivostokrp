@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ВЛАДИВОСТОК ОНЛАЙН • 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #020617; font-family: 'Segoe UI', Arial, sans-serif; }
+    #game-container { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #brand-logo {
+      position: fixed; top: 18px; left: 24px; z-index: 20; pointer-events: none;
+      display: flex; flex-direction: column; align-items: flex-start;
+    }
+    .brand-main {
+      position: relative; font-size: 32px; font-weight: 900; letter-spacing: 1.5px;
+      color: #38bdf8; text-transform: uppercase; line-height: 1;
+      text-shadow: 0 3px 14px rgba(2, 132, 199, 0.75), 0 2px 0 #0369a1;
+    }
+    .brand-seagull {
+      position: absolute; top: -18px; right: -3px; width: 28px; height: 22px;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.65));
+    }
+    .brand-sub {
+      font-size: 16px; font-weight: 900; letter-spacing: 4px; color: #ffffff;
+      text-transform: uppercase; margin-top: 3px; margin-left: 2px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+    }
+    #controls-hint {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20;
+      background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px;
+      padding: 6px 16px; color: #e2e8f0; font-size: 12px; font-weight: 600;
+      pointer-events: none; letter-spacing: 0.3px;
+    }
+    #controls-hint b { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="brand-logo">
+    <div class="brand-main">
+      ВЛАДИВОСТОК
+      <svg class="brand-seagull" viewBox="0 0 64 50" fill="none" xmlns="http://w3.org">
+        <path d="M26 36 L24 46 M33 36 L35 46" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="30" cy="28" rx="14" ry="9" fill="#ffffff"/>
+        <path d="M18 26 C24 22, 34 22, 41 28 C34 32, 24 31, 18 26 Z" fill="#94a3b8"/>
+        <path d="M16 28 L7 23 L10 31 Z" fill="#cbd5e1"/>
+        <circle cx="42" cy="18" r="6.5" fill="#ffffff"/>
+        <path d="M47 18 L57 20 L47 22 Z" fill="#f59e0b"/>
+        <circle cx="44" cy="17" r="1.3" fill="#0f172a"/>
+      </svg>
+    </div>
+    <div class="brand-sub">ОНЛАЙН</div>
+  </div>
+
+  <div id="controls-hint">
+    <b>Клик по экрану</b> — обзор мышью • <b>WASD</b> — ходьба • <b>Shift</b> — бег • <b>C</b> (зажать) — приблизить камеру
+  </div>
+
+  <script src="https://cloudflare.com"></script>
+  <script src="textures_3d.js?v=1"></script>
+  <script src="station_world_3d.js?v=1"></script>
+</body>
+</html>
