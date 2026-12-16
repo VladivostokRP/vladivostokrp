@@ -1,4 +1,4 @@
-// station_world_3d.js — Исторический Вокзал Владивостока (фото 5), кованые скамьи, скутер (фото 6) с поворотниками [ и ] (v6)
+// station_world_3d.js — Детализированная площадь (часы, фонари, клумбы, урны, стенды), скутер (поворотники [ / ]) и физика (v7)
 (function() {
   const container = document.getElementById('game-container');
   const scene = new THREE.Scene();
@@ -31,20 +31,12 @@
     colliders.push({ minX: cx - width * 0.5, maxX: cx + width * 0.5, minZ: cz - depth * 0.5, maxZ: cz + depth * 0.5 });
   }
 
-  // СПЛОШНОЕ ОСНОВАНИЕ ЗЕМЛИ/ТРОТУАРА (убирает любые синие дыры вокруг парковки и площади)
-  const baseGround = new THREE.Mesh(new THREE.BoxGeometry(320, 0.5, 220), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }));
+  const baseGround = new THREE.Mesh(new THREE.BoxGeometry(340, 0.5, 240), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }));
   baseGround.position.set(10, -0.32, 20); baseGround.receiveShadow = true; scene.add(baseGround);
 
-  // Зелёный газон с деревьями вокруг парковки и вдоль площади
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x2e6f40, roughness: 0.92 });
-  const lawnRight = new THREE.Mesh(new THREE.BoxGeometry(70, 0.14, 52), grassMat);
-  lawnRight.position.set(99, 0.02, 1); lawnRight.receiveShadow = true; scene.add(lawnRight);
-
-  // Привокзальная площадь (брусчатка)
   const plaza = new THREE.Mesh(new THREE.BoxGeometry(82, 0.24, 52), new THREE.MeshStandardMaterial(VLTextures.createCobbleSet(24, 16)));
   plaza.position.set(-14, -0.08, 1); plaza.receiveShadow = true; scene.add(plaza);
 
-  // 8-ПОЛОСНЫЙ ПРОСПЕКТ (4 + 4 полосы)
   const roadMat = new THREE.MeshStandardMaterial(VLTextures.createAsphaltSet(32, 6));
   const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(280, 0.22, 28), roadMat);
   mainRoad.position.set(10, -0.09, 41); mainRoad.receiveShadow = true; scene.add(mainRoad);
@@ -62,7 +54,6 @@
     }
   });
 
-  // ПАРКОВКА СО СПЛОШНЫМ АСФАЛЬТОМ, ВЪЕЗДОМ И ВЫЕЗДОМ
   const parkingLot = new THREE.Mesh(new THREE.BoxGeometry(37, 0.24, 35), roadMat);
   parkingLot.position.set(45.5, -0.08, 9.5); parkingLot.receiveShadow = true; scene.add(parkingLot);
 
@@ -85,18 +76,16 @@
     const m2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.02, 0.16), stripeMat);
     m2.position.set(59.8, 0.045, pz); scene.add(m2);
   }
-  // ИСТОРИЧЕСКОЕ ЗДАНИЕ Ж/Д ВОКЗАЛА ВЛАДИВОСТОКА (по реальному фото №5)
   const stGrp = new THREE.Group();
-  const creamWall = new THREE.MeshStandardMaterial({ color: 0xf5efe6, roughness: 0.65 }); // Кремово-бежевые стены
-  const bordeauxMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.72 }); // Бордовый цоколь
-  const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.45, metalness: 0.2 }); // Изумрудные фризы
-  const darkRoofMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.4, metalness: 0.35 }); // Тёмная фальцевая крыша
+  const creamWall = new THREE.MeshStandardMaterial({ color: 0xf5efe6, roughness: 0.65 });
+  const bordeauxMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.72 });
+  const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.45, metalness: 0.2 });
+  const darkRoofMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.4, metalness: 0.35 });
   const whiteTrim = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.25 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.12, metalness: 0.85 });
   const woodDoorMat = new THREE.MeshStandardMaterial(VLTextures.createWoodSet('#451a03'));
-  const redSignMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.35 });
 
-  // Основной корпус вокзала (кремовый + бордовый цоколь + изумрудный пояс)
   const mainBody = new THREE.Mesh(new THREE.BoxGeometry(52, 11.5, 14), creamWall);
   mainBody.position.set(-14, 5.75, -16); mainBody.castShadow = true; mainBody.receiveShadow = true;
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(52.3, 1.8, 14.3), bordeauxMat);
@@ -104,9 +93,8 @@
   const greenBand = new THREE.Mesh(new THREE.BoxGeometry(52.2, 1.1, 14.2), emeraldMat);
   greenBand.position.set(-14, 7.6, -16);
   stGrp.add(mainBody, plinth, greenBand);
-  addBoxCollider(-14, -16, 52.4, 14.4);
+  addBoxCollider(-14, -16, 52.0, 14.0);
 
-  // Центральный теремной объём и шатровая крыша с красной надписью «ВЛАДИВОСТОК»
   const centerRisalit = new THREE.Mesh(new THREE.BoxGeometry(15, 13.5, 15.6), creamWall);
   centerRisalit.position.set(-14, 6.75, -15.6); centerRisalit.castShadow = true;
   const mainPitchedRoof = new THREE.Mesh(new THREE.BoxGeometry(53.5, 2.6, 15.2), darkRoofMat);
@@ -115,32 +103,39 @@
   centerTent.position.set(-14, 16.4, -15.6); centerTent.rotation.y = Math.PI / 4; centerTent.castShadow = true;
   stGrp.add(centerRisalit, mainPitchedRoof, centerTent);
 
-  // Две боковые шатровые башни по краям главного крыльца (как на фото №5)
   [-22.2, -5.8].forEach(tx => {
     const tower = new THREE.Mesh(new THREE.BoxGeometry(3.4, 14.8, 4.2), creamWall);
     tower.position.set(tx, 7.4, -7.8); tower.castShadow = true;
     const tPlinth = new THREE.Mesh(new THREE.BoxGeometry(3.55, 1.8, 4.35), bordeauxMat);
     tPlinth.position.set(tx, 0.9, -7.8);
     const tSpire = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.4, 4), darkRoofMat);
-    tSpire.position.set(tx, 17.5, -7.8); tSpire.rotation.y = Math.PI / 4; tSpire.castShadow = true;
+    tSpire.position.set(tx, 17.5, -7.8); tSpire.rotation.y = Math.PI / 4;
     stGrp.add(tower, tPlinth, tSpire);
-    addBoxCollider(tx, -7.8, 3.5, 4.3);
+    addBoxCollider(tx, -7.8, 3.4, 4.2);
   });
 
-  // Трёхарочное парадное крыльцо со ступенями, сводом и тремя дубовыми порталами
   for (let s = 0; s < 4; s++) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(13.2 - s * 0.4, 0.16, 3.2 - s * 0.45), whiteTrim);
     step.position.set(-14, 0.08 + s * 0.16, -6.2 - s * 0.25); step.receiveShadow = true;
     stGrp.add(step);
   }
   const porchArch = new THREE.Mesh(new THREE.BoxGeometry(12.6, 6.2, 2.2), creamWall);
-  porchArch.position.set(-14, 3.6, -7.5); porchArch.castShadow = true;
+  porchArch.position.set(-14, 3.6, -7.5);
   const archCrown = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.3, 2.3, 24, 1, false, 0, Math.PI), whiteTrim);
   archCrown.rotation.z = Math.PI / 2; archCrown.rotation.y = Math.PI / 2;
   archCrown.position.set(-14, 6.6, -7.5);
   stGrp.add(porchArch, archCrown);
 
-  // Три арочных входа с дубовыми дверьми и витражом
+  const clockRim = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 0.35, 32), goldMat);
+  clockRim.rotation.x = Math.PI / 2; clockRim.position.set(-14, 9.2, -6.3);
+  const clockDial = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.38, 32), whiteTrim);
+  clockDial.rotation.x = Math.PI / 2; clockDial.position.set(-14, 9.2, -6.28);
+  const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.85, 0.08), darkRoofMat);
+  hourHand.position.set(-14, 9.5, -6.06);
+  const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.18, 0.08), darkRoofMat);
+  minHand.position.set(-13.6, 9.2, -6.05); minHand.rotation.z = -Math.PI / 2.2;
+  stGrp.add(clockRim, clockDial, hourHand, minHand);
+
   [-17.4, -14.0, -10.6].forEach(dx => {
     const dFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.2, 0.35), whiteTrim);
     dFrame.position.set(dx, 2.7, -6.35);
@@ -151,33 +146,16 @@
     stGrp.add(dFrame, dLeaf, dGlass);
   });
 
-  // Объёмная красная надпись «ВЛАДИВОСТОК» на крыше терема (как на фото №5)
   const vSignCan = document.createElement('canvas'); vSignCan.width = 1024; vSignCan.height = 160;
   const vsctx = vSignCan.getContext('2d');
-  vsctx.clearRect(0, 0, 1024, 160);
   vsctx.fillStyle = '#dc2626'; vsctx.font = '900 94px Georgia, serif'; vsctx.textAlign = 'center';
   vsctx.strokeStyle = '#ffffff'; vsctx.lineWidth = 6;
-  vsctx.strokeText('ВЛАДИВОСТОК', 512, 114);
-  vsctx.fillText('ВЛАДИВОСТОК', 512, 114);
+  vsctx.strokeText('ВЛАДИВОСТОК', 512, 114); vsctx.fillText('ВЛАДИВОСТОК', 512, 114);
   const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 1.8), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(vSignCan), transparent: true }));
   roofSign.position.set(-14, 15.2, -9.8); roofSign.rotation.x = -0.35;
   stGrp.add(roofSign);
-
-  // Арочные окна левого и правого крыла + 3 кокошника на крыше
-  [-32, -27.5, -0.5, 4.0, 8.5].forEach(wx => {
-    const win1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.4, 0.25), glassMat);
-    win1.position.set(wx, 3.8, -8.9);
-    const win2 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.0, 0.25), glassMat);
-    win2.position.set(wx, 9.2, -8.9);
-    const fr1 = new THREE.Mesh(new THREE.BoxGeometry(2.45, 3.75, 0.2), whiteTrim);
-    fr1.position.set(wx, 3.8, -8.94);
-    const fr2 = new THREE.Mesh(new THREE.BoxGeometry(2.45, 3.35, 0.2), whiteTrim);
-    fr2.position.set(wx, 9.2, -8.94);
-    stGrp.add(win1, win2, fr1, fr2);
-  });
   scene.add(stGrp);
 
-  // ДЕТАЛИЗИРОВАННЫЕ КОВАНЫЕ СКАМЕЙКИ (чугунные ножки, подлокотники, 4 рейки сиденья, 3 рейки спинки)
   const woodBenchMat = new THREE.MeshStandardMaterial(VLTextures.createWoodSet('#78350f'));
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.85 });
   function spawnDetailedBench(x, z, rotY) {
@@ -188,25 +166,68 @@
     });
     [0.68, 0.84, 1.0].forEach(by => {
       const bPlank = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.10, 0.04), woodBenchMat);
-      bPlank.position.set(0, by, -0.32); bPlank.rotation.x = -0.16; bPlank.castShadow = true; b.add(bPlank);
+      bPlank.position.set(0, by, -0.32); bPlank.rotation.x = -0.16; b.add(bPlank);
     });
     [-1.15, 0, 1.15].forEach(lx => {
       const fLeg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.48, 0.07), ironMat);
       fLeg.position.set(lx, 0.24, 0.24);
       const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.05, 0.07), ironMat);
       bLeg.position.set(lx, 0.52, -0.28); bLeg.rotation.x = -0.12;
-      const seatBar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.62), ironMat);
-      seatBar.position.set(lx, 0.45, 0);
-      b.add(fLeg, bLeg, seatBar);
-      if (lx !== 0) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.56), ironMat);
-        arm.position.set(lx, 0.66, 0.02); b.add(arm);
-      }
+      b.add(fLeg, bLeg);
     });
     b.position.set(x, 0, z); b.rotation.y = rotY; scene.add(b);
-    addBoxCollider(x, z, 2.7, 0.78);
+    addBoxCollider(x, z, 2.45, 0.52);
+
+    const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.65, 12), ironMat);
+    bin.position.set(x + (rotY === 0 ? 1.65 : -1.65), 0.32, z); bin.castShadow = true;
+    scene.add(bin);
   }
   [-30, -21, -7, 2].forEach(bx => { spawnDetailedBench(bx, 5.5, 0); spawnDetailedBench(bx, 18.5, Math.PI); });
+
+  const lampGlowMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 1.0 });
+  [[-36, 2], [-36, 22], [8, 2], [8, 22], [-14, 22]].forEach(pos => {
+    const l = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 5.0, 12), ironMat);
+    pole.position.y = 2.5; pole.castShadow = true;
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 14), lampGlowMat);
+    globe.position.y = 5.1;
+    l.add(pole, globe); l.position.set(pos[0], 0, pos[1]); scene.add(l);
+    addBoxCollider(pos[0], pos[1], 0.35, 0.35);
+  });
+
+  const flowerMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
+  const redBloom = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.6 });
+  [[-26, 12], [-2, 12]].forEach(fp => {
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 2.2), whiteTrim);
+    bed.position.set(fp[0], 0.22, fp[1]); bed.castShadow = true;
+    const bush = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.35, 1.8), flowerMat);
+    bush.position.set(fp[0], 0.52, fp[1]);
+    scene.add(bed, bush);
+    for (let bx = -1.5; bx <= 1.5; bx += 0.75) {
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), redBloom);
+      fl.position.set(fp[0] + bx, 0.72, fp[1]); scene.add(fl);
+    }
+    addBoxCollider(fp[0], fp[1], 4.2, 2.0);
+  });
+
+  function spawnAdStand(x, z, title, sub, accent) {
+    const adCan = document.createElement('canvas'); adCan.width = 256; adCan.height = 384;
+    const actx = adCan.getContext('2d');
+    actx.fillStyle = '#0f172a'; actx.fillRect(0, 0, 256, 384);
+    actx.fillStyle = accent; actx.fillRect(16, 20, 224, 180);
+    actx.fillStyle = '#ffffff'; actx.font = 'bold 28px Arial'; actx.textAlign = 'center';
+    actx.fillText(title, 128, 255);
+    actx.fillStyle = '#94a3b8'; actx.font = '18px Arial';
+    actx.fillText(sub, 128, 295);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.6, 0.22), ironMat);
+    frame.position.set(x, 1.45, z); frame.castShadow = true;
+    const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.2), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(adCan) }));
+    poster.position.set(x, 1.48, z + 0.12);
+    scene.add(frame, poster);
+    addBoxCollider(x, z, 1.4, 0.25);
+  }
+  spawnAdStand(-38, 12, 'ДВБАНК 125', 'Кэшбэк во Владивостоке', '#0284c7');
+  spawnAdStand(14, 10, 'ЗЕЛЁНЫЙ УГОЛ', 'Авто из Японии в наличии', '#dc2626');
   const boothPos = { x: 23.5, z: 18 };
   const booth = new THREE.Group();
   const boothBody = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.6, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 }));
@@ -225,33 +246,28 @@
   boothSign.position.set(0, 2.38, 1.22);
   booth.add(boothBody, boothRoof, boothWin, boothSign);
   booth.position.set(boothPos.x, 0, boothPos.z); scene.add(booth);
-  addBoxCollider(boothPos.x, boothPos.z, 2.9, 2.5);
+  addBoxCollider(boothPos.x, boothPos.z, 2.8, 2.4);
 
-  // ДЕТАЛИЗИРОВАННЫЙ СКУТЕР (как на фото №6: передний обтекатель-клюв, крыло, вилка, зеркала, фары L, поворотники [ и ])
   let activeScooter = null, rentDialogOpen = false, rentPromptCooldown = 0;
 
   function buildScooterMesh() {
     const g = new THREE.Group();
-    const shellMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.2 }); // Белый глянцевый пластик как на фото 6
+    const shellMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.2 });
     const trimDark = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.75 });
     const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.18 });
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
 
-    // Полики для ног и обтекаемый задний корпус Vespa/Faggio
     const floor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.82), trimDark);
     floor.position.set(0, 0.28, 0.05); floor.castShadow = true;
     const rearShell = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.44, 0.76), shellMat);
     rearShell.position.set(0, 0.54, -0.38); rearShell.castShadow = true;
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.68), trimDark);
     seat.position.set(0, 0.81, -0.34); seat.castShadow = true;
-
-    // Изогнутый передний щит (клюв) + переднее крыло + вилка
     const frontShield = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.74, 0.22), shellMat);
     frontShield.position.set(0, 0.64, 0.48); frontShield.rotation.x = -0.24; frontShield.castShadow = true;
     const fender = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.22, 16, 1, false, -0.6, 1.8), shellMat);
     fender.rotation.z = Math.PI / 2; fender.position.set(0, 0.26, 0.66);
 
-    // Рулевая голова, ручки и зеркала заднего вида на ножках
     const headUnit = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.26), shellMat);
     headUnit.position.set(0, 1.04, 0.42);
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.68, 10), trimDark);
@@ -264,13 +280,11 @@
       g.add(stalk, mirror);
     });
 
-    // Передняя фара (L), задний красный фонарь и 4 поворотника ([ и ])
     const headLampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef08a, emissiveIntensity: 1.0 });
     const headLamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.05), headLampMat);
     headLamp.position.set(0, 1.04, 0.55);
     const spotLight = new THREE.SpotLight(0xfffbeb, 2.2, 26, Math.PI / 4, 0.45);
-    spotLight.position.set(0, 1.02, 0.58);
-    spotLight.target.position.set(0, 0.1, 8.0);
+    spotLight.position.set(0, 1.02, 0.58); spotLight.target.position.set(0, 0.1, 8.0);
     g.add(spotLight, spotLight.target);
 
     const tailLampMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 0.9 });
@@ -278,12 +292,12 @@
     tailLamp.position.set(0, 0.62, -0.76);
 
     const leftBlinkMats = [], rightBlinkMats = [];
-    [[-0.20, 0.82, 0.53], [-0.21, 0.62, -0.75]].forEach(pos => {
+    [[0.20, 0.82, 0.53], [0.21, 0.62, -0.75]].forEach(pos => {
       const m = new THREE.MeshStandardMaterial({ color: 0x9a3412, emissive: 0xf97316, emissiveIntensity: 0 });
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.05), m);
       b.position.set(pos[0], pos[1], pos[2]); g.add(b); leftBlinkMats.push(m);
     });
-    [[0.20, 0.82, 0.53], [0.21, 0.62, -0.75]].forEach(pos => {
+    [[-0.20, 0.82, 0.53], [-0.21, 0.62, -0.75]].forEach(pos => {
       const m = new THREE.MeshStandardMaterial({ color: 0x9a3412, emissive: 0xf97316, emissiveIntensity: 0 });
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.05), m);
       b.position.set(pos[0], pos[1], pos[2]); g.add(b); rightBlinkMats.push(m);
@@ -328,7 +342,7 @@
   scene.add(player);
 
   function canMoveTo(nx, nz) {
-    const r = 0.38;
+    const r = 0.22;
     if (nx < -65 || nx > 130 || nz < -22 || nz > 54) return false;
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
@@ -339,18 +353,24 @@
 
   const keys = {};
   let camYaw = 0, camPitch = 0.22, camDist = 5.2, blinkTimer = 0;
+  let playerVelY = 0, isGrounded = true;
 
   window.addEventListener('keydown', e => {
     if (VLState.chatOpen || VLState.isModalOpen) return;
-    if (['ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) e.preventDefault();
+    if (['ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight', 'Space'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyU' && !e.repeat) { charRig.toggleAnimMenu(); return; }
+    if (e.code === 'Space' && !e.repeat && isGrounded && !VLState.inVehicle) {
+      playerVelY = 6.2;
+      isGrounded = false;
+      charRig.stopAnim();
+    }
     if (e.code === 'KeyF' && !e.repeat && activeScooter) {
       const scPos = activeScooter.mesh.group.position;
       if (!VLState.inVehicle && player.position.distanceTo(scPos) < 2.6) {
         VLState.inVehicle = true; VLState.vehicle = activeScooter; activeScooter.unoccupiedSec = 0;
       } else if (VLState.inVehicle) {
         VLState.inVehicle = false; VLState.vehicle = null;
-        player.position.set(scPos.x - 0.9, 0, scPos.z);
+        player.position.set(scPos.x + 0.9, 0, scPos.z);
         VLHud.addChatMessage('[Транспорт] Вы слезли со скутера (пропадёт через 10 игровых минут).', '#facc15');
       }
     }
@@ -372,8 +392,17 @@
     if (VLState.chatOpen || VLState.isModalOpen || document.getElementById('vl-anim-menu')) return;
     if (document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
   }
-  renderer.domElement.addEventListener('click', lockCursorIfGameplay);
-  renderer.domElement.addEventListener('mousedown', lockCursorIfGameplay);
+  renderer.domElement.addEventListener('mousedown', e => {
+    if (document.pointerLockElement !== renderer.domElement) {
+      lockCursorIfGameplay();
+      return;
+    }
+    if (VLState.inVehicle) return;
+    if (e.button === 0) charRig.triggerPunch();
+    if (e.button === 2 && VLState.weaponName !== 'Кулак') charRig.aiming = true;
+  });
+  window.addEventListener('mouseup', e => { if (e.button === 2) charRig.aiming = false; });
+  window.addEventListener('contextmenu', e => e.preventDefault());
 
   window.addEventListener('mousemove', e => {
     if (document.pointerLockElement === renderer.domElement) {
@@ -424,13 +453,23 @@
 
       sc.mesh.fWheel.rotation.x += sc.speed * dt * 4;
       sc.mesh.rWheel.rotation.x += sc.speed * dt * 4;
-      player.position.set(sc.mesh.group.position.x, 0.28, sc.mesh.group.position.z - Math.cos(dir) * 0.26);
+      player.position.set(sc.mesh.group.position.x, 0.28, sc.mesh.group.position.z - Math.cos(dir) * 0.08);
       player.rotation.y = dir;
       charRig.playAnim('sit_bench');
       charRig.update(dt, { isMoving: false, isSprinting: false, isCrouching: false });
       VLHud.setActionHint('F — Слезть • L — Фары • [ и ] (Х/Ъ) — Поворотники');
     } else {
-      const isCrouching = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+      if (!isGrounded || player.position.y > 0) {
+        player.position.y += playerVelY * dt;
+        playerVelY -= 17.5 * dt;
+        if (player.position.y <= 0) {
+          player.position.y = 0;
+          playerVelY = 0;
+          isGrounded = true;
+        }
+      }
+
+      const isCrouching = isGrounded && !!(keys['ShiftLeft'] || keys['ShiftRight']);
       const isSprinting = !isCrouching && !!(keys['ControlLeft'] || keys['ControlRight']);
       const forward = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0);
       const strafe = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
@@ -457,7 +496,7 @@
       }
     }
 
-    const targetDist = keys['KeyC'] ? 2.0 : 5.2;
+    const targetDist = (charRig.aiming ? 1.8 : (keys['KeyC'] ? 2.0 : 5.2));
     camDist += (targetDist - camDist) * Math.min(1, dt * 10);
     const lookY = 1.48 - 0.34 * charRig.crouchLerp;
     const targetPos = new THREE.Vector3(player.position.x, player.position.y + lookY, player.position.z);
@@ -466,7 +505,7 @@
     camera.position.z = targetPos.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
     camera.lookAt(targetPos);
 
-    VLHud.updateHud(player.position, camYaw, activeScooter ? activeScooter.mesh.group.position : null);
+    VLHud.updateHud(dt, player.position, camYaw, activeScooter ? activeScooter.mesh.group.position : null);
     renderer.render(scene, camera);
   }
   animate();
