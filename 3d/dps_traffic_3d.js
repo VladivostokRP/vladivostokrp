@@ -612,5 +612,7 @@
     }
   };
 
-  window.VLDpsSystem = VLDpsSystem;
+    window.VLDpsSystem = VLDpsSystem;
+  if (window.VLWorld) VLDpsSystem.init(window.VLWorld);
 })();
+
