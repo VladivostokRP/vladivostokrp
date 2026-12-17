@@ -5,6 +5,7 @@ window.VL_UI = {
   selectedWear: null,
   shopPromptOpen: false,
   shopCart: {},
+  selectedCarUid: null,
 
   showToast: function(text) {
     const el = document.getElementById('vl-toast');
@@ -167,6 +168,12 @@ window.VL_UI = {
       if (Math.abs(px - (w - 104)) < 60) return { label: 'Лифт: подняться в палату (2 этаж) [E]', action: () => { VL_STATE.location = 'hospital_ward'; VL_STATE.player.x = w - 110; } };
     } else if (loc === 'hospital_ward') {
       if (Math.abs(px - (w - 104)) < 60) return { label: 'Лифт: спуститься в регистратуру (1 этаж) [E]', action: () => { VL_STATE.location = 'hospital_hall'; VL_STATE.player.x = w - 110; } };
+    } else if (loc === 'umvd_street') {
+      const doorX = Math.max(40, w * 0.12) + 65;
+      if (Math.abs(px - doorX) < 60) return { label: 'Войти в УМВД России по г. Владивостоку [E]', action: () => { VL_STATE.location = 'umvd_interior'; VL_STATE.player.x = 72; } };
+    } else if (loc === 'umvd_interior') {
+      if (Math.abs(px - 72) < 55) return { label: 'Выйти на улицу [E]', action: () => { VL_STATE.location = 'umvd_street'; VL_STATE.player.x = Math.max(40, w * 0.12) + 65; } };
+      if (Math.abs(px - (w * 0.5)) < 110) return { label: 'Дежурная часть УМВД [E / Enter]', action: () => { VL_STATE.ui.activeModal = 'umvd_duty'; this.renderModals(); } };
     }
     return null;
   },
@@ -261,6 +268,98 @@ window.VL_UI = {
     }
     if (VL_PHONE.isOpen) VL_PHONE.render();
   },
+  umvdPrecinctCheck: function() {
+    if (VL_STATE.time.totalGameMinutes - VL_STATE.lastPrecinctCheckMin < 10080) {
+      this.showToast('Вы уже отмечались у участкового на этой неделе!');
+      return;
+    }
+    VL_STATE.lastPrecinctCheckMin = VL_STATE.time.totalGameMinutes;
+    this.showToast('Участковый проверил паспорт и поставил отметку на эту неделю.');
+  },
+
+  umvdPayTo: function(uid) {
+    const car = VL_STATE.cars.find(c => c.uid === uid);
+    if (!car || car.toPassed) return;
+    VL_STATE.ui.activeModal = null; this.renderModals();
+    VL_PHONE.sendBankSms(`ТО автомобиля (${car.name})`, 2800, () => {
+      car.toPassed = true;
+      VL_UI.showToast('Техосмотр (ТО) успешно пройден!');
+    });
+  },
+
+  umvdBuyPlate: function(uid, isCustom) {
+    const car = VL_STATE.cars.find(c => c.uid === uid);
+    if (!car) return;
+    let plate = '';
+    const letters = 'АВЕКМНОРСТУХ';
+    if (isCustom) {
+      const l1 = (document.getElementById('pl-l1').value || 'А').toUpperCase();
+      const num = (document.getElementById('pl-num').value || '001').padStart(3, '0').slice(0, 3);
+      const l2 = (document.getElementById('pl-l2').value || 'АА').toUpperCase().slice(0, 2);
+      plate = `${l1} ${num} ${l2} 125 RUS`;
+    } else {
+      const r1 = letters[Math.floor(Math.random() * letters.length)];
+      const r2 = letters[Math.floor(Math.random() * letters.length)];
+      const r3 = letters[Math.floor(Math.random() * letters.length)];
+      const rNum = String(Math.floor(100 + Math.random() * 899));
+      plate = `${r1} ${rNum} ${r2}${r3} 125 RUS`;
+    }
+    const cost = isCustom ? 80000 : 5000;
+    VL_STATE.ui.activeModal = null; this.renderModals();
+    VL_PHONE.sendBankSms(`Госномер ${plate}`, cost, () => {
+      car.pendingPlate = plate;
+      VL_UI.showToast(`Номер ${plate} закреплён за ТС!`);
+    });
+  },
+
+  umvdBuyKit: function(uid) {
+    const car = VL_STATE.cars.find(c => c.uid === uid);
+    if (!car || car.kitBought) return;
+    VL_STATE.ui.activeModal = null; this.renderModals();
+    VL_PHONE.sendBankSms('Комплект автомобилиста (Аптечка, Знак, Жилет)', 5000, () => {
+      car.kitBought = true;
+      VL_UI.giveItemById(36, 1);
+      VL_UI.giveItemById(37, 1);
+      VL_UI.giveItemById(38, 1);
+      VL_UI.showToast('Аптечка, знак и светоотражающий жилет добавлены в инвентарь!');
+    });
+  },
+
+  umvdFinalizeReg: function(uid) {
+    const car = VL_STATE.cars.find(c => c.uid === uid);
+    if (!car || !car.toPassed || !car.pendingPlate || !car.kitBought) return;
+    car.plate = car.pendingPlate;
+    VL_STATE.documents.push({
+      uid: 'sts_' + car.uid,
+      id: 34,
+      carUid: car.uid,
+      carName: car.name,
+      plate: car.plate,
+      regDate: VL_WORLD.formatDate()
+    });
+    VL_STATE.ui.activeModal = null; this.renderModals();
+    this.showToast(`Авто поставлено на учёт (${car.plate})! СТС добавлено в документы и Госуслуги.`);
+  },
+
+  umvdUnregister: function(uid) {
+    const car = VL_STATE.cars.find(c => c.uid === uid);
+    if (!car) return;
+    car.plate = null;
+    car.pendingPlate = null;
+    const docIdx = VL_STATE.documents.findIndex(d => d.id === 34 && d.carUid === uid);
+    if (docIdx !== -1) VL_STATE.documents.splice(docIdx, 1);
+    VL_STATE.ui.activeModal = null; this.renderModals();
+    this.showToast(`ТС ${car.name} снято с учёта. Номер и СТС аннулированы.`);
+  },
+
+  umvdGiveMilitary: function() {
+    if (VL_STATE.documents.some(d => d.id === 35)) {
+      this.showToast('У вас уже есть Военный билет!');
+      return;
+    }
+    VL_STATE.documents.push({ uid: 'mil_' + Date.now(), id: 35, milNum: String(Math.floor(100000 + Math.random() * 899999)) });
+    this.showToast('Военный билет выдан в документы и Госуслуги!');
+  },
   renderClothesModal: function() {
     const slots = [
       { key: 'head', title: 'Голова и шея (до 5 слоёв)' },
@@ -314,7 +413,8 @@ window.VL_UI = {
       const d = VL_STATE.documents[i];
       if (!d) return `<div class="slot-cell empty"></div>`;
       const db = VL_ITEMS_DB[d.id];
-      return `<div class="slot-cell ${this.selectedDocIdx === i ? 'sel' : ''}" title="${db.name}" onclick="VL_UI.selectedDocIdx=${i};VL_UI.selectedInvIdx=null;VL_UI.renderModals()">${VL_ICONS.getItemSvg(d.id)}</div>`;
+      const lbl = d.plate ? `${db.name} (${d.plate})` : db.name;
+      return `<div class="slot-cell ${this.selectedDocIdx === i ? 'sel' : ''}" title="${lbl}" onclick="VL_UI.selectedDocIdx=${i};VL_UI.selectedInvIdx=null;VL_UI.renderModals()">${VL_ICONS.getItemSvg(d.id)}</div>`;
     }).join('');
 
     return `
@@ -396,11 +496,7 @@ window.VL_UI = {
     if (m === 'clothes') {
       layer.innerHTML = this.renderClothesModal();
       const pc = document.getElementById('vl-preview-canvas');
-      if (pc) {
-        const pctx = pc.getContext('2d');
-        pctx.clearRect(0, 0, 200, 290);
-        VL_CHAR.drawPerson(pctx, 100, 260, 1.9);
-      }
+      if (pc) { const pctx = pc.getContext('2d'); pctx.clearRect(0, 0, 200, 290); VL_CHAR.drawPerson(pctx, 100, 260, 1.9); }
     } else if (m === 'inventory') {
       layer.innerHTML = this.renderInventoryModal();
     } else if (m === 'anims') {
@@ -418,9 +514,7 @@ window.VL_UI = {
       layer.innerHTML = `
         <div class="radial-wrap" onclick="VL_UI.toggleModal('radial')">
           <div class="radial-ring" onclick="event.stopPropagation()">
-            <button class="rad-sec rad-top" onclick="VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_PHONE.open()">
-              ${VL_ICONS.phone}<span>Телефон</span>
-            </button>
+            <button class="rad-sec rad-top" onclick="VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_PHONE.open()">${VL_ICONS.phone}<span>Телефон</span></button>
             <div class="rad-sec rad-right empty">Пусто</div>
             <div class="rad-sec rad-bottom empty">Пусто</div>
             <div class="rad-sec rad-left empty">Пусто</div>
@@ -441,6 +535,64 @@ window.VL_UI = {
             <button class="btn-blue" onclick="VL_UI.adminToggleDoc(26, true);VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_UI.showToast('Медкомиссия пройдена! Медкарта добавлена в документы и Госуслуги.')">1. Пройти медкомиссию (получить Мед. карту)</button>
             <button class="btn-green" onclick="VL_STATE.location='hospital_ward';VL_STATE.player.x=260;VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_UI.showToast('Вы направлены в палату на курс лечения.')">2. Пройти курс лечения (лечь в палату)</button>
           </div>
+        </div>
+      `;
+    } else if (m === 'umvd_duty') {
+      layer.innerHTML = `
+        <div class="win-box" style="width:450px">
+          <div class="win-head"><span>Дежурная часть УМВД — Мл. лейтенант</span><button class="win-x" onclick="VL_UI.toggleModal('umvd_duty')">${VL_ICONS.closeX}</button></div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn-blue" onclick="VL_UI.umvdPrecinctCheck()">1. Отметиться у участкового (раз в неделю)</button>
+            <button class="btn-green" onclick="VL_STATE.ui.activeModal='umvd_reg_car';VL_UI.selectedCarUid=(VL_STATE.cars[0]?VL_STATE.cars[0].uid:null);VL_UI.renderModals()">2. Поставить ЛТС на учёт</button>
+            <button class="btn-red" onclick="VL_STATE.ui.activeModal='umvd_unreg_car';VL_UI.renderModals()">3. Снять ТС с учёта</button>
+            <button class="btn-gray" onclick="VL_UI.showToast('У вас нет неоплаченных штрафов ГИБДД')">4. Оплатить штрафы</button>
+            <button class="btn-blue" onclick="VL_UI.umvdGiveMilitary()">5. Получить Военный билет</button>
+          </div>
+          <div class="win-foot"><button class="btn-gray" onclick="VL_UI.toggleModal('umvd_duty')">Закрыть</button></div>
+        </div>
+      `;
+    } else if (m === 'umvd_reg_car') {
+      const unregCars = VL_STATE.cars.filter(c => !c.plate);
+      const car = unregCars.find(c => c.uid === this.selectedCarUid) || unregCars[0];
+      layer.innerHTML = `
+        <div class="win-box" style="width:480px">
+          <div class="win-head"><span>Постановка ЛТС на учёт (125 RUS)</span><button class="win-x" onclick="VL_UI.toggleModal('umvd_reg_car')">${VL_ICONS.closeX}</button></div>
+          ${!car ? `<p style="font-size:13px;color:#CBD5E1">У вас нет незарегистрированных автомобилей.</p>` : `
+            <select style="width:100%;padding:7px;border-radius:8px;margin-bottom:10px" onchange="VL_UI.selectedCarUid=this.value;VL_UI.renderModals()">
+              ${unregCars.map(c => `<option value="${c.uid}" ${c.uid === car.uid ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
+              <div class="ph-card" style="background:#1E293B"><span>1. Техосмотр (ТО)</span>${car.toPassed ? '<b style="color:#4ADE80">Пройдено</b>' : `<button class="btn-blue" onclick="VL_UI.umvdPayTo('${car.uid}')">Пройти (2 800 ₽)</button>`}</div>
+              <div class="ph-card col" style="background:#1E293B">
+                <span>2. Госномер 125 RUS: ${car.pendingPlate ? '<b style="color:#4ADE80">' + car.pendingPlate + '</b>' : 'Не выбран'}</span>
+                ${!car.pendingPlate ? `
+                  <div class="ph-row-btns" style="margin-top:6px"><button class="btn-blue" onclick="VL_UI.umvdBuyPlate('${car.uid}', false)">Рандом (5 000 ₽)</button></div>
+                  <div class="ph-row-btns" style="margin-top:6px">
+                    <input id="pl-l1" maxlength="1" placeholder="А" style="width:32px;text-align:center">
+                    <input id="pl-num" maxlength="3" placeholder="777" style="width:46px;text-align:center">
+                    <input id="pl-l2" maxlength="2" placeholder="АА" style="width:40px;text-align:center">
+                    <button class="btn-green" onclick="VL_UI.umvdBuyPlate('${car.uid}', true)">Кастом (80 000 ₽)</button>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="ph-card" style="background:#1E293B"><span>3. Аптечка, знак и жилет</span>${car.kitBought ? '<b style="color:#4ADE80">Куплено</b>' : `<button class="btn-blue" onclick="VL_UI.umvdBuyKit('${car.uid}')">Купить (5 000 ₽)</button>`}</div>
+              ${car.toPassed && car.pendingPlate && car.kitBought ? `<button class="btn-green" style="padding:10px;font-size:14px" onclick="VL_UI.umvdFinalizeReg('${car.uid}')">ПОСТАВИТЬ НА УЧЁТ</button>` : ''}
+            </div>
+          `}
+          <div class="win-foot"><button class="btn-gray" onclick="VL_UI.toggleModal('umvd_reg_car')">Закрыть</button></div>
+        </div>
+      `;
+    } else if (m === 'umvd_unreg_car') {
+      const regCars = VL_STATE.cars.filter(c => c.plate);
+      layer.innerHTML = `
+        <div class="win-box" style="width:440px">
+          <div class="win-head"><span>Снятие ТС с учёта</span><button class="win-x" onclick="VL_UI.toggleModal('umvd_unreg_car')">${VL_ICONS.closeX}</button></div>
+          ${regCars.length === 0 ? `<p style="font-size:13px;color:#CBD5E1">У вас нет автомобилей на учёте.</p>` : `
+            <div class="ph-list">
+              ${regCars.map(c => `<div class="ph-card" style="background:#1E293B"><div><b>${c.name}</b><br><small>${c.plate}</small></div><button class="btn-red" onclick="VL_UI.umvdUnregister('${c.uid}')">Снять с учёта</button></div>`).join('')}
+            </div>
+          `}
+          <div class="win-foot"><button class="btn-gray" onclick="VL_UI.toggleModal('umvd_unreg_car')">Закрыть</button></div>
         </div>
       `;
     }
