@@ -118,8 +118,10 @@ window.VL_PHONE = {
     VL_STATE.phone.callHistory.unshift({ id: 'call_' + Date.now(), name: title, number: num, time: VL_WORLD.formatDateTime() });
     let dialog = 'Идёт соединение... Абонент не отвечает.';
     if (num === '444') dialog = VL_TAXI.callTaxi();
-    else if (num === '01' || num === '101' || num === '02' || num === '102') dialog = 'Дежурная часть УМВД Владивостока: Линия 102 на связи. Наряд зафиксировал обращение.';
-    else if (num === '03' || num === '103') {
+    else if (num === '01' || num === '101' || num === '02' || num === '102') {
+      dialog = 'Дежурная часть УМВД Владивостока: Наряд принял вызов и доставил вас в дежурную часть.';
+      setTimeout(() => { VL_STATE.location = 'umvd_interior'; VL_STATE.player.x = window.innerWidth * 0.5; VL_PHONE.endCall(); VL_PHONE.powerOff(); }, 1500);
+    } else if (num === '03' || num === '103') {
       dialog = 'СМП г. Владивосток: Бригада скорой помощи доставила вас в палату Краевой Клинической Больницы.';
       setTimeout(() => { VL_STATE.location = 'hospital_ward'; VL_STATE.player.x = 260; VL_PHONE.endCall(); VL_PHONE.powerOff(); }, 1500);
     }
@@ -346,12 +348,14 @@ window.VL_PHONE = {
             const info = VL_ITEMS_DB[d.id];
             return `
               <div class="ph-card col" onclick="VL_PHONE.expandedDoc = VL_PHONE.expandedDoc === '${d.uid}' ? null : '${d.uid}'; VL_PHONE.render()">
-                <b>${info.name}</b>
+                <b>${info.name}${d.plate ? ' (' + d.plate + ')' : ''}</b>
                 ${this.expandedDoc === d.uid ? `
                   <div class="ph-exp">
                     ФИО: ${VL_STATE.player.lastName} ${VL_STATE.player.firstName} ${VL_STATE.player.middleName}<br>
                     Дата рождения: ${VL_STATE.player.birthDate}<br>
-                    ${d.id === 5 ? `Серия/Номер: ${VL_STATE.passport.series} ${VL_STATE.passport.number}<br>Выдан: ${VL_STATE.passport.issuedBy}` : info.desc}
+                    ${d.id === 5 ? `Серия/Номер: ${VL_STATE.passport.series} ${VL_STATE.passport.number}<br>Выдан: ${VL_STATE.passport.issuedBy}` :
+                      (d.id === 34 ? `ТС: ${d.carName || 'Автомобиль'} • Госномер: <b>${d.plate || 'Б/Н'}</b>` :
+                      (d.id === 35 ? `Серия/Номер: ВБ ${d.milNum || '482190'} • Категория: А (Годен)` : info.desc))}
                   </div>
                 ` : ''}
               </div>
@@ -470,11 +474,15 @@ window.VL_PHONE = {
           </div>
         </div>
         <div class="ph-card col">
-          <b>Выдать предмет по ID (1–33)</b>
+          <b>Выдать предмет по ID (1–38)</b>
           <div class="ph-row-btns">
             <input id="adm-item-id" type="number" placeholder="ID предмета" style="width:105px">
             <button class="ph-sm-green" onclick="VL_UI.adminGiveItem()">Выдать</button>
           </div>
+        </div>
+        <div class="ph-card col">
+          <b>Тест ЛТС (для проверки учёта в УМВД)</b>
+          <button class="ph-sm-green" onclick="VL_STATE.cars.push({uid:'car_'+Date.now(),name:'Toyota Mark II (100)',plate:null,toPassed:false,kitBought:false});VL_UI.showToast('Выдан тестовый Toyota Mark II')">Выдать авто в гараж</button>
         </div>
       </div>
     `;
