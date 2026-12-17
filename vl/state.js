@@ -8,6 +8,8 @@ window.VL_STATE = {
   },
   isRzdEmployee: false,
   isHospitalEmployee: false,
+  lastPrecinctCheckMin: -99999,
+  cars: [],
 
   player: {
     lastName: 'Вишневский',
