@@ -145,6 +145,44 @@ window.VL_DOCS = {
           </div>
         </div>
       `;
+          } else if (this.currentDoc === 'sts') {
+      const d = VL_STATE.documents[VL_UI.selectedDocIdx] || {};
+      const pl = VL_STATE.player;
+      body.innerHTML = `
+        <div class="pp-book-wrapper">
+          <div class="pp-spread" style="border-color:#BE185D;width:440px">
+            <div class="pp-page" style="background:linear-gradient(180deg,#FCE7F3,#FDF2F8)">
+              <div class="pp-header-title" style="color:#9D174D !important">СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТС (СТС)</div>
+              <div class="pp-grid-top">
+                <div class="pp-field"><span>Регистрационный знак</span><b style="font-size:13px">${d.plate || 'НЕТ'}</b></div>
+                <div class="pp-field"><span>Марка, модель ТС</span><b>${d.carName || 'Транспортное средство'}</b></div>
+                <div class="pp-field-wide"><span>Собственник (Владелец)</span><b>${pl.lastName.toUpperCase()} ${pl.firstName.toUpperCase()} ${pl.middleName.toUpperCase()}</b></div>
+                <div class="pp-field"><span>Регион / Подразделение</span><b>Приморский край (125) • ГИБДД УМВД</b></div>
+                <div class="pp-field"><span>Дата регистрации</span><b>${d.regDate || VL_WORLD.formatDate()}</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (this.currentDoc === 'military') {
+      const pl = VL_STATE.player;
+      const d = VL_STATE.documents[VL_UI.selectedDocIdx] || {};
+      body.innerHTML = `
+        <div class="pp-book-wrapper">
+          <div class="pp-spread" style="border-color:#7F1D1D;width:440px">
+            <div class="pp-page" style="background:linear-gradient(180deg,#FEF2F2,#FFFFFF)">
+              <div class="pp-header-title" style="color:#7F1D1D !important">МИНИСТЕРСТВО ОБОРОНЫ РОССИЙСКОЙ ФЕДЕРАЦИИ<br><span style="font-size:11px">ВОЕННЫЙ БИЛЕТ • СЕРИЯ ВБ № ${d.milNum || '482190'}</span></div>
+              <div class="pp-grid-top">
+                <div class="pp-field-wide"><span>Фамилия, Имя, Отчество</span><b>${pl.lastName.toUpperCase()} ${pl.firstName.toUpperCase()} ${pl.middleName.toUpperCase()}</b></div>
+                <div class="pp-field"><span>Дата и место рождения</span><b>${pl.birthDate}, ${pl.birthPlace}</b></div>
+                <div class="pp-field"><span>Категория годности</span><b style="color:#15803D !important">А — ГОДЕН К ВОЕННОЙ СЛУЖБЕ</b></div>
+                <div class="pp-field-wide"><span>Военный комиссариат</span><b>ВК Г. ВЛАДИВОСТОКА ПРИМОРСКОГО КРАЯ</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
     } else {
       body.innerHTML = `
         <div class="pp-book-wrapper">
