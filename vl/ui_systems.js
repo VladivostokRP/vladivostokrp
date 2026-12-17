@@ -34,6 +34,7 @@ window.VL_UI = {
     this.shopPromptOpen = false;
     if (VL_DOCS.isOpen) VL_DOCS.closeDocument();
     if (VL_PHONE.isOpen) VL_PHONE.powerOff();
+    if (window.VL_TAXI && (VL_TAXI.promptOpen || VL_TAXI.menuOpen)) VL_TAXI.declineBoarding();
     this.renderModals();
   },
   giveItemById: function(id, count) {
@@ -101,6 +102,13 @@ window.VL_UI = {
       this.selectedInvIdx = null;
     } else if (db.id === 6) {
       this.showToast('Адреналин используется автоматически кнопкой при потере сознания');
+    } else if (db.category === 'medicine') {
+      if (db.healHp) VL_STATE.stats.hp = Math.min(100, VL_STATE.stats.hp + db.healHp);
+      if (db.energy) VL_STATE.stats.energy = Math.min(100, VL_STATE.stats.energy + db.energy);
+      if (db.reduceTemp) VL_STATE.stats.tempEffect = Math.max(0, VL_STATE.stats.tempEffect - db.reduceTemp);
+      this.showToast(`Использовано: ${db.name}`);
+      VL_STATE.inventory.splice(idx, 1);
+      this.selectedInvIdx = null;
     }
     this.renderModals();
   },
@@ -149,10 +157,20 @@ window.VL_UI = {
     } else if (loc === 'shop_247') {
       if (Math.abs(px - 76) < 65) return { label: 'Выйти на площадь [E]', action: () => { VL_STATE.location = 'station_square'; VL_STATE.player.x = w - 122; } };
       if (Math.abs(px - (w - 140)) < 85) return { label: 'Касса магазина 24/7 [E]', action: () => { this.shopPromptOpen = true; this.renderModals(); } };
+    } else if (loc === 'hospital_street') {
+      if (Math.abs(px - 198) < 60) return { label: 'Войти в Аптеку [E]', action: () => { VL_STATE.ui.activeModal = 'pharmacy'; this.renderModals(); } };
+      const hospDoorX = 285 + (w - 310) * 0.48;
+      if (Math.abs(px - hospDoorX) < 65) return { label: 'Войти в Краевую Клиническую Больницу [E]', action: () => { VL_STATE.location = 'hospital_hall'; VL_STATE.player.x = w * 0.5 - 183; } };
+    } else if (loc === 'hospital_hall') {
+      if (Math.abs(px - (w * 0.5 - 183)) < 60) return { label: 'Выйти на улицу [E]', action: () => { VL_STATE.location = 'hospital_street'; VL_STATE.player.x = 285 + (w - 310) * 0.48; } };
+      if (Math.abs(px - (w * 0.5)) < 85) return { label: 'Регистратура ККБ (Медкомиссия / Лечение) [E]', action: () => { VL_STATE.ui.activeModal = 'hosp_reg'; this.renderModals(); } };
+      if (Math.abs(px - (w - 104)) < 60) return { label: 'Лифт: подняться в палату (2 этаж) [E]', action: () => { VL_STATE.location = 'hospital_ward'; VL_STATE.player.x = w - 110; } };
+    } else if (loc === 'hospital_ward') {
+      if (Math.abs(px - (w - 104)) < 60) return { label: 'Лифт: спуститься в регистратуру (1 этаж) [E]', action: () => { VL_STATE.location = 'hospital_hall'; VL_STATE.player.x = w - 110; } };
     }
     return null;
   },
-  checkoutShop: function() {
+  checkoutShop: function(placeTitle) {
     let total = 0;
     const entries = [];
     Object.keys(this.shopCart).forEach(idStr => {
@@ -166,7 +184,7 @@ window.VL_UI = {
     if (total <= 0) return;
     VL_STATE.ui.activeModal = null;
     this.renderModals();
-    VL_PHONE.sendBankSms(`Покупка в Магазине 24/7`, total, () => {
+    VL_PHONE.sendBankSms(placeTitle || 'Покупка в Магазине 24/7', total, () => {
       entries.forEach(e => VL_UI.giveItemById(e.id, e.qty));
       VL_UI.shopCart = {};
       VL_UI.showToast('Покупки добавлены в инвентарь!');
@@ -175,11 +193,13 @@ window.VL_UI = {
 
   reviveHospital: function() {
     VL_STATE.player.isUnconscious = false;
-    VL_STATE.stats.hp = 65;
+    VL_STATE.location = 'hospital_ward';
+    VL_STATE.player.x = 260;
+    VL_STATE.stats.hp = 20;
     VL_STATE.stats.satiety = Math.max(25, VL_STATE.stats.satiety);
     VL_STATE.stats.energy = Math.max(30, VL_STATE.stats.energy);
     VL_STATE.stats.tempEffect = 0;
-    this.showToast('Вы очнулись после оказания медицинской помощи (+65 HP)');
+    this.showToast('Вы доставлены в палату ККБ. Здоровье постепенно восстанавливается.');
   },
 
   reviveAdrenaline: function() {
@@ -190,7 +210,6 @@ window.VL_UI = {
     VL_STATE.stats.hp = 30;
     this.showToast('Вы вкололи Адреналин и поднялись на месте (30 HP)');
   },
-
   adminToggleDoc: function(docId, give) {
     const idx = VL_STATE.documents.findIndex(d => d.id === docId);
     if (give && idx === -1) {
@@ -202,6 +221,7 @@ window.VL_UI = {
     }
     if (VL_PHONE.isOpen) VL_PHONE.render();
   },
+
   adminMoney: function(sign) {
     const val = Math.abs(Number(document.getElementById('adm-money').value || 0));
     if (!val) return;
@@ -231,7 +251,8 @@ window.VL_UI = {
     if (this.giveItemById(id, 1)) this.showToast(`Выдан предмет: ${VL_ITEMS_DB[id].name}`);
     else this.showToast('Нет места в инвентаре');
   },
-    adminStat: function(key, delta) {
+
+  adminStat: function(key, delta) {
     VL_STATE.stats[key] = Math.max(0, Math.min(100, (VL_STATE.stats[key] || 0) + delta));
     if (key === 'hp' && VL_STATE.stats.hp <= 0) {
       VL_STATE.player.isUnconscious = true;
@@ -324,21 +345,24 @@ window.VL_UI = {
       </div>
     `;
   },
-  renderShopModal: function() {
+  renderShopModal: function(isPharmacy) {
+    const ids = isPharmacy ? VL_PHARMACY_IDS : VL_SHOP_247_IDS;
+    const title = isPharmacy ? 'Аптека — Каталог лекарств' : 'Магазин 24/7 — Каталог товаров';
+    const orderLabel = isPharmacy ? 'Покупка в Аптеке' : 'Покупка в Магазине 24/7';
     let total = 0;
-    VL_SHOP_247_IDS.forEach(id => { total += (this.shopCart[id] || 0) * VL_ITEMS_DB[id].price; });
+    ids.forEach(id => { total += (this.shopCart[id] || 0) * VL_ITEMS_DB[id].price; });
     return `
       <div class="win-box win-shop">
-        <div class="win-head"><span>Магазин 24/7 — Каталог товаров</span><button class="win-x" onclick="VL_UI.toggleModal('shop')">${VL_ICONS.closeX}</button></div>
+        <div class="win-head"><span>${title}</span><button class="win-x" onclick="VL_UI.shopCart={};VL_UI.toggleModal('${isPharmacy ? 'pharmacy' : 'shop'}')">${VL_ICONS.closeX}</button></div>
         <div class="shop-grid">
-          ${VL_SHOP_247_IDS.map(id => {
+          ${ids.map(id => {
             const db = VL_ITEMS_DB[id];
             const q = this.shopCart[id] || 0;
             return `
-              <div class="shop-card" title="Сытость: +${db.satiety}">
+              <div class="shop-card" title="${isPharmacy ? db.desc : 'Сытость: +' + db.satiety}">
                 <div class="shop-ico">${VL_ICONS.getItemSvg(id)}</div>
                 <div class="shop-name">${db.name}</div>
-                <div class="shop-sat">Сытость: +${db.satiety}</div>
+                ${!isPharmacy ? `<div class="shop-sat">Сытость: +${db.satiety}</div>` : ''}
                 <div class="shop-price">${db.price} ₽</div>
                 <div class="shop-qty">
                   <button onclick="VL_UI.shopCart[${id}]=Math.max(0,(VL_UI.shopCart[${id}]||0)-1);VL_UI.renderModals()">-</button>
@@ -352,8 +376,8 @@ window.VL_UI = {
         <div class="shop-foot">
           <b>Итого к оплате: ${total} ₽</b>
           <div>
-            <button class="btn-green" onclick="VL_UI.checkoutShop()">Оплатить (СМС ДВБанк)</button>
-            <button class="btn-gray" onclick="VL_UI.toggleModal('shop')">Закрыть</button>
+            <button class="btn-green" onclick="VL_UI.checkoutShop('${orderLabel}')">Оплатить (СМС ДВБанк)</button>
+            <button class="btn-gray" onclick="VL_UI.shopCart={};VL_UI.toggleModal('${isPharmacy ? 'pharmacy' : 'shop'}')">${isPharmacy ? 'Выйти из аптеки' : 'Закрыть'}</button>
           </div>
         </div>
       </div>
@@ -361,6 +385,7 @@ window.VL_UI = {
   },
 
   renderModals: function() {
+    if (window.VL_TAXI) VL_TAXI.renderUi();
     const layer = document.getElementById('vl-modal-layer');
     const promptEl = document.getElementById('vl-shop-prompt');
     if (promptEl) promptEl.style.display = this.shopPromptOpen ? 'flex' : 'none';
@@ -404,7 +429,20 @@ window.VL_UI = {
         </div>
       `;
     } else if (m === 'shop') {
-      layer.innerHTML = this.renderShopModal();
+      layer.innerHTML = this.renderShopModal(false);
+    } else if (m === 'pharmacy') {
+      layer.innerHTML = this.renderShopModal(true);
+    } else if (m === 'hosp_reg') {
+      layer.innerHTML = `
+        <div class="win-box" style="width:420px">
+          <div class="win-head"><span>Регистратура ККБ — Старшая медсестра</span><button class="win-x" onclick="VL_UI.toggleModal('hosp_reg')">${VL_ICONS.closeX}</button></div>
+          <p style="font-size:13px;color:#CBD5E1;margin-bottom:12px">Здравствуйте, ${VL_STATE.player.firstName}! Выберите цель обращения:</p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn-blue" onclick="VL_UI.adminToggleDoc(26, true);VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_UI.showToast('Медкомиссия пройдена! Медкарта добавлена в документы и Госуслуги.')">1. Пройти медкомиссию (получить Мед. карту)</button>
+            <button class="btn-green" onclick="VL_STATE.location='hospital_ward';VL_STATE.player.x=260;VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_UI.showToast('Вы направлены в палату на курс лечения.')">2. Пройти курс лечения (лечь в палату)</button>
+          </div>
+        </div>
+      `;
     }
   }
 };
