@@ -28,7 +28,7 @@ window.VL_PHONE = {
     { id: 'admin', name: 'Панель АДМИНА', page: 1 },
     { id: 'settings', name: 'Настройки', page: 1 }
   ],
-  open: function() {
+    open: function() {
     this.isOpen = true;
     this.activeApp = null;
     const wrap = document.getElementById('vl-phone-wrap');
@@ -38,10 +38,19 @@ window.VL_PHONE = {
     void wrap.offsetWidth;
     wrap.classList.add('phone-on');
     this.render();
+    clearInterval(this._clockTimer);
+    this._clockTimer = setInterval(() => {
+      if (!this.isOpen) { clearInterval(this._clockTimer); return; }
+      const tEl = document.querySelector('.ph-w-time');
+      const dEl = document.querySelector('.ph-w-date');
+      if (tEl) tEl.textContent = VL_WORLD.formatTime();
+      if (dEl) dEl.textContent = `${VL_WORLD.formatDate()} • ${VL_WORLD.getWeekDay()}`;
+    }, 300);
   },
 
   powerOff: function() {
     if (!this.isOpen) return;
+    clearInterval(this._clockTimer);
     const wrap = document.getElementById('vl-phone-wrap');
     if (!wrap) return;
     wrap.classList.remove('phone-on');
