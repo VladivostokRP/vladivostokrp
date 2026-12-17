@@ -22,6 +22,7 @@ window.VL_PHONE = {
     { id: 'avito', name: 'Авито', page: 1 },
     { id: 'drom', name: 'Дром', page: 1 },
     { id: 'taxi', name: 'Такси Максим', page: 1 },
+    { id: 'navigator', name: 'Навигатор', page: 1 },
     { id: 'weather', name: 'Погода', page: 1 },
     { id: 'notes', name: 'Заметки', page: 1 },
     { id: 'admin', name: 'Панель АДМИНА', page: 1 },
@@ -116,12 +117,12 @@ window.VL_PHONE = {
     const title = contact ? contact.name : 'Неизвестный номер';
     VL_STATE.phone.callHistory.unshift({ id: 'call_' + Date.now(), name: title, number: num, time: VL_WORLD.formatDateTime() });
     let dialog = 'Идёт соединение... Абонент не отвечает.';
-        if (num === '444') dialog = VL_TAXI.callTaxi();
+    if (num === '444') dialog = VL_TAXI.callTaxi();
+    else if (num === '01' || num === '101' || num === '02' || num === '102') dialog = 'Дежурная часть УМВД Владивостока: Линия 102 на связи. Наряд зафиксировал обращение.';
     else if (num === '03' || num === '103') {
       dialog = 'СМП г. Владивосток: Бригада скорой помощи доставила вас в палату Краевой Клинической Больницы.';
       setTimeout(() => { VL_STATE.location = 'hospital_ward'; VL_STATE.player.x = 260; VL_PHONE.endCall(); VL_PHONE.powerOff(); }, 1500);
     }
-    else if (num === '01' || num === '101') dialog = 'Дежурная часть МВД Владивостока: Линия 102 на связи. Ожидайте патруль.';
     VL_STATE.ui.activeCall = { name: title, number: num, dialog: dialog };
     this.render();
   },
@@ -374,9 +375,61 @@ window.VL_PHONE = {
     `;
   },
 
+  renderTaxiApp: function() {
+    const locName = VL_STATE.locationNames[VL_STATE.location] || 'Улица Владивостока';
+    const busy = VL_TAXI.carState !== 'none';
+    return `
+      <div class="ph-app-head"><span>Такси «Максим»</span></div>
+      <div class="ph-card col">
+        <div><b>Ваша точка подачи:</b><br><small>${locName}</small></div>
+        <div style="margin-top:6px;font-size:11px;color:#FDE047">
+          ${VL_WORLD.isIndoors() ? 'Выйдите на улицу для вызова машины' : (busy ? 'Автомобиль уже назначен и ожидает вас' : 'Свободные машины рядом (подача 1 мин)')}
+        </div>
+        <button class="ph-btn-green" style="margin-top:8px" onclick="const msg=VL_TAXI.callTaxi();VL_UI.showToast(msg);VL_PHONE.render()">Вызвать такси (444)</button>
+      </div>
+    `;
+  },
+
+  renderNavigatorApp: function() {
+    const available = VL_TAXI.destinations.filter(d => d.id !== VL_STATE.location);
+    return `
+      <div class="ph-app-head"><span>Навигатор (Пешком)</span></div>
+      <div class="ph-list">
+        ${available.map(d => `
+          <div class="ph-card col">
+            <b>${d.name}</b>
+            <small>Время в пути: ~${d.walkMins} мин • Бодрость: -${d.walkEnergy}% • Сытость: -${d.walkSatiety}%</small>
+            <button class="ph-sm-green" style="margin-top:4px" onclick="VL_TAXI.walkTo('${d.id}')">Идти пешком</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  },
+
   renderAdmin: function() {
     return `
-              <div class="ph-card col">
+      <div class="ph-app-head"><span>Панель АДМИНА</span></div>
+      <div class="ph-list">
+        <div class="ph-card col">
+          <b>Мед. карта / Вод. удостоверение</b>
+          <div class="ph-row-btns">
+            <button class="ph-sm-green" onclick="VL_UI.adminToggleDoc(26, true)">Выдать Медкарту</button>
+            <button class="ph-sm-red" onclick="VL_UI.adminToggleDoc(26, false)">Забрать</button>
+          </div>
+          <div class="ph-row-btns">
+            <button class="ph-sm-green" onclick="VL_UI.adminToggleDoc(27, true)">Выдать Права</button>
+            <button class="ph-sm-red" onclick="VL_UI.adminToggleDoc(27, false)">Забрать</button>
+          </div>
+        </div>
+        <div class="ph-card col">
+          <b>Деньги (Баланс: ${VL_STATE.bank.balance} ₽)</b>
+          <div class="ph-row-btns">
+            <input id="adm-money" type="number" placeholder="Сумма" style="width:95px">
+            <button class="ph-sm-green" onclick="VL_UI.adminMoney(1)">+ Выдать</button>
+            <button class="ph-sm-red" onclick="VL_UI.adminMoney(-1)">- Забрать</button>
+          </div>
+        </div>
+        <div class="ph-card col">
           <b>Характеристики (±25%)</b>
           <div class="ph-row-btns">
             <span>HP (${Math.round(VL_STATE.stats.hp)}%):</span>
@@ -392,14 +445,6 @@ window.VL_PHONE = {
             <span>Бодрость (${Math.round(VL_STATE.stats.energy)}%):</span>
             <button class="ph-sm-green" onclick="VL_UI.adminStat('energy', 25)">+25%</button>
             <button class="ph-sm-red" onclick="VL_UI.adminStat('energy', -25)">-25%</button>
-          </div>
-        </div>
-        <div class="ph-card col">
-          <b>Деньги (Баланс: ${VL_STATE.bank.balance} ₽)</b>
-          <div class="ph-row-btns">
-            <input id="adm-money" type="number" placeholder="Сумма" style="width:95px">
-            <button class="ph-sm-green" onclick="VL_UI.adminMoney(1)">+ Выдать</button>
-            <button class="ph-sm-red" onclick="VL_UI.adminMoney(-1)">- Забрать</button>
           </div>
         </div>
         <div class="ph-card col">
@@ -425,7 +470,7 @@ window.VL_PHONE = {
           </div>
         </div>
         <div class="ph-card col">
-          <b>Выдать предмет по ID (1–27)</b>
+          <b>Выдать предмет по ID (1–33)</b>
           <div class="ph-row-btns">
             <input id="adm-item-id" type="number" placeholder="ID предмета" style="width:105px">
             <button class="ph-sm-green" onclick="VL_UI.adminGiveItem()">Выдать</button>
@@ -445,6 +490,8 @@ window.VL_PHONE = {
     else if (app === 'sms') body.innerHTML = this.renderSms();
     else if (app === 'dvbank') body.innerHTML = this.renderBank();
     else if (app === 'gosuslugi') body.innerHTML = this.renderGosuslugi();
+    else if (app === 'taxi') body.innerHTML = this.renderTaxiApp();
+    else if (app === 'navigator') body.innerHTML = this.renderNavigatorApp();
     else if (app === 'admin') body.innerHTML = this.renderAdmin();
     else {
       const meta = this.apps.find(a => a.id === app);
