@@ -6,8 +6,9 @@ window.VL_TAXI = {
   menuOpen: false,
 
   destinations: [
-    { id: 'station_square', name: 'ЖД Вокзал Владивосток (Привокзальная площадь)', price: 180, spawnX: 420 },
-    { id: 'hospital_street', name: 'Краевая Клиническая Больница и Аптека', price: 240, spawnX: 520 }
+    { id: 'station_square', name: 'ЖД Вокзал Владивосток (Привокзальная площадь)', price: 180, spawnX: 420, walkMins: 25, walkEnergy: 16, walkSatiety: 10 },
+    { id: 'hospital_street', name: 'Краевая Клиническая Больница и Аптека', price: 240, spawnX: 520, walkMins: 35, walkEnergy: 22, walkSatiety: 14 },
+    { id: 'umvd_street', name: 'УМВД России по г. Владивостоку', price: 210, spawnX: 360, walkMins: 30, walkEnergy: 19, walkSatiety: 12 }
   ],
 
   registerDestination: function(dest) {
@@ -15,9 +16,30 @@ window.VL_TAXI = {
       this.destinations.push(dest);
     }
   },
+  walkTo: function(destId) {
+    const dest = this.destinations.find(d => d.id === destId);
+    if (!dest) return;
+    if (VL_WORLD.isIndoors()) {
+      VL_UI.showToast('Сначала выйдите из здания на улицу!');
+      return;
+    }
+    if (VL_STATE.stats.energy < dest.walkEnergy) {
+      VL_UI.showToast(`Недостаточно бодрости для пешего перехода (нужно ${dest.walkEnergy}%)`);
+      return;
+    }
+    VL_WORLD.advanceGameMinutes(dest.walkMins || 30);
+    VL_STATE.stats.energy = Math.max(0, VL_STATE.stats.energy - (dest.walkEnergy || 18));
+    VL_STATE.stats.satiety = Math.max(0, VL_STATE.stats.satiety - (dest.walkSatiety || 12));
+    VL_STATE.location = dest.id;
+    VL_STATE.player.x = dest.spawnX || 400;
+    VL_WORLD.recalcTemp();
+    VL_PHONE.powerOff();
+    VL_UI.showToast(`Вы дошли пешком: ${dest.name} (+${dest.walkMins} мин)`);
+  },
+
   callTaxi: function() {
     if (VL_WORLD.isIndoors()) {
-      return 'Диспетчер Такси Максим: Выйдите, пожалуйста, на улицу — машина не может подъехать внутрь помещения.';
+      return 'Диспетчер Такси Максим: Выйдите на улицу — машина не может подъехать внутрь помещения.';
     }
     if (this.carState !== 'none') {
       return 'Диспетчер Такси Максим: Машина уже направлена к вам, ожидайте у обочины.';
@@ -28,7 +50,6 @@ window.VL_TAXI = {
     VL_UI.showToast('Такси «Максим» выехало к вам!');
     return 'Диспетчер Такси Максим: Заказ принят! Белый седан Такси «Максим» подъезжает к вашему месту.';
   },
-
   updateAndDraw: function(ctx, w, h) {
     if (this.carState === 'none' || VL_WORLD.isIndoors()) return;
     const roadY = h - 78;
@@ -44,27 +65,18 @@ window.VL_TAXI = {
       }
     } else if (this.carState === 'leaving') {
       this.carX += 6.5;
-      if (this.carX > w + 220) {
-        this.carState = 'none';
-      }
+      if (this.carX > w + 220) this.carState = 'none';
     }
 
-    // Отрисовка брендированного автомобиля Такси Максим
     ctx.save();
     ctx.translate(this.carX, y);
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.fillRect(4, 22, 102, 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(4, 22, 102, 6);
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath(); ctx.roundRect(0, 4, 110, 21, 6); ctx.fill();
     ctx.beginPath(); ctx.roundRect(22, -6, 62, 12, 5); ctx.fill();
-    ctx.fillStyle = '#0F172A';
-    ctx.fillRect(26, -3, 54, 8);
-    // Фирменная жёлто-чёрная полоса и шашечки Максим
-    ctx.fillStyle = '#FACC15';
-    ctx.fillRect(4, 13, 102, 4);
-    ctx.fillRect(46, -11, 18, 5);
-    ctx.fillStyle = '#111827';
-    ctx.font = 'bold 6px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#0F172A'; ctx.fillRect(26, -3, 54, 8);
+    ctx.fillStyle = '#FACC15'; ctx.fillRect(4, 13, 102, 4); ctx.fillRect(46, -11, 18, 5);
+    ctx.fillStyle = '#111827'; ctx.font = 'bold 6px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('МАКСИМ', 55, 16.5);
     [22, 88].forEach(wx => {
       ctx.fillStyle = '#090D16'; ctx.beginPath(); ctx.arc(wx, 25, 7.5, 0, Math.PI * 2); ctx.fill();
@@ -99,6 +111,7 @@ window.VL_TAXI = {
       VL_UI.showToast(`Вы прибыли: ${dest.name}`);
     });
   },
+
   renderUi: function() {
     const pBox = document.getElementById('vl-taxi-prompt');
     const mBox = document.getElementById('vl-taxi-menu');
