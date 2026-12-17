@@ -636,7 +636,6 @@ window.VL_UI = {
           <div class="win-foot"><button class="btn-gray" onclick="VL_UI.toggleModal('umvd_unreg_car')">Закрыть</button></div>
         </div>
       `;
-    }
         } else if (m && m.startsWith('dvb_')) {
       layer.innerHTML = VL_BIZ.renderDvbModals(m);
     } else if (m === 'plaza_reg' || m === 'plaza_lift') {
