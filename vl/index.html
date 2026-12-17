@@ -9,13 +9,12 @@
     body, html { width: 100%; height: 100%; overflow: hidden; background: #020617; color: #F8FAFC; }
     #vl-canvas { display: block; width: 100vw; height: 100vh; }
 
-    /* Градиент обморожения / перегрева по краям */
     #vl-temp-vignette {
       position: fixed; inset: 0; pointer-events: none; z-index: 5;
       transition: box-shadow 0.4s ease;
     }
 
-    /* HUD правый верхний угол (стиль AMAZING + Владивосток Онлайн) */
+    /* HUD правый верхний угол */
     #vl-hud {
       position: fixed; top: 14px; right: 18px; z-index: 20;
       display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
@@ -56,7 +55,6 @@
     .badge-cold { background: #0284C7; }
     .badge-heat { background: #DC2626; }
 
-    /* Подсказка взаимодействия [E] и уведомления */
     #vl-interact-hint {
       position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
       background: rgba(15,23,42,0.88); border: 1px solid #38BDF8; color: #FFF;
@@ -69,7 +67,7 @@
       padding: 9px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
       opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 90;
     }
-    /* Модальные окна (Одежда, Инвентарь, Анимации, Магазин) */
+    /* Модальные окна */
     #vl-modal-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; align-items: center; justify-content: center; }
     .win-box {
       pointer-events: auto; background: rgba(15, 23, 42, 0.95);
@@ -86,7 +84,6 @@
     .btn-blue { background: #2563EB; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
     .btn-gray { background: #475569; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
 
-    /* Гардероб U */
     .win-clothes { width: 620px; }
     .clothes-body { display: flex; gap: 16px; }
     .clothes-preview { width: 200px; height: 290px; background: #1E293B; border-radius: 12px; border: 1px solid #334155; }
@@ -95,7 +92,6 @@
     .cl-row { display: flex; gap: 6px; min-height: 52px; }
     .cl-actions { display: flex; gap: 6px; margin-top: 6px; }
 
-    /* Инвентарь I */
     .win-inv { width: 690px; }
     .inv-split { display: flex; gap: 16px; }
     .inv-sub { font-size: 12px; font-weight: 700; color: #94A3B8; margin-bottom: 6px; }
@@ -109,7 +105,6 @@
     .slot-cell.sel { border: 2px solid #38BDF8; background: #0F172A; }
     .slot-cell span { font-size: 9px; color: #CBD5E1; margin-top: -4px; }
     .inv-act-bar { display: flex; gap: 8px; margin-top: 10px; }
-    /* Анимации P и Круговое меню Q */
     .win-anims { width: 420px; }
     .anim-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 310px; overflow-y: auto; }
     .anim-btn { background: #1E293B; color: #E2E8F0; border: 1px solid #334155; padding: 7px; border-radius: 8px; text-align: left; cursor: pointer; font-size: 12px; }
@@ -134,8 +129,7 @@
       background: #0F172A; border: 2px solid #38BDF8; color: #FFF; font-weight: 800; font-size: 12px; cursor: pointer;
     }
 
-    /* Магазин 24/7 */
-    #vl-shop-prompt {
+    #vl-shop-prompt, #vl-taxi-prompt, #vl-taxi-menu {
       position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 45;
       display: none; align-items: center; justify-content: center;
     }
@@ -148,7 +142,7 @@
     .shop-qty { display: flex; align-items: center; gap: 10px; }
     .shop-qty button { width: 24px; height: 24px; border-radius: 6px; border: none; background: #334155; color: #FFF; font-weight: 800; cursor: pointer; }
     .shop-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid #334155; }
-    /* Паспорт РФ 1-в-1 с 3D анимацией открытия и закрытия */
+    /* Паспорт РФ и Медкарта с 3D анимацией открытия и закрытия */
     #vl-doc-overlay {
       position: fixed; inset: 0; background: rgba(2,6,23,0.78); z-index: 60;
       display: none; align-items: center; justify-content: center; gap: 16px; perspective: 1400px;
@@ -195,12 +189,9 @@
       width: 40px; height: 40px; border-radius: 50%; background: #475569; border: 2px solid #94A3B8;
       color: #F8FAFC; display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
-      width: 42px; height: 42px; border-radius: 50%; background: #475569; border: 2px solid #94A3B8;
-      color: #F8FAFC; display: flex; align-items: center; justify-content: center; cursor: pointer; align-self: flex-start;
-    }
     .doc-card-simple { width: 380px; background: #F8FAFC; color: #0F172A; border-radius: 14px; padding: 18px; border: 3px solid #0284C7; }
     .doc-card-head { font-weight: 900; font-size: 14px; color: #0369A1; margin-bottom: 10px; }
-    /* Смартфон 1-в-1 (корпус как на скриншоте) */
+    /* Смартфон 1-в-1 */
     #vl-phone-wrap {
       position: fixed; right: 28px; bottom: 22px; z-index: 55;
       display: none; align-items: center; justify-content: center;
@@ -275,7 +266,6 @@
     .dv-card-holder { font-size: 11px; font-weight: 700; }
     .dv-bal { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
     .ph-empty { text-align: center; color: #DBEAFE; font-size: 12px; padding: 20px 8px; }
-    /* Экран потери сознания */
     #vl-unconscious {
       position: fixed; inset: 0; z-index: 80; display: none;
       flex-direction: column; align-items: center; justify-content: center;
@@ -293,35 +283,17 @@
   <canvas id="vl-canvas"></canvas>
   <div id="vl-temp-vignette"></div>
 
-  <!-- HUD справа вверху -->
   <div id="vl-hud">
     <div class="hud-logo">
       <div class="hud-title">ВЛАДИВОСТО<span class="hud-k-wrap">К<span class="hud-seagull" id="hud-seagull-slot"></span></span></div>
       <div class="hud-sub">ОНЛАЙН</div>
     </div>
     <div class="hud-meta" id="hud-meta-line">11:00 | 01.01.2026 | ЧТ | -9°C</div>
-
-    <div class="hud-pill">
-      <span class="hud-val" id="hud-sat-val">85</span>
-      <div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-sat-bar" style="width:85%;background:#EAB308"></div></div>
-      <div class="hud-ico-badge badge-yellow" id="hud-ico-burger"></div>
-    </div>
-    <div class="hud-pill">
-      <span class="hud-val" id="hud-hp-val">100</span>
-      <div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-hp-bar" style="width:100%;background:#EF4444"></div></div>
-      <div class="hud-ico-badge badge-red" id="hud-ico-heart"></div>
-    </div>
-    <div class="hud-pill">
-      <span class="hud-val" id="hud-en-val">95</span>
-      <div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-en-bar" style="width:95%;background:#F97316"></div></div>
-      <div class="hud-ico-badge badge-orange" id="hud-ico-bolt"></div>
-    </div>
-    <div class="hud-pill">
-      <span class="hud-val" id="hud-temp-val">0%</span>
-      <div class="hud-ico-badge badge-cold" id="hud-ico-temp"></div>
-    </div>
+    <div class="hud-pill"><span class="hud-val" id="hud-sat-val">85</span><div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-sat-bar" style="width:85%;background:#EAB308"></div></div><div class="hud-ico-badge badge-yellow" id="hud-ico-burger"></div></div>
+    <div class="hud-pill"><span class="hud-val" id="hud-hp-val">100</span><div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-hp-bar" style="width:100%;background:#EF4444"></div></div><div class="hud-ico-badge badge-red" id="hud-ico-heart"></div></div>
+    <div class="hud-pill"><span class="hud-val" id="hud-en-val">95</span><div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-en-bar" style="width:95%;background:#F97316"></div></div><div class="hud-ico-badge badge-orange" id="hud-ico-bolt"></div></div>
+    <div class="hud-pill"><span class="hud-val" id="hud-temp-val">0%</span><div class="hud-ico-badge badge-cold" id="hud-ico-temp"></div></div>
   </div>
-
   <div id="vl-interact-hint"></div>
   <div id="vl-toast"></div>
   <div id="vl-modal-layer"></div>
@@ -337,13 +309,23 @@
     </div>
   </div>
 
-  <!-- Разворот документа -->
+  <div id="vl-taxi-prompt">
+    <div class="win-box" style="text-align:center;width:360px">
+      <div class="win-head"><span>Такси «Максим» прибыло</span></div>
+      <p style="margin-bottom:14px;font-size:14px">Сесть в автомобиль?<br><small style="color:#94A3B8">Enter — сесть • Правый Shift — отказаться</small></p>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn-green" onclick="VL_TAXI.acceptBoarding()">Сесть (Enter)</button>
+        <button class="btn-red" onclick="VL_TAXI.declineBoarding()">Отказаться</button>
+      </div>
+    </div>
+  </div>
+  <div id="vl-taxi-menu"></div>
+
   <div id="vl-doc-overlay">
     <div id="vl-passport-book"><div id="vl-doc-content"></div></div>
     <button id="vl-doc-close-x" onclick="VL_DOCS.closeDocument()"></button>
   </div>
 
-  <!-- Смартфон 1-в-1 -->
   <div id="vl-phone-wrap">
     <div class="phone-chassis">
       <div class="phone-notch"><div class="phone-speaker"></div><div class="phone-cam"></div></div>
@@ -355,7 +337,6 @@
     </div>
   </div>
 
-  <!-- Потеря сознания -->
   <div id="vl-unconscious">
     <div class="unc-title">ВЫ ПОТЕРЯЛИ СОЗНАНИЕ</div>
     <div class="unc-btns">
@@ -363,15 +344,17 @@
       <button id="btn-unc-adr" onclick="VL_UI.reviveAdrenaline()">Адреналин</button>
     </div>
   </div>
-  <script src="items_db.js?v=1"></script>
-  <script src="svg_icons.js?v=1"></script>
-  <script src="state.js?v=1"></script>
-  <script src="world_engine.js?v=1"></script>
-  <script src="station.js?v=1"></script>
-  <script src="character_render.js?v=1"></script>
-  <script src="documents_ui.js?v=1"></script>
-  <script src="phone_system.js?v=1"></script>
-  <script src="ui_systems.js?v=1"></script>
+  <script src="items_db.js?v=2"></script>
+  <script src="svg_icons.js?v=2"></script>
+  <script src="state.js?v=2"></script>
+  <script src="world_engine.js?v=2"></script>
+  <script src="station.js?v=2"></script>
+  <script src="hospital.js?v=2"></script>
+  <script src="taxi_system.js?v=2"></script>
+  <script src="character_render.js?v=2"></script>
+  <script src="documents_ui.js?v=2"></script>
+  <script src="phone_system.js?v=2"></script>
+  <script src="ui_systems.js?v=2"></script>
   <script>
     document.getElementById('hud-seagull-slot').innerHTML = VL_ICONS.seagull;
     document.getElementById('hud-ico-burger').innerHTML = VL_ICONS.burger;
@@ -387,51 +370,34 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // 1 игровой час = 2 реальные минуты => 1 игровая минута = 2000 мс
     setInterval(() => { VL_WORLD.advanceGameMinutes(1); }, 2000);
 
     window.addEventListener('keydown', e => {
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
       VL_UI.keys[e.code] = true;
-
       if (e.code === 'ShiftLeft') VL_STATE.player.isCrouching = true;
       if (e.code === 'ControlLeft' || e.code === 'ControlRight') VL_STATE.player.isRunning = true;
       if (e.code === 'Space' && !VL_STATE.player.isJumping && !VL_STATE.player.isUnconscious) {
-        VL_STATE.player.isJumping = true;
-        VL_STATE.player.vy = 9.5;
-        VL_STATE.player.activeAnim = null;
+        VL_STATE.player.isJumping = true; VL_STATE.player.vy = 9.5; VL_STATE.player.activeAnim = null;
       }
       if (e.code === 'KeyU') VL_UI.toggleModal('clothes');
       if (e.code === 'KeyI') VL_UI.toggleModal('inventory');
       if (e.code === 'KeyP') VL_UI.toggleModal('anims');
-      if (e.code === 'KeyQ') {
-        if (VL_PHONE.isOpen) VL_PHONE.powerOff();
-        else VL_UI.toggleModal('radial');
-      }
+      if (e.code === 'KeyQ') { if (VL_PHONE.isOpen) VL_PHONE.powerOff(); else VL_UI.toggleModal('radial'); }
       if (e.code === 'Escape') VL_UI.closeAllModals();
-
       if (e.code === 'KeyE' && !VL_STATE.player.isUnconscious) {
         const inter = VL_UI.getNearbyInteractable(canvas.width);
         if (inter) inter.action();
       }
       if (e.code === 'Enter') {
-        if (VL_UI.shopPromptOpen) {
-          VL_UI.shopPromptOpen = false;
-          VL_STATE.ui.activeModal = 'shop';
-          VL_UI.renderModals();
-        } else {
-          const pending = VL_STATE.phone.sms.find(s => s.pendingPayment);
-          if (pending) VL_PHONE.resolveSmsPayment(pending.id, true);
-        }
+        if (VL_TAXI.promptOpen) { VL_TAXI.acceptBoarding(); return; }
+        if (VL_UI.shopPromptOpen) { VL_UI.shopPromptOpen = false; VL_STATE.ui.activeModal = 'shop'; VL_UI.renderModals(); }
+        else { const pending = VL_STATE.phone.sms.find(s => s.pendingPayment); if (pending) VL_PHONE.resolveSmsPayment(pending.id, true); }
       }
       if (e.code === 'ShiftRight') {
-        if (VL_UI.shopPromptOpen) {
-          VL_UI.shopPromptOpen = false;
-          VL_UI.renderModals();
-        } else {
-          const pending = VL_STATE.phone.sms.find(s => s.pendingPayment);
-          if (pending) VL_PHONE.resolveSmsPayment(pending.id, false);
-        }
+        if (VL_TAXI.promptOpen) { VL_TAXI.declineBoarding(); return; }
+        if (VL_UI.shopPromptOpen) { VL_UI.shopPromptOpen = false; VL_UI.renderModals(); }
+        else { const pending = VL_STATE.phone.sms.find(s => s.pendingPayment); if (pending) VL_PHONE.resolveSmsPayment(pending.id, false); }
       }
     });
 
@@ -445,8 +411,7 @@
       const st = VL_STATE.stats;
       const season = VL_WORLD.getSeason();
       const isCold = (season === 'winter' || season === 'autumn');
-      document.getElementById('hud-meta-line').textContent =
-        `${VL_WORLD.formatTime()} | ${VL_WORLD.formatDate()} | ${VL_WORLD.getWeekDay()} | ${VL_WORLD.getDisplayTemp()}°C`;
+      document.getElementById('hud-meta-line').textContent = `${VL_WORLD.formatTime()} | ${VL_WORLD.formatDate()} | ${VL_WORLD.getWeekDay()} | ${VL_WORLD.getDisplayTemp()}°C`;
       document.getElementById('hud-sat-val').textContent = Math.round(st.satiety);
       document.getElementById('hud-sat-bar').style.width = st.satiety + '%';
       document.getElementById('hud-hp-val').textContent = Math.round(st.hp);
@@ -454,63 +419,37 @@
       document.getElementById('hud-en-val').textContent = Math.round(st.energy);
       document.getElementById('hud-en-bar').style.width = st.energy + '%';
       document.getElementById('hud-temp-val').textContent = Math.round(st.tempEffect) + '%';
-
       const tBadge = document.getElementById('hud-ico-temp');
       tBadge.className = 'hud-ico-badge ' + (isCold ? 'badge-cold' : 'badge-heat');
       tBadge.innerHTML = isCold ? VL_ICONS.snowflake : VL_ICONS.sunHeat;
-
       const vig = document.getElementById('vl-temp-vignette');
-      if (st.tempEffect > 5) {
-        const a = (st.tempEffect / 100) * 0.65;
-        vig.style.boxShadow = isCold
-          ? `inset 0 0 110px rgba(56, 189, 248, ${a})`
-          : `inset 0 0 110px rgba(239, 68, 68, ${a})`;
-      } else {
-        vig.style.boxShadow = 'none';
-      }
-
+      vig.style.boxShadow = st.tempEffect > 5 ? (isCold ? `inset 0 0 110px rgba(56,189,248,${(st.tempEffect/100)*0.65})` : `inset 0 0 110px rgba(239,68,68,${(st.tempEffect/100)*0.65})`) : 'none';
       const unc = document.getElementById('vl-unconscious');
-      if (VL_STATE.player.isUnconscious) {
-        unc.style.display = 'flex';
-        document.getElementById('btn-unc-adr').disabled = !VL_STATE.inventory.some(it => it.id === 6);
-      } else {
-        unc.style.display = 'none';
-      }
+      if (VL_STATE.player.isUnconscious) { unc.style.display = 'flex'; document.getElementById('btn-unc-adr').disabled = !VL_STATE.inventory.some(it => it.id === 6); }
+      else unc.style.display = 'none';
     }
 
     function gameLoop() {
-      const p = VL_STATE.player;
-      const w = canvas.width;
-      const h = canvas.height;
-      const locked = p.isUnconscious || VL_STATE.ui.activeModal || VL_DOCS.isOpen || VL_UI.shopPromptOpen;
-
+      const p = VL_STATE.player, w = canvas.width, h = canvas.height;
+      const locked = p.isUnconscious || VL_STATE.ui.activeModal || VL_DOCS.isOpen || VL_UI.shopPromptOpen || VL_TAXI.promptOpen || VL_TAXI.menuOpen;
       if (!locked) {
         let moving = false;
         const spd = p.isCrouching ? 1.5 : (p.isRunning && VL_STATE.stats.energy > 2 ? 4.8 : 2.7);
         if (VL_UI.keys['KeyA'] || VL_UI.keys['ArrowLeft']) { p.x -= spd; p.facing = -1; moving = true; }
         if (VL_UI.keys['KeyD'] || VL_UI.keys['ArrowRight']) { p.x += spd; p.facing = 1; moving = true; }
         p.x = Math.max(40, Math.min(w - 40, p.x));
-        if (moving) { p.walkFrame += p.isRunning ? 0.25 : 0.16; p.activeAnim = null; }
-        else p.walkFrame = 0;
+        if (moving) { p.walkFrame += p.isRunning ? 0.25 : 0.16; p.activeAnim = null; } else p.walkFrame = 0;
       }
-
-      if (p.isJumping) {
-        p.y += p.vy;
-        p.vy -= 0.55;
-        if (p.y <= 0) { p.y = 0; p.vy = 0; p.isJumping = false; }
-      }
-
+      if (p.isJumping) { p.y += p.vy; p.vy -= 0.55; if (p.y <= 0) { p.y = 0; p.vy = 0; p.isJumping = false; } }
+      if (VL_STATE.location === 'hospital_ward' && VL_STATE.stats.hp < 100) VL_STATE.stats.hp = Math.min(100, VL_STATE.stats.hp + 0.04);
       ctx.clearRect(0, 0, w, h);
-      VL_SCENE.render(ctx, w, h);
-
-      const groundMap = { station_square: h * 0.64 + 14, station_interior: h * 0.72 + 16, station_platform_1: h * 0.62 + 18, shop_247: h * 0.74 + 16 };
+      if (VL_STATE.location.startsWith('hospital_')) VL_HOSPITAL.render(ctx, w, h); else VL_SCENE.render(ctx, w, h);
+      VL_TAXI.updateAndDraw(ctx, w, h);
+      const groundMap = { station_square: h * 0.64 + 14, station_interior: h * 0.72 + 16, station_platform_1: h * 0.62 + 18, shop_247: h * 0.74 + 16, hospital_street: h * 0.65 + 14, hospital_hall: h * 0.73 + 16, hospital_ward: h * 0.73 + 16 };
       VL_CHAR.drawPerson(ctx, p.x, groundMap[VL_STATE.location] || h * 0.7, 1.05);
-
       const hint = document.getElementById('vl-interact-hint');
       const inter = !locked ? VL_UI.getNearbyInteractable(w) : null;
-      if (inter) { hint.style.display = 'block'; hint.textContent = inter.label; }
-      else hint.style.display = 'none';
-
+      if (inter) { hint.style.display = 'block'; hint.textContent = inter.label; } else hint.style.display = 'none';
       updateHud();
       requestAnimationFrame(gameLoop);
     }
