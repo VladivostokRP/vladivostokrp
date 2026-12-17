@@ -1,11 +1,32 @@
 window.VL_STATE = {
   location: 'station_square',
-  locationNames: {
+    locationNames: {
     station_square: 'Привокзальная площадь',
     station_interior: 'ЖД Вокзал Владивосток',
     station_platform_1: 'Вокзал • Платформа 1',
-    shop_247: 'Магазин 24/7'
+    shop_247: 'Магазин 24/7',
+    bank_plaza_street: 'ДВБанк и ТОЦ «PLAZMA»',
+    dvbank_interior: 'Отделение ДВБанка',
+    plaza_hall: 'ТОЦ «PLAZMA» • Регистратура',
+    plaza_office_101: 'ТОЦ «PLAZMA» • Офис 101',
+    plaza_office_102: 'ТОЦ «PLAZMA» • Офис 102',
+    plaza_office_103: 'ТОЦ «PLAZMA» • Офис 103',
+    plaza_office_104: 'ТОЦ «PLAZMA» • Офис 104',
+    plaza_office_105: 'ТОЦ «PLAZMA» • Офис 105',
+    plaza_office_201: 'ТОЦ «PLAZMA» • Офис 201',
+    plaza_office_202: 'ТОЦ «PLAZMA» • Офис 202',
+    plaza_office_203: 'ТОЦ «PLAZMA» • Офис 203',
+    plaza_office_204: 'ТОЦ «PLAZMA» • Офис 204',
+    plaza_office_205: 'ТОЦ «PLAZMA» • Офис 205',
+    plaza_office_301: 'ТОЦ «PLAZMA» • Брифинг-зал 301',
+    plaza_office_302: 'ТОЦ «PLAZMA» • Брифинг-зал 302'
   },
+  isSitting: false,
+  sittingChairType: null,
+  sittingOfficeId: null,
+  plazaOffices: {},
+  businesses: [],
+
   isRzdEmployee: false,
   isHospitalEmployee: false,
   lastPrecinctCheckMin: -99999,
