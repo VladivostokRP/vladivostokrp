@@ -174,7 +174,6 @@ window.VL_UI = {
     } else if (loc === 'umvd_interior') {
       if (Math.abs(px - 72) < 55) return { label: 'Выйти на улицу [E]', action: () => { VL_STATE.location = 'umvd_street'; VL_STATE.player.x = Math.max(40, w * 0.12) + 65; } };
       if (Math.abs(px - (w * 0.5)) < 110) return { label: 'Дежурная часть УМВД [E / Enter]', action: () => { VL_STATE.ui.activeModal = 'umvd_duty'; this.renderModals(); } };
-    }
         } else if (loc === 'bank_plaza_street') {
       const bw = Math.min(430, w * 0.44);
       const dvbDoorX = 24 + bw * 0.44 + 29;
