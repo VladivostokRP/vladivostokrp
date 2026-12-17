@@ -101,6 +101,13 @@ window.VL_PHONE = {
     msg.pendingPayment = null;
     msg.unread = false;
     if (approve) {
+      if (VL_STATE.bank.isBlocked) {
+        msg.short = 'Отказ: карта заблокирована';
+        msg.full = 'Операция отклонена. Ваша карта заблокирована (разблокировка доступна в отделении ДВБ).';
+        VL_UI.showToast('Операция отклонена: карта заблокирована!');
+        this.render();
+        return;
+      }
       if (VL_STATE.bank.balance >= pay.amount) {
         VL_STATE.bank.balance -= pay.amount;
         VL_STATE.bank.history.unshift({ title: pay.title, amount: -pay.amount, date: VL_WORLD.formatDateTime() });
@@ -269,6 +276,11 @@ window.VL_PHONE = {
               <div class="ph-row-btns" onclick="event.stopPropagation()">
                 <button class="ph-sm-green" onclick="VL_PHONE.resolveSmsPayment('${s.id}', true)">Подтвердить</button>
                 <button class="ph-sm-red" onclick="VL_PHONE.resolveSmsPayment('${s.id}', false)">Отказаться</button>
+              </div>
+            ` : ''}
+                        ${s.bizDeleteId ? `
+              <div class="ph-row-btns" onclick="event.stopPropagation()">
+                <button class="ph-sm-red" onclick="const bid=s.bizDeleteId;s.bizDeleteId=null;VL_BIZ.confirmDeleteBiz(bid);VL_PHONE.render()">Подтвердить удаление</button>
               </div>
             ` : ''}
             ${this.expandedSms === s.id ? `
