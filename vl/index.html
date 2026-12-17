@@ -8,75 +8,32 @@
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
     body, html { width: 100%; height: 100%; overflow: hidden; background: #020617; color: #F8FAFC; }
     #vl-canvas { display: block; width: 100vw; height: 100vh; }
+    #vl-temp-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 5; transition: box-shadow 0.4s ease; }
 
-    #vl-temp-vignette {
-      position: fixed; inset: 0; pointer-events: none; z-index: 5;
-      transition: box-shadow 0.4s ease;
-    }
-
-    /* HUD правый верхний угол */
-    #vl-hud {
-      position: fixed; top: 14px; right: 18px; z-index: 20;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
-      pointer-events: none;
-    }
+    #vl-hud { position: fixed; top: 14px; right: 18px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
     .hud-logo { text-align: right; position: relative; padding-top: 10px; }
-    .hud-title {
-      font-size: 23px; font-weight: 900; letter-spacing: 1px; color: #FFFFFF;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.8); line-height: 1;
-    }
+    .hud-title { font-size: 23px; font-weight: 900; letter-spacing: 1px; color: #FFFFFF; text-shadow: 0 2px 10px rgba(0,0,0,0.8); line-height: 1; }
     .hud-k-wrap { position: relative; display: inline-block; }
     .hud-seagull { position: absolute; top: -15px; right: -4px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7)); }
-    .hud-sub {
-      font-size: 11px; font-weight: 800; letter-spacing: 4px; color: #38BDF8;
-      text-shadow: 0 1px 6px rgba(0,0,0,0.85); margin-top: 2px;
-    }
-    .hud-meta {
-      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255,255,255,0.14);
-      padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700;
-      backdrop-filter: blur(4px);
-    }
-    .hud-pill {
-      display: flex; align-items: center; gap: 8px;
-      background: rgba(15, 23, 42, 0.76); border: 1px solid rgba(255,255,255,0.15);
-      padding: 4px 6px 4px 11px; border-radius: 999px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-    }
+    .hud-sub { font-size: 11px; font-weight: 800; letter-spacing: 4px; color: #38BDF8; text-shadow: 0 1px 6px rgba(0,0,0,0.85); margin-top: 2px; }
+    .hud-meta { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .hud-pill { display: flex; align-items: center; gap: 8px; background: rgba(15, 23, 42, 0.76); border: 1px solid rgba(255,255,255,0.15); padding: 4px 6px 4px 11px; border-radius: 999px; }
     .hud-val { font-size: 13px; font-weight: 800; min-width: 28px; text-align: right; }
     .hud-bar-bg { width: 92px; height: 7px; background: rgba(255,255,255,0.16); border-radius: 99px; overflow: hidden; }
     .hud-bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
-    .hud-ico-badge {
-      width: 24px; height: 24px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-    }
+    .hud-ico-badge { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
     .badge-yellow { background: #EAB308; }
     .badge-red { background: #EF4444; }
     .badge-orange { background: #F97316; }
     .badge-cold { background: #0284C7; }
     .badge-heat { background: #DC2626; }
+    #vl-interact-hint { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.88); border: 1px solid #38BDF8; color: #FFF; padding: 8px 18px; border-radius: 12px; font-size: 14px; font-weight: 700; display: none; z-index: 25; }
+    #vl-toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.92); border: 1px solid rgba(56,189,248,0.5); padding: 9px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 90; }
 
-    #vl-interact-hint {
-      position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
-      background: rgba(15,23,42,0.88); border: 1px solid #38BDF8; color: #FFF;
-      padding: 8px 18px; border-radius: 12px; font-size: 14px; font-weight: 700;
-      display: none; z-index: 25; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
-    }
-    #vl-toast {
-      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-      background: rgba(15,23,42,0.92); border: 1px solid rgba(56,189,248,0.5);
-      padding: 9px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
-      opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 90;
-    }
-    /* Модальные окна */
     #vl-modal-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; align-items: center; justify-content: center; }
-    .win-box {
-      pointer-events: auto; background: rgba(15, 23, 42, 0.95);
-      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 16px;
-      padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); color: #F8FAFC;
-    }
+    .win-box { pointer-events: auto; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 16px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); color: #F8FAFC; }
     .win-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; }
     .win-x { background: transparent; border: none; color: #94A3B8; cursor: pointer; display: flex; }
-    .win-x:hover { color: #FFF; }
     .win-foot { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; }
 
     .btn-green { background: #16A34A; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
@@ -91,48 +48,31 @@
     .cl-g-title { font-size: 12px; color: #94A3B8; margin-bottom: 4px; font-weight: 700; }
     .cl-row { display: flex; gap: 6px; min-height: 52px; }
     .cl-actions { display: flex; gap: 6px; margin-top: 6px; }
-
     .win-inv { width: 690px; }
     .inv-split { display: flex; gap: 16px; }
     .inv-sub { font-size: 12px; font-weight: 700; color: #94A3B8; margin-bottom: 6px; }
     .inv-grid-48 { display: grid; grid-template-columns: repeat(6, 52px); gap: 6px; max-height: 290px; overflow-y: auto; padding-right: 4px; }
     .inv-grid-15 { display: grid; grid-template-columns: repeat(5, 52px); gap: 6px; }
-    .slot-cell {
-      width: 52px; height: 52px; background: #1E293B; border: 1px solid #334155;
-      border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer; position: relative; font-size: 10px;
-    }
+    .slot-cell { width: 52px; height: 52px; background: #1E293B; border: 1px solid #334155; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 10px; }
     .slot-cell.sel { border: 2px solid #38BDF8; background: #0F172A; }
     .slot-cell span { font-size: 9px; color: #CBD5E1; margin-top: -4px; }
     .inv-act-bar { display: flex; gap: 8px; margin-top: 10px; }
+
     .win-anims { width: 420px; }
     .anim-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 310px; overflow-y: auto; }
     .anim-btn { background: #1E293B; color: #E2E8F0; border: 1px solid #334155; padding: 7px; border-radius: 8px; text-align: left; cursor: pointer; font-size: 12px; }
     .anim-btn.act { border-color: #38BDF8; background: #0284C7; color: #FFF; font-weight: 700; }
 
     .radial-wrap { pointer-events: auto; position: fixed; inset: 0; background: rgba(2,6,23,0.45); display: flex; align-items: center; justify-content: center; }
-    .radial-ring { position: relative; width: 280px; height: 280px; border-radius: 50%; background: rgba(15,23,42,0.88); border: 2px solid rgba(56,189,248,0.45); box-shadow: 0 0 40px rgba(0,0,0,0.8); }
-    .rad-sec {
-      position: absolute; width: 86px; height: 64px; border-radius: 14px;
-      background: #1E293B; border: 1px solid #475569; color: #FFF;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.15s;
-    }
-    .rad-sec:hover:not(.empty) { background: #2563EB; border-color: #93C5FD; transform: scale(1.06); }
+    .radial-ring { position: relative; width: 280px; height: 280px; border-radius: 50%; background: rgba(15,23,42,0.88); border: 2px solid rgba(56,189,248,0.45); }
+    .rad-sec { position: absolute; width: 86px; height: 64px; border-radius: 14px; background: #1E293B; border: 1px solid #475569; color: #FFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .rad-sec.empty { opacity: 0.4; cursor: default; font-weight: 400; }
     .rad-top { top: 16px; left: 97px; }
     .rad-right { top: 108px; right: 14px; }
     .rad-bottom { bottom: 16px; left: 97px; }
     .rad-left { top: 108px; left: 14px; }
-    .rad-center {
-      position: absolute; top: 95px; left: 95px; width: 90px; height: 90px; border-radius: 50%;
-      background: #0F172A; border: 2px solid #38BDF8; color: #FFF; font-weight: 800; font-size: 12px; cursor: pointer;
-    }
-
-    #vl-shop-prompt, #vl-taxi-prompt, #vl-taxi-menu {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 45;
-      display: none; align-items: center; justify-content: center;
-    }
+    .rad-center { position: absolute; top: 95px; left: 95px; width: 90px; height: 90px; border-radius: 50%; background: #0F172A; border: 2px solid #38BDF8; color: #FFF; font-weight: 800; font-size: 12px; cursor: pointer; }
+    #vl-shop-prompt, #vl-taxi-prompt, #vl-taxi-menu { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 45; display: none; align-items: center; justify-content: center; }
     .win-shop { width: 720px; }
     .shop-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 350px; overflow-y: auto; padding-right: 4px; }
     .shop-card { background: #1E293B; border: 1px solid #334155; border-radius: 12px; padding: 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -142,29 +82,16 @@
     .shop-qty { display: flex; align-items: center; gap: 10px; }
     .shop-qty button { width: 24px; height: 24px; border-radius: 6px; border: none; background: #334155; color: #FFF; font-weight: 800; cursor: pointer; }
     .shop-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid #334155; }
-    /* Паспорт РФ и Медкарта с 3D анимацией открытия и закрытия */
-    #vl-doc-overlay {
-      position: fixed; inset: 0; background: rgba(2,6,23,0.78); z-index: 60;
-      display: none; align-items: center; justify-content: center; gap: 16px; perspective: 1400px;
-    }
+
+    #vl-doc-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.78); z-index: 60; display: none; align-items: center; justify-content: center; gap: 16px; perspective: 1400px; }
     .pp-book-wrapper { position: relative; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(.2,.8,.2,1), opacity 0.4s; }
-    #vl-passport-book.pp-state-closed .pp-book-wrapper,
-    #vl-passport-book.pp-state-closing .pp-book-wrapper { transform: scale(0.7) rotateY(-65deg); opacity: 0; }
+    #vl-passport-book.pp-state-closed .pp-book-wrapper, #vl-passport-book.pp-state-closing .pp-book-wrapper { transform: scale(0.7) rotateY(-65deg); opacity: 0; }
     #vl-passport-book.pp-state-open .pp-book-wrapper { transform: scale(1) rotateY(0deg); opacity: 1; }
-    .pp-cover-leaf {
-      position: absolute; inset: 0; background: linear-gradient(135deg, #7F1D1D, #450A0A);
-      border: 3px solid #FBBF24; border-radius: 12px; z-index: 5; pointer-events: none;
-      display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
-      transform-origin: left center; transition: transform 0.45s ease, opacity 0.35s ease;
-    }
+    .pp-cover-leaf { position: absolute; inset: 0; background: linear-gradient(135deg, #7F1D1D, #450A0A); border: 3px solid #FBBF24; border-radius: 12px; z-index: 5; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; transform-origin: left center; transition: transform 0.45s ease, opacity 0.35s ease; }
     .pp-cover-text { color: #FDE68A; font-family: serif; font-weight: 900; font-size: 16px; text-align: center; letter-spacing: 2px; }
     #vl-passport-book.pp-state-open .pp-cover-leaf { transform: rotateY(-175deg); opacity: 0; }
     #vl-passport-book.pp-state-closing .pp-cover-leaf { transform: rotateY(0deg); opacity: 1; }
-
-    .pp-spread {
-      width: 455px; background: #FDF6F0; color: #000000 !important; border-radius: 12px;
-      border: 4px solid #7F1D1D; box-shadow: 0 25px 60px rgba(0,0,0,0.85); overflow: hidden;
-    }
+    .pp-spread { width: 455px; background: #FDF6F0; color: #000000 !important; border-radius: 12px; border: 4px solid #7F1D1D; box-shadow: 0 25px 60px rgba(0,0,0,0.85); overflow: hidden; }
     .pp-spread b, .pp-spread div, .pp-spread p { color: #000000; }
     .pp-page { position: relative; padding: 14px 38px 14px 18px; background: repeating-linear-gradient(45deg, #FDF6F0, #FDF6F0 6px, #FCECE4 6px, #FCECE4 12px); }
     .pp-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; color: rgba(185,28,28,0.06); pointer-events: none; }
@@ -185,44 +112,20 @@
     .pp-row-2 { display: flex; gap: 16px; border-bottom: 1px solid #94A3B8; padding-bottom: 2px; }
     .pp-mrz { font-family: monospace; font-size: 9.5px; letter-spacing: 0.6px; margin-top: 8px; color: #000000 !important; background: rgba(255,255,255,0.85); padding: 4px; }
     .pp-series-vert { position: absolute; right: -22px; top: 50%; transform: translateY(-50%) rotate(90deg); font-family: monospace; font-weight: 900; font-size: 12px; color: #DC2626 !important; letter-spacing: 1px; }
-    #vl-doc-close-x {
-      width: 40px; height: 40px; border-radius: 50%; background: #475569; border: 2px solid #94A3B8;
-      color: #F8FAFC; display: flex; align-items: center; justify-content: center; cursor: pointer;
-    }
+    #vl-doc-close-x { width: 40px; height: 40px; border-radius: 50%; background: #475569; border: 2px solid #94A3B8; color: #F8FAFC; display: flex; align-items: center; justify-content: center; cursor: pointer; }
     .doc-card-simple { width: 380px; background: #F8FAFC; color: #0F172A; border-radius: 14px; padding: 18px; border: 3px solid #0284C7; }
     .doc-card-head { font-weight: 900; font-size: 14px; color: #0369A1; margin-bottom: 10px; }
-    /* Смартфон 1-в-1 */
-    #vl-phone-wrap {
-      position: fixed; right: 28px; bottom: 22px; z-index: 55;
-      display: none; align-items: center; justify-content: center;
-    }
+    #vl-phone-wrap { position: fixed; right: 28px; bottom: 22px; z-index: 55; display: none; align-items: center; justify-content: center; }
     #vl-phone-wrap.phone-on { animation: phOn 0.32s cubic-bezier(.2,.8,.2,1) forwards; }
     #vl-phone-wrap.phone-off { transform: translateY(60px) scale(0.85); opacity: 0; transition: 0.28s ease; }
-    @keyframes phOn {
-      0% { transform: translateY(70px) scale(0.85); opacity: 0; }
-      100% { transform: translateY(0) scale(1); opacity: 1; }
-    }
-    .phone-chassis {
-      width: 300px; height: 590px; background: #0F172A; border-radius: 38px;
-      padding: 11px; border: 3px solid #475569; box-shadow: 0 25px 60px rgba(0,0,0,0.85);
-      display: flex; flex-direction: column;
-    }
+    @keyframes phOn { 0% { transform: translateY(70px) scale(0.85); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+    .phone-chassis { width: 300px; height: 590px; background: #0F172A; border-radius: 38px; padding: 11px; border: 3px solid #475569; box-shadow: 0 25px 60px rgba(0,0,0,0.85); display: flex; flex-direction: column; }
     .phone-notch { height: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; }
     .phone-speaker { width: 46px; height: 4px; background: #334155; border-radius: 4px; }
     .phone-cam { width: 7px; height: 7px; background: #1E3A8A; border-radius: 50%; }
-    #vl-phone-screen {
-      flex: 1; border-radius: 22px 22px 0 0; overflow-y: auto; padding: 12px;
-      background: linear-gradient(160deg, #3B82F6 0%, #1D4ED8 52%, #1E3A8A 100%);
-      color: #FFF; display: flex; flex-direction: column;
-    }
-    .phone-navbar {
-      height: 46px; background: #2563EB; border-radius: 0 0 24px 24px;
-      display: flex; align-items: center; justify-content: space-around; border-top: 1px solid rgba(255,255,255,0.2);
-    }
-    .phone-nav-btn {
-      background: transparent; border: none; color: #FFF; display: flex; flex-direction: column;
-      align-items: center; font-size: 10px; font-weight: 700; cursor: pointer; gap: 1px;
-    }
+    #vl-phone-screen { flex: 1; border-radius: 22px 22px 0 0; overflow-y: auto; padding: 12px; background: linear-gradient(160deg, #3B82F6 0%, #1D4ED8 52%, #1E3A8A 100%); color: #FFF; display: flex; flex-direction: column; }
+    .phone-navbar { height: 46px; background: #2563EB; border-radius: 0 0 24px 24px; display: flex; align-items: center; justify-content: space-around; border-top: 1px solid rgba(255,255,255,0.2); }
+    .phone-nav-btn { background: transparent; border: none; color: #FFF; display: flex; flex-direction: column; align-items: center; font-size: 10px; font-weight: 700; cursor: pointer; gap: 1px; }
     .ph-widget { background: rgba(15,23,42,0.35); border-radius: 16px; padding: 10px; text-align: center; margin-bottom: 12px; }
     .ph-w-time { font-size: 28px; font-weight: 900; line-height: 1.1; }
     .ph-w-date { font-size: 11px; color: #DBEAFE; margin-top: 2px; }
@@ -260,17 +163,13 @@
     .ph-call-name { font-size: 20px; font-weight: 900; }
     .ph-call-num { font-size: 13px; color: #BFDBFE; }
     .ph-call-dialog { background: rgba(15,23,42,0.55); padding: 12px; border-radius: 12px; font-size: 13px; }
-    .dv-card { background: linear-gradient(135deg, #16A34A, #065F46); border-radius: 14px; padding: 12px; margin-bottom: 6px; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+    .dv-card { background: linear-gradient(135deg, #16A34A, #065F46); border-radius: 14px; padding: 12px; margin-bottom: 6px; }
     .dv-card-top { font-size: 11px; font-weight: 800; color: #BBF7D0; }
     .dv-card-num { font-family: monospace; font-size: 13px; margin: 10px 0 6px; }
     .dv-card-holder { font-size: 11px; font-weight: 700; }
     .dv-bal { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
     .ph-empty { text-align: center; color: #DBEAFE; font-size: 12px; padding: 20px 8px; }
-    #vl-unconscious {
-      position: fixed; inset: 0; z-index: 80; display: none;
-      flex-direction: column; align-items: center; justify-content: center;
-      background: radial-gradient(circle, rgba(15,23,42,0.88) 35%, rgba(153,27,27,0.92) 100%);
-    }
+    #vl-unconscious { position: fixed; inset: 0; z-index: 80; display: none; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, rgba(15,23,42,0.88) 35%, rgba(153,27,27,0.92) 100%); }
     .unc-title { font-size: 38px; font-weight: 900; color: #EF4444; text-shadow: 0 4px 24px rgba(0,0,0,0.95); letter-spacing: 2px; margin-bottom: 28px; text-align: center; }
     .unc-btns { display: flex; gap: 16px; }
     .unc-btns button { padding: 12px 24px; border-radius: 12px; border: none; font-size: 15px; font-weight: 800; cursor: pointer; }
@@ -294,6 +193,7 @@
     <div class="hud-pill"><span class="hud-val" id="hud-en-val">95</span><div class="hud-bar-bg"><div class="hud-bar-fill" id="hud-en-bar" style="width:95%;background:#F97316"></div></div><div class="hud-ico-badge badge-orange" id="hud-ico-bolt"></div></div>
     <div class="hud-pill"><span class="hud-val" id="hud-temp-val">0%</span><div class="hud-ico-badge badge-cold" id="hud-ico-temp"></div></div>
   </div>
+
   <div id="vl-interact-hint"></div>
   <div id="vl-toast"></div>
   <div id="vl-modal-layer"></div>
@@ -344,17 +244,18 @@
       <button id="btn-unc-adr" onclick="VL_UI.reviveAdrenaline()">Адреналин</button>
     </div>
   </div>
-  <script src="items_db.js?v=2"></script>
-  <script src="svg_icons.js?v=2"></script>
-  <script src="state.js?v=2"></script>
-  <script src="world_engine.js?v=2"></script>
-  <script src="station.js?v=2"></script>
-  <script src="hospital.js?v=2"></script>
-  <script src="taxi_system.js?v=2"></script>
-  <script src="character_render.js?v=2"></script>
-  <script src="documents_ui.js?v=2"></script>
-  <script src="phone_system.js?v=2"></script>
-  <script src="ui_systems.js?v=2"></script>
+  <script src="items_db.js?v=4"></script>
+  <script src="svg_icons.js?v=4"></script>
+  <script src="state.js?v=4"></script>
+  <script src="world_engine.js?v=4"></script>
+  <script src="station.js?v=4"></script>
+  <script src="hospital.js?v=4"></script>
+  <script src="umvd.js?v=4"></script>
+  <script src="taxi_system.js?v=4"></script>
+  <script src="character_render.js?v=4"></script>
+  <script src="documents_ui.js?v=4"></script>
+  <script src="phone_system.js?v=4"></script>
+  <script src="ui_systems.js?v=4"></script>
   <script>
     document.getElementById('hud-seagull-slot').innerHTML = VL_ICONS.seagull;
     document.getElementById('hud-ico-burger').innerHTML = VL_ICONS.burger;
@@ -391,6 +292,9 @@
       }
       if (e.code === 'Enter') {
         if (VL_TAXI.promptOpen) { VL_TAXI.acceptBoarding(); return; }
+        if (VL_STATE.location === 'umvd_interior' && !VL_STATE.ui.activeModal && Math.abs(VL_STATE.player.x - canvas.width * 0.5) < 110) {
+          VL_STATE.ui.activeModal = 'umvd_duty'; VL_UI.renderModals(); return;
+        }
         if (VL_UI.shopPromptOpen) { VL_UI.shopPromptOpen = false; VL_STATE.ui.activeModal = 'shop'; VL_UI.renderModals(); }
         else { const pending = VL_STATE.phone.sms.find(s => s.pendingPayment); if (pending) VL_PHONE.resolveSmsPayment(pending.id, true); }
       }
@@ -443,9 +347,11 @@
       if (p.isJumping) { p.y += p.vy; p.vy -= 0.55; if (p.y <= 0) { p.y = 0; p.vy = 0; p.isJumping = false; } }
       if (VL_STATE.location === 'hospital_ward' && VL_STATE.stats.hp < 100) VL_STATE.stats.hp = Math.min(100, VL_STATE.stats.hp + 0.04);
       ctx.clearRect(0, 0, w, h);
-      if (VL_STATE.location.startsWith('hospital_')) VL_HOSPITAL.render(ctx, w, h); else VL_SCENE.render(ctx, w, h);
+      if (VL_STATE.location.startsWith('hospital_')) VL_HOSPITAL.render(ctx, w, h);
+      else if (VL_STATE.location.startsWith('umvd_')) VL_UMVD.render(ctx, w, h);
+      else VL_SCENE.render(ctx, w, h);
       VL_TAXI.updateAndDraw(ctx, w, h);
-      const groundMap = { station_square: h * 0.64 + 14, station_interior: h * 0.72 + 16, station_platform_1: h * 0.62 + 18, shop_247: h * 0.74 + 16, hospital_street: h * 0.65 + 14, hospital_hall: h * 0.73 + 16, hospital_ward: h * 0.73 + 16 };
+      const groundMap = { station_square: h * 0.64 + 14, station_interior: h * 0.72 + 16, station_platform_1: h * 0.62 + 18, shop_247: h * 0.74 + 16, hospital_street: h * 0.65 + 14, hospital_hall: h * 0.73 + 16, hospital_ward: h * 0.73 + 16, umvd_street: h * 0.65 + 14, umvd_interior: h * 0.74 + 16 };
       VL_CHAR.drawPerson(ctx, p.x, groundMap[VL_STATE.location] || h * 0.7, 1.05);
       const hint = document.getElementById('vl-interact-hint');
       const inter = !locked ? VL_UI.getNearbyInteractable(w) : null;
