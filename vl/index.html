@@ -244,18 +244,21 @@
       <button id="btn-unc-adr" onclick="VL_UI.reviveAdrenaline()">Адреналин</button>
     </div>
   </div>
-  <script src="items_db.js?v=4"></script>
-  <script src="svg_icons.js?v=4"></script>
-  <script src="state.js?v=4"></script>
-  <script src="world_engine.js?v=4"></script>
-  <script src="station.js?v=4"></script>
-  <script src="hospital.js?v=4"></script>
-  <script src="umvd.js?v=4"></script>
-  <script src="taxi_system.js?v=4"></script>
-  <script src="character_render.js?v=4"></script>
-  <script src="documents_ui.js?v=4"></script>
-  <script src="phone_system.js?v=4"></script>
-  <script src="ui_systems.js?v=4"></script>
+  <script src="items_db.js?v=8"></script>
+  <script src="svg_icons.js?v=8"></script>
+  <script src="state.js?v=8"></script>
+  <script src="world_engine.js?v=8"></script>
+  <script src="station.js?v=8"></script>
+  <script src="hospital.js?v=8"></script>
+  <script src="umvd.js?v=8"></script>
+  <script src="taxi_system.js?v=8"></script>
+    <script src="bank_street.js?v=8"></script>
+  <script src="plaza_interiors.js?v=8"></script>
+  <script src="business_pc.js?v=8"></script>
+  <script src="character_render.js?v=8"></script>
+  <script src="documents_ui.js?v=8"></script>
+  <script src="phone_system.js?v=8"></script>
+  <script src="ui_systems.js?v=8"></script>
   <script>
     document.getElementById('hud-seagull-slot').innerHTML = VL_ICONS.seagull;
     document.getElementById('hud-ico-burger').innerHTML = VL_ICONS.burger;
@@ -291,6 +294,11 @@
         if (inter) inter.action();
       }
       if (e.code === 'Enter') {
+                const nearEnter = VL_UI.getNearbyInteractable(canvas.width);
+        if (nearEnter && !VL_STATE.ui.activeModal && !VL_TAXI.promptOpen && !VL_UI.shopPromptOpen) {
+          nearEnter.action();
+          return;
+        }
         if (VL_TAXI.promptOpen) { VL_TAXI.acceptBoarding(); return; }
         if (VL_STATE.location === 'umvd_interior' && !VL_STATE.ui.activeModal && Math.abs(VL_STATE.player.x - canvas.width * 0.5) < 110) {
           VL_STATE.ui.activeModal = 'umvd_duty'; VL_UI.renderModals(); return;
@@ -342,17 +350,19 @@
         if (VL_UI.keys['KeyA'] || VL_UI.keys['ArrowLeft']) { p.x -= spd; p.facing = -1; moving = true; }
         if (VL_UI.keys['KeyD'] || VL_UI.keys['ArrowRight']) { p.x += spd; p.facing = 1; moving = true; }
         p.x = Math.max(40, Math.min(w - 40, p.x));
-        if (moving) { p.walkFrame += p.isRunning ? 0.25 : 0.16; p.activeAnim = null; } else p.walkFrame = 0;
+        if (moving) { p.walkFrame += p.isRunning ? 0.25 : 0.16; p.activeAnim = null; VL_STATE.isSitting = false; } else p.walkFrame = 0;
       }
       if (p.isJumping) { p.y += p.vy; p.vy -= 0.55; if (p.y <= 0) { p.y = 0; p.vy = 0; p.isJumping = false; } }
       if (VL_STATE.location === 'hospital_ward' && VL_STATE.stats.hp < 100) VL_STATE.stats.hp = Math.min(100, VL_STATE.stats.hp + 0.04);
       ctx.clearRect(0, 0, w, h);
-      if (VL_STATE.location.startsWith('hospital_')) VL_HOSPITAL.render(ctx, w, h);
-      else if (VL_STATE.location.startsWith('umvd_')) VL_UMVD.render(ctx, w, h);
-      else VL_SCENE.render(ctx, w, h);
-      VL_TAXI.updateAndDraw(ctx, w, h);
-      const groundMap = { station_square: h * 0.64 + 14, station_interior: h * 0.72 + 16, station_platform_1: h * 0.62 + 18, shop_247: h * 0.74 + 16, hospital_street: h * 0.65 + 14, hospital_hall: h * 0.73 + 16, hospital_ward: h * 0.73 + 16, umvd_street: h * 0.65 + 14, umvd_interior: h * 0.74 + 16 };
-      VL_CHAR.drawPerson(ctx, p.x, groundMap[VL_STATE.location] || h * 0.7, 1.05);
+          if (VL_STATE.location === 'bank_plaza_street' || VL_STATE.location === 'dvbank_interior') VL_BANK_STREET.render(ctx, w, h);
+    else if (VL_STATE.location.startsWith('plaza_')) VL_PLAZA_INTERIORS.render(ctx, w, h);
+    else if (VL_STATE.location.startsWith('hospital_')) VL_HOSPITAL.render(ctx, w, h);
+    else if (VL_STATE.location.startsWith('umvd_')) VL_UMVD.render(ctx, w, h);
+    else VL_SCENE.render(ctx, w, h);
+    VL_TAXI.updateAndDraw(ctx, w, h);
+    const groundMap = { station_square: h * 0.64 + 14, station_interior: h * 0.72 + 16, station_platform_1: h * 0.62 + 18, shop_247: h * 0.74 + 16, hospital_street: h * 0.65 + 14, hospital_hall: h * 0.73 + 16, hospital_ward: h * 0.73 + 16, umvd_street: h * 0.65 + 14, umvd_interior: h * 0.74 + 16, bank_plaza_street: h * 0.65 + 14 };
+    VL_CHAR.drawPerson(ctx, p.x, groundMap[VL_STATE.location] || h * 0.74 + 16, 1.05);
       const hint = document.getElementById('vl-interact-hint');
       const inter = !locked ? VL_UI.getNearbyInteractable(w) : null;
       if (inter) { hint.style.display = 'block'; hint.textContent = inter.label; } else hint.style.display = 'none';
