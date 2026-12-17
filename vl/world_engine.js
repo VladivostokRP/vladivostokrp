@@ -17,8 +17,10 @@ window.VL_WORLD = {
     return 'autumn';
   },
 
-  isIndoors: function() {
-    return ['station_interior', 'shop_247', 'hospital_hall', 'hospital_ward', 'umvd_interior'].includes(VL_STATE.location);
+   isIndoors: function() {
+    const loc = VL_STATE.location;
+    if (loc.startsWith('plaza_')) return true;
+    return ['station_interior', 'shop_247', 'hospital_hall', 'hospital_ward', 'umvd_interior', 'dvbank_interior'].includes(loc);
   },
 
   getTimeOfDay: function() {
@@ -130,6 +132,9 @@ window.VL_WORLD = {
     VL_STATE.weather.daysUntilChange--;
     if (VL_STATE.weather.daysUntilChange <= 0) {
       this.rollWeather();
+    }
+    if (window.VL_BIZ && typeof VL_BIZ.onDailyTick === 'function') {
+      VL_BIZ.onDailyTick();
     }
   },
   onGameHourPassed: function() {
