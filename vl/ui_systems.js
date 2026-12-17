@@ -175,6 +175,47 @@ window.VL_UI = {
       if (Math.abs(px - 72) < 55) return { label: 'Выйти на улицу [E]', action: () => { VL_STATE.location = 'umvd_street'; VL_STATE.player.x = Math.max(40, w * 0.12) + 65; } };
       if (Math.abs(px - (w * 0.5)) < 110) return { label: 'Дежурная часть УМВД [E / Enter]', action: () => { VL_STATE.ui.activeModal = 'umvd_duty'; this.renderModals(); } };
     }
+        } else if (loc === 'bank_plaza_street') {
+      const bw = Math.min(430, w * 0.44);
+      const dvbDoorX = 24 + bw * 0.44 + 29;
+      const px = 24 + bw + 34;
+      const pw = Math.max(300, w - px - 24);
+      const plazaDoorX = px + pw * 0.42 + 31;
+      if (Math.abs(px - dvbDoorX) < 65) return { label: 'Войти в Дальневосточный Банк [E / Enter]', action: () => { VL_STATE.location = 'dvbank_interior'; VL_STATE.player.x = 68; } };
+      if (Math.abs(px - plazaDoorX) < 65) return { label: 'Войти в ТОЦ «PLAZMA» [E / Enter]', action: () => { VL_STATE.location = 'plaza_hall'; VL_STATE.player.x = 72; } };
+    } else if (loc === 'dvbank_interior') {
+      if (Math.abs(px - 67) < 55) return { label: 'Выйти на улицу [E / Enter]', action: () => { VL_STATE.location = 'bank_plaza_street'; VL_STATE.player.x = 220; } };
+      if (Math.abs(px - 165) < 50) return { label: VL_STATE.isSitting ? 'Встать с дивана [E / Enter]' : 'Присесть на диван [E / Enter]', action: () => { VL_STATE.isSitting = !VL_STATE.isSitting; VL_STATE.sittingChairType = VL_STATE.isSitting ? 'sofa' : null; } };
+      if (Math.abs(px - 230) < 35) return { label: 'Попить воды из кулера (+1% сытости) [E]', action: () => { VL_STATE.stats.satiety = Math.min(100, VL_STATE.stats.satiety + 1); this.showToast('Вы выпили прохладной воды (+1% сытости)'); } };
+      if (Math.abs(px - w * 0.5) < 145) return { label: 'Окно обслуживания ДВБанка [E / Enter]', action: () => { VL_BIZ.ensureState(); VL_STATE.ui.activeModal = 'dvb_menu'; this.renderModals(); } };
+    } else if (loc === 'plaza_hall') {
+      if (Math.abs(px - 73) < 55) return { label: 'Выйти на улицу [E / Enter]', action: () => { VL_STATE.location = 'bank_plaza_street'; VL_STATE.player.x = w - 220; } };
+      if (Math.abs(px - 186) < 48) return { label: VL_STATE.isSitting ? 'Встать с дивана [E / Enter]' : 'Присесть на диван [E / Enter]', action: () => { VL_STATE.isSitting = !VL_STATE.isSitting; VL_STATE.sittingChairType = VL_STATE.isSitting ? 'sofa' : null; } };
+      if (Math.abs(px - 260) < 32) return { label: 'Попить воды из кулера (+1% сытости) [E]', action: () => { VL_STATE.stats.satiety = Math.min(100, VL_STATE.stats.satiety + 1); this.showToast('Вы выпили воды из кулера (+1% сытости)'); } };
+      if (Math.abs(px - w * 0.5) < 115) return { label: 'Регистратура ТОЦ «PLAZMA» [E / Enter]', action: () => { VL_STATE.ui.activeModal = 'plaza_reg'; this.renderModals(); } };
+      if (px > w - 225) return { label: 'Вызвать лифт ТОЦ «PLAZMA» [E / Enter]', action: () => { VL_STATE.ui.activeModal = 'plaza_lift'; this.renderModals(); } };
+    } else if (loc.startsWith('plaza_office_')) {
+      const id = Number(loc.replace('plaza_office_', ''));
+      const leftDoorX = id >= 201 && id <= 205 ? (w - Math.min(w - 80, 560)) * 0.5 + 59 : 65;
+      if (Math.abs(px - leftDoorX) < 55) return { label: 'Выйти в холл / к лифту [E / Enter]', action: () => { VL_STATE.location = 'plaza_hall'; VL_STATE.player.x = w - 160; } };
+      if (id >= 101 && id <= 105) {
+        if (Math.abs(px - (w - 221)) < 65) return { label: 'Касса магазина [E / Enter]', action: () => { VL_STATE.ui.activeModal = 'plaza_shop_cash'; VL_BIZ.activeShopOfficeId = id; this.renderModals(); } };
+        if (Math.abs(px - (w - 79)) < 55) return { label: 'Войти в кабинет ДИРЕКТОРА [E / Enter]', action: () => { VL_STATE.location = 'plaza_director_' + id; VL_STATE.player.x = 75; } };
+      }
+    } else if (loc.startsWith('plaza_director_')) {
+      const id = Number(loc.replace('plaza_director_', ''));
+      if (Math.abs(px - 71) < 55) return { label: 'Выйти из кабинета в зал [E / Enter]', action: () => { VL_STATE.isSitting = false; VL_STATE.sittingChairType = null; VL_STATE.location = 'plaza_office_' + id; VL_STATE.player.x = w - 95; } };
+      if (Math.abs(px - (w * 0.54 + 60)) < 65) return {
+        label: VL_STATE.isSitting ? 'Встать из-за стола директора [E / Enter]' : 'Сесть в кресло директора [E / Enter]',
+        action: () => {
+          VL_STATE.isSitting = !VL_STATE.isSitting;
+          VL_STATE.sittingChairType = VL_STATE.isSitting ? 'director' : null;
+          VL_STATE.sittingOfficeId = VL_STATE.isSitting ? id : null;
+          this.showToast(VL_STATE.isSitting ? 'Вы сели за стол директора. Откройте меню [Q] → Рабочий Компьютер.' : 'Вы встали из-за стола.');
+        }
+      };
+      if (Math.abs(px - (w - 81)) < 50) return { label: 'Открыть личный сейф [E / Enter]', action: () => { VL_BIZ.openSafe(id); } };
+    }
     return null;
   },
   checkoutShop: function(placeTitle) {
@@ -510,12 +551,13 @@ window.VL_UI = {
           <div class="win-foot"><button class="btn-gray" onclick="VL_UI.toggleModal('anims')">Закрыть</button></div>
         </div>
       `;
-    } else if (m === 'radial') {
+       } else if (m === 'radial') {
+      const isDirDesk = VL_STATE.isSitting && VL_STATE.sittingChairType === 'director';
       layer.innerHTML = `
         <div class="radial-wrap" onclick="VL_UI.toggleModal('radial')">
           <div class="radial-ring" onclick="event.stopPropagation()">
             <button class="rad-sec rad-top" onclick="VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_PHONE.open()">${VL_ICONS.phone}<span>Телефон</span></button>
-            <div class="rad-sec rad-right empty">Пусто</div>
+            ${isDirDesk ? `<button class="rad-sec rad-right" style="border-color:#38BDF8;background:#0284C7" onclick="VL_STATE.ui.activeModal=null;VL_UI.renderModals();VL_BIZ.openDirectorPc(${VL_STATE.sittingOfficeId})"><span>Рабочий Компьютер</span></button>` : `<div class="rad-sec rad-right empty">Пусто</div>`}
             <div class="rad-sec rad-bottom empty">Пусто</div>
             <div class="rad-sec rad-left empty">Пусто</div>
             <button class="rad-center" onclick="VL_UI.toggleModal('radial')">Закрыть<br><small>[Q]</small></button>
@@ -595,6 +637,17 @@ window.VL_UI = {
           <div class="win-foot"><button class="btn-gray" onclick="VL_UI.toggleModal('umvd_unreg_car')">Закрыть</button></div>
         </div>
       `;
+    }
+        } else if (m && m.startsWith('dvb_')) {
+      layer.innerHTML = VL_BIZ.renderDvbModals(m);
+    } else if (m === 'plaza_reg' || m === 'plaza_lift') {
+      layer.innerHTML = VL_BIZ.renderPlazaModals(m);
+    } else if (m === 'office_safe') {
+      layer.innerHTML = VL_BIZ.renderSafeAndCashier(m);
+    } else if (m === 'plaza_shop_cash') {
+      layer.innerHTML = VL_BIZ.renderOwnShopCashier(VL_BIZ.activeShopOfficeId);
+    } else if (m === 'director_pc') {
+      layer.innerHTML = VL_BIZ.renderDirectorPc();
     }
   }
 };
