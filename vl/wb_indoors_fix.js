@@ -48,32 +48,40 @@
     };
   }
 
-  // 4. Управление предметами WB (надеть, снять, использовать) и Меню Дома
+    // 4. Управление предметами WB (надеть, снять, использовать, открыть сумку) и Меню Дома
   window.VL_WB_FIX = {
     syncResidence: syncResidenceInPassport,
 
-    useOrEquipWbItem: function(invIdx) {
-      const it = VL_STATE.inventory[invIdx];
+    handleSelectedWbItem: function(invIdx) {
+      const idx = invIdx !== undefined && invIdx !== null ? invIdx : VL_STATE.ui.selectedSlot;
+      const it = VL_STATE.inventory[idx];
       const db = it && window.VL_ITEMS_DB && VL_ITEMS_DB[it.id];
-      if (!db || !db.wbMeta) return;
+      if (!db || !db.wbMeta) return false;
 
+      // 1. Канцелярия — использовать
       if (db.wbMeta.wbCat === 'Канцелярия' || db.category === 'stationery') {
         VL_STATE.stats.energy = Math.min(100, VL_STATE.stats.energy + 3);
         VL_UI.showToast(`Вы использовали: ${db.name} (+3% бодрости)`);
         VL_UI.renderModals();
-        return;
+        return true;
       }
 
+      // 2. Одежда, обувь, шапка, аксессуар или рюкзак/сумка — надеть на персонажа
       const slotMap = { top: 'top', bottom: 'bottom', shoes: 'shoes', head: 'hat', acc: 'acc', bag: 'bag' };
       const eqKey = slotMap[db.wbMeta.slot] || db.wbMeta.slot || 'top';
       if (!VL_STATE.equipped) VL_STATE.equipped = {};
       const prev = VL_STATE.equipped[eqKey];
       VL_STATE.equipped[eqKey] = it;
-      VL_STATE.inventory.splice(invIdx, 1);
+      VL_STATE.inventory.splice(idx, 1);
       if (prev) VL_STATE.inventory.push(prev);
       VL_STATE.ui.selectedSlot = null;
       VL_UI.showToast(`Надето: ${db.name}`);
       VL_UI.renderModals();
+      return true;
+    },
+
+    useOrEquipWbItem: function(invIdx) {
+      this.handleSelectedWbItem(invIdx);
     },
 
     unequipExtraSlot: function(eqKey) {
@@ -197,7 +205,50 @@
         </div>`;
     }
   };
-  // 5. Подключаем "МЕНЮ ДОМА" в круговое меню Q (внутри квартиры) + кнопки WB в Инвентарь и Одежду
+    // 5. Перехват стандартной кнопки использования в инвентаре + автообновление кнопок при выборе слота
+  function injectWbInventoryButtons() {
+    if (VL_STATE.ui.activeModal !== 'inventory') return;
+    const idx = VL_STATE.ui.selectedSlot;
+    if (idx === null || idx === undefined) return;
+    const it = VL_STATE.inventory[idx];
+    const db = it && window.VL_ITEMS_DB && VL_ITEMS_DB[it.id];
+    const bar = document.querySelector('.inv-act-bar');
+    if (!db || !db.wbMeta || !bar) return;
+
+    const oldBtn = document.getElementById('btn-wb-act');
+    if (oldBtn) oldBtn.remove();
+    const oldBagBtn = document.getElementById('btn-wb-bag');
+    if (oldBagBtn) oldBagBtn.remove();
+
+    const isStat = db.wbMeta.wbCat === 'Канцелярия' || db.category === 'stationery';
+    const btnText = isStat ? 'Использовать' : 'Надеть';
+    bar.insertAdjacentHTML(
+      'afterbegin',
+      `<button id="btn-wb-act" class="btn-green" onclick="VL_WB_FIX.handleSelectedWbItem(${idx})">${btnText}</button>`
+    );
+
+    if (db.bagSlots) {
+      bar.insertAdjacentHTML(
+        'afterbegin',
+        `<button id="btn-wb-bag" class="btn-blue" onclick="VL_WB_APT.activeBagIdx=${idx};VL_STATE.ui.activeModal='bag_storage';VL_UI.renderModals()">Открыть сумку (${(it.bagItems || []).length}/${db.bagSlots})</button>`
+      );
+    }
+  }
+
+  // Перехват стандартного метода VL_UI.useSelectedItem (если он есть в базовом ui_systems.js)
+  if (window.VL_UI && typeof VL_UI.useSelectedItem === 'function') {
+    const origUseSel = VL_UI.useSelectedItem.bind(VL_UI);
+    VL_UI.useSelectedItem = function() {
+      if (VL_WB_FIX.handleSelectedWbItem(VL_STATE.ui.selectedSlot)) return;
+      return origUseSel();
+    };
+  }
+
+  // Авто-подстановка кнопок при любом клике по слоту в инвентаре
+  document.addEventListener('click', function() {
+    setTimeout(injectWbInventoryButtons, 10);
+  });
+
   const prevRenderModals = VL_UI.renderModals.bind(VL_UI);
   VL_UI.renderModals = function() {
     const m = VL_STATE.ui.activeModal;
@@ -207,27 +258,13 @@
     }
 
     prevRenderModals();
+    injectWbInventoryButtons();
 
     if (m === 'radial' && (VL_STATE.location || '').indexOf('apt_') === 0) {
       const bottomSlot = document.querySelector('.rad-bottom');
       if (bottomSlot) {
         const houseSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>';
         bottomSlot.outerHTML = `<button class="rad-sec rad-bottom" style="border-color:#38BDF8" onclick="VL_STATE.ui.activeModal='house_menu';VL_UI.renderModals()">${houseSvg}<span>Меню дома</span></button>`;
-      }
-    }
-
-    if (m === 'inventory' && VL_STATE.ui.selectedSlot !== null) {
-      const idx = VL_STATE.ui.selectedSlot;
-      const it = VL_STATE.inventory[idx];
-      const db = it && window.VL_ITEMS_DB && VL_ITEMS_DB[it.id];
-      const bar = document.querySelector('.inv-act-bar');
-      if (db && db.wbMeta && bar && !document.getElementById('btn-wb-act')) {
-        const isStat = db.wbMeta.wbCat === 'Канцелярия' || db.category === 'stationery';
-        const btnText = isStat ? 'Использовать' : 'Надеть';
-        bar.insertAdjacentHTML(
-          'afterbegin',
-          `<button id="btn-wb-act" class="btn-green" onclick="VL_WB_FIX.useOrEquipWbItem(${idx})">${btnText}</button>`
-        );
       }
     }
 
