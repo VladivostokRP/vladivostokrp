@@ -238,4 +238,74 @@
     VL_DOCS.openDocument = function(docType, extra) { syncResidenceInPassport(); return origOpenDoc(docType, extra); };
   }
   syncResidenceInPassport();
+    if (window.VL_WB_CATALOG) {
+    VL_WB_CATALOG.drawEquippedOverlay = function(ctx, x, y, scale) {
+      if (!window.VL_STATE || !VL_STATE.equipped) return;
+      const eq = VL_STATE.equipped;
+      const p = VL_STATE.player;
+      const sc = scale || 1;
+      const getMeta = (k) => { const it = eq[k]; const db = it && VL_ITEMS_DB[it.id]; return db && db.wbMeta ? db.wbMeta : null; };
+      const topM = getMeta('top'), botM = getMeta('bottom'), shoeM = getMeta('shoes');
+      const headM = getMeta('hat') || getMeta('head'), accM = getMeta('acc'), bagM = getMeta('bag');
+      if (!topM && !botM && !shoeM && !headM && !accM && !bagM) return;
+
+      ctx.save();
+      ctx.translate(x, y - (p.y || 0));
+      ctx.scale(sc, sc);
+      const dir = p.facing || 1;
+      const cr = (p.isCrouching || VL_STATE.isSitting || p.activeAnim === 'sit_chair') ? 12 : 0;
+      const swing = Math.sin(p.walkFrame || 0) * 5;
+
+      // Рюкзак / сумка за спиной
+      if (bagM) {
+        ctx.fillStyle = bagM.color; ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(dir === 1 ? -19 : 7, -96 + cr, 12, 28, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = bagM.trim; ctx.fillRect(dir === 1 ? -17 : 9, -82 + cr, 8, 9);
+      }
+      // Штаны / джинсы (с анимацией шага)
+      if (botM) {
+        ctx.fillStyle = botM.color;
+        ctx.fillRect(-9 + swing * 0.5, -54 + cr, 8, 44 - cr * 0.6);
+        ctx.fillRect(1 - swing * 0.5, -54 + cr, 8, 44 - cr * 0.6);
+        if (botM.sub === 'cargo') { ctx.fillStyle = botM.trim; ctx.fillRect(-10 + swing * 0.5, -38 + cr, 4, 8); ctx.fillRect(6 - swing * 0.5, -38 + cr, 4, 8); }
+      }
+      // Обувь
+      if (shoeM) {
+        ctx.fillStyle = shoeM.color;
+        ctx.beginPath(); ctx.roundRect(-10 + swing * 0.6, -11, 11, 11, 2.5); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(0 - swing * 0.6, -11, 11, 11, 2.5); ctx.fill();
+        ctx.fillStyle = shoeM.trim; ctx.fillRect(-10 + swing * 0.6, -3, 11, 2.5); ctx.fillRect(0 - swing * 0.6, -3, 11, 2.5);
+      }
+      // Верхняя одежда (полностью закрывает плечи, грудь и рукава)
+      if (topM) {
+        const bulk = (topM.sub === 'puffer' || topM.sub === 'parka') ? 2.5 : 0;
+        ctx.fillStyle = topM.color;
+        // Рукава
+        ctx.beginPath(); ctx.roundRect(-17 - bulk, -98 + cr - swing * 0.4, 7 + bulk, 36, 3.5); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(10, -98 + cr + swing * 0.4, 7 + bulk, 36, 3.5); ctx.fill();
+        // Торс от шеи (-100) до пояса (-52)
+        ctx.beginPath(); ctx.roundRect(-12 - bulk, -100 + cr, 24 + bulk * 2, 48, 5); ctx.fill();
+        if (topM.sub === 'puffer') {
+          ctx.strokeStyle = topM.trim; ctx.lineWidth = 1.2;
+          for (let py = -90 + cr; py < -56 + cr; py += 9) { ctx.beginPath(); ctx.moveTo(-12, py); ctx.lineTo(12, py); ctx.stroke(); }
+        } else if (topM.sub === 'suit') {
+          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(-4, -100 + cr); ctx.lineTo(4, -100 + cr); ctx.lineTo(0, -78 + cr); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = topM.trim; ctx.fillRect(-1.2, -98 + cr, 2.4, 18);
+        } else if (topM.sub === 'tracksuit' || topM.sub === 'hoodie') {
+          ctx.fillStyle = topM.trim; ctx.fillRect(-11, -98 + cr, 2.5, 44); ctx.fillRect(8.5, -98 + cr, 2.5, 44);
+        }
+      }
+      // Аксессуары и головные уборы
+      if (accM) {
+        if (accM.sub === 'scarf') { ctx.fillStyle = accM.color; ctx.fillRect(-11, -102 + cr, 22, 6); ctx.fillRect(dir === 1 ? 2 : -7, -96 + cr, 5, 16); }
+        else if (accM.sub === 'glasses') { ctx.fillStyle = '#0F172A'; ctx.fillRect(dir === 1 ? 1 : -9, -114 + cr, 8, 4); }
+      }
+      if (headM) {
+        ctx.fillStyle = headM.color; ctx.beginPath(); ctx.arc(0, -116 + cr, 11, Math.PI, 0); ctx.fill();
+        if (headM.sub === 'cap') ctx.fillRect(dir === 1 ? 0 : -15, -117 + cr, 15, 3.5);
+        if (headM.sub === 'ushanka') { ctx.fillRect(-12, -116 + cr, 4.5, 11); ctx.fillRect(7.5, -116 + cr, 4.5, 11); }
+      }
+      ctx.restore();
+    };
+  }
 })();
