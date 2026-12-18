@@ -174,14 +174,14 @@ window.VL_UI = {
     } else if (loc === 'umvd_interior') {
       if (Math.abs(px - 72) < 55) return { label: 'Выйти на улицу [E]', action: () => { VL_STATE.location = 'umvd_street'; VL_STATE.player.x = Math.max(40, w * 0.12) + 65; } };
       if (Math.abs(px - (w * 0.5)) < 110) return { label: 'Дежурная часть УМВД [E / Enter]', action: () => { VL_STATE.ui.activeModal = 'umvd_duty'; this.renderModals(); } };
-        } else if (loc === 'bank_plaza_street') {
+    } else if (loc === 'bank_plaza_street') {
       const bw = Math.min(430, w * 0.44);
       const dvbDoorX = 24 + bw * 0.44 + 29;
-      const px = 24 + bw + 34;
-      const pw = Math.max(300, w - px - 24);
-      const plazaDoorX = px + pw * 0.42 + 31;
-      if (Math.abs(px - dvbDoorX) < 65) return { label: 'Войти в Дальневосточный Банк [E / Enter]', action: () => { VL_STATE.location = 'dvbank_interior'; VL_STATE.player.x = 68; } };
-      if (Math.abs(px - plazaDoorX) < 65) return { label: 'Войти в ТОЦ «PLAZMA» [E / Enter]', action: () => { VL_STATE.location = 'plaza_hall'; VL_STATE.player.x = 72; } };
+      const plazaX = 24 + bw + 34;
+      const pw = Math.max(300, w - plazaX - 24);
+      const plazaDoorX = plazaX + pw * 0.42 + 31;
+      if (Math.abs(px - dvbDoorX) < 75) return { label: 'Войти в Дальневосточный Банк [E / Enter]', action: () => { VL_STATE.location = 'dvbank_interior'; VL_STATE.player.x = 68; } };
+      if (Math.abs(px - plazaDoorX) < 75) return { label: 'Войти в ТОЦ «PLAZMA» [E / Enter]', action: () => { VL_STATE.location = 'plaza_hall'; VL_STATE.player.x = 72; } };
     } else if (loc === 'dvbank_interior') {
       if (Math.abs(px - 67) < 55) return { label: 'Выйти на улицу [E / Enter]', action: () => { VL_STATE.location = 'bank_plaza_street'; VL_STATE.player.x = 220; } };
       if (Math.abs(px - 165) < 50) return { label: VL_STATE.isSitting ? 'Встать с дивана [E / Enter]' : 'Присесть на диван [E / Enter]', action: () => { VL_STATE.isSitting = !VL_STATE.isSitting; VL_STATE.sittingChairType = VL_STATE.isSitting ? 'sofa' : null; } };
