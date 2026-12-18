@@ -362,4 +362,112 @@
       Object.assign(VL_STATE.equipped, saved);
     };
   }
+    // 9. Точная анатомическая подгонка всей одежды WB по костям рук, ног, торса и головы персонажа
+  if (window.VL_WB_CATALOG) {
+    VL_WB_CATALOG.drawEquippedOverlay = function(ctx, x, y, scale) {
+      if (!window.VL_STATE || !VL_STATE.equipped) return;
+      const unwrap = (k) => Array.isArray(VL_STATE.equipped[k]) ? VL_STATE.equipped[k][VL_STATE.equipped[k].length - 1] : VL_STATE.equipped[k];
+      const getMeta = (k) => { const it = unwrap(k); const db = it && VL_ITEMS_DB[it.id]; return db && db.wbMeta ? db.wbMeta : null; };
+      const topM = getMeta('top'), botM = getMeta('bottom'), shoeM = getMeta('shoes');
+      const headM = getMeta('hat') || getMeta('head'), accM = getMeta('acc'), bagM = getMeta('bag');
+      if (!topM && !botM && !shoeM && !headM && !accM && !bagM) return;
+
+      const p = VL_STATE.player;
+      const sc = scale || 1;
+      const dir = p.facing || 1;
+      const cr = (p.isCrouching || VL_STATE.isSitting || p.activeAnim === 'sit_chair') ? 14 : 0;
+      const step = Math.sin(p.walkFrame || 0) * 9;
+
+      ctx.save();
+      ctx.translate(x, y - (p.y || 0));
+      ctx.scale(sc, sc);
+
+      // 1. Рюкзак / сумка за спиной
+      if (bagM) {
+        ctx.fillStyle = bagM.color; ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(dir === 1 ? -17 : 5, -90 + cr, 12, 26, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = bagM.trim; ctx.fillRect(dir === 1 ? -15 : 7, -77 + cr, 8, 8);
+      }
+
+      // 2. Штаны / джинсы (строго вдоль левой и правой ноги при шаге)
+      if (botM) {
+        ctx.strokeStyle = botM.color;
+        ctx.lineWidth = 8.5;
+        ctx.lineCap = 'round';
+        // Левая и правая штанины от пояса (-52) до щиколотки (-9)
+        ctx.beginPath(); ctx.moveTo(-4, -52 + cr); ctx.lineTo(-5 - step, -9); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(4, -52 + cr); ctx.lineTo(5 + step, -9); ctx.stroke();
+        // Пояс
+        ctx.fillStyle = botM.color;
+        ctx.fillRect(-9, -56 + cr, 18, 7);
+      }
+
+      // 3. Обувь (строго на стопах левой и правой ноги)
+      if (shoeM) {
+        [
+          { fx: -5 - step, fy: -9 },
+          { fx: 5 + step, fy: -9 }
+        ].forEach(ft => {
+          ctx.fillStyle = shoeM.color;
+          ctx.beginPath();
+          ctx.roundRect(dir === 1 ? ft.fx - 4 : ft.fx - 8, ft.fy - 2, 12, 9, 2.5);
+          ctx.fill();
+          ctx.fillStyle = shoeM.trim;
+          ctx.fillRect(dir === 1 ? ft.fx - 4 : ft.fx - 8, ft.fy + 5, 12, 2.5);
+        });
+      }
+
+      // 4. Верх (пуховик, куртка, костюм, худи, футболка — ровно по плечам -92 и до пояса -50)
+      if (topM) {
+        const bulk = (topM.sub === 'puffer' || topM.sub === 'parka') ? 2 : 0;
+        // Рукава по траектории рук
+        ctx.strokeStyle = topM.color;
+        ctx.lineWidth = 7 + bulk;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-11, -89 + cr); ctx.lineTo(-13 + step * 0.6, -58 + cr); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(11, -89 + cr); ctx.lineTo(13 - step * 0.6, -58 + cr); ctx.stroke();
+
+        // Торс
+        ctx.fillStyle = topM.color;
+        ctx.beginPath(); ctx.roundRect(-10 - bulk, -93 + cr, 20 + bulk * 2, 43, 4.5); ctx.fill();
+
+        if (topM.sub === 'puffer') {
+          ctx.strokeStyle = topM.trim; ctx.lineWidth = 1.1;
+          for (let py = -84 + cr; py < -54 + cr; py += 8) {
+            ctx.beginPath(); ctx.moveTo(-10 - bulk, py); ctx.lineTo(10 + bulk, py); ctx.stroke();
+          }
+        } else if (topM.sub === 'suit') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.moveTo(-3.5, -93 + cr); ctx.lineTo(3.5, -93 + cr); ctx.lineTo(0, -74 + cr); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = topM.trim; ctx.fillRect(-1, -91 + cr, 2, 15);
+        } else if (topM.sub === 'tracksuit' || topM.sub === 'hoodie') {
+          ctx.fillStyle = topM.trim;
+          ctx.fillRect(-9, -91 + cr, 2, 39);
+          ctx.fillRect(7, -91 + cr, 2, 39);
+        }
+      }
+
+      // 5. Аксессуары и головной убор (строго на макушке, не закрывая глаза)
+      if (accM) {
+        if (accM.sub === 'scarf') {
+          ctx.fillStyle = accM.color;
+          ctx.fillRect(-9, -95 + cr, 18, 5);
+          ctx.fillRect(dir === 1 ? 2 : -6, -90 + cr, 4.5, 14);
+        } else if (accM.sub === 'glasses') {
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(dir === 1 ? 1 : -8, -108 + cr, 7, 3.5);
+        }
+      }
+      if (headM) {
+        ctx.fillStyle = headM.color;
+        ctx.beginPath(); ctx.arc(0, -113 + cr, 10.2, Math.PI, 0); ctx.fill();
+        if (headM.sub === 'cap') ctx.fillRect(dir === 1 ? 0 : -14, -114 + cr, 14, 3);
+        if (headM.sub === 'ushanka') {
+          ctx.fillRect(-11, -113 + cr, 4, 10);
+          ctx.fillRect(7, -113 + cr, 4, 10);
+        }
+      }
+      ctx.restore();
+    };
+  }
 })();
