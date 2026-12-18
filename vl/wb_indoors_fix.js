@@ -308,4 +308,58 @@
       ctx.restore();
     };
   }
+    // 8. Совместимость VL_STATE.equipped с массивами слотов базового движка (top, bottom, shoes, hat)
+  ['top', 'bottom', 'shoes', 'hat'].forEach(k => {
+    if (VL_STATE.equipped && VL_STATE.equipped[k] && !Array.isArray(VL_STATE.equipped[k])) {
+      VL_STATE.equipped[k] = [VL_STATE.equipped[k]];
+    }
+  });
+
+  VL_WB_FIX.handleWbItem = function(invIdx) {
+    const idx = invIdx >= 0 ? invIdx : this.getSelectedInvIndex();
+    const it = VL_STATE.inventory[idx];
+    const db = it && window.VL_ITEMS_DB && VL_ITEMS_DB[it.id];
+    if (!db || !db.wbMeta) return;
+
+    if (db.wbMeta.wbCat === 'Канцелярия' || db.category === 'stationery') {
+      VL_STATE.stats.energy = Math.min(100, VL_STATE.stats.energy + 3);
+      VL_UI.showToast(`Вы использовали: ${db.name} (+3% бодрости)`);
+      return;
+    }
+
+    const slotMap = { top: 'top', bottom: 'bottom', shoes: 'shoes', head: 'hat', acc: 'acc', bag: 'bag' };
+    const eqKey = slotMap[db.wbMeta.slot] || db.wbMeta.slot || 'top';
+    const isArraySlot = ['top', 'bottom', 'shoes', 'hat'].includes(eqKey);
+    if (!VL_STATE.equipped) VL_STATE.equipped = {};
+
+    VL_STATE.inventory.splice(idx, 1);
+    if (isArraySlot) {
+      if (!Array.isArray(VL_STATE.equipped[eqKey])) VL_STATE.equipped[eqKey] = [];
+      while (VL_STATE.equipped[eqKey].length > 0) {
+        VL_STATE.inventory.push(VL_STATE.equipped[eqKey].pop());
+      }
+      VL_STATE.equipped[eqKey].push(it);
+    } else {
+      const prev = VL_STATE.equipped[eqKey];
+      VL_STATE.equipped[eqKey] = it;
+      if (prev) VL_STATE.inventory.push(prev);
+    }
+    VL_UI.showToast(`Надето: ${db.name}`);
+    VL_UI.renderModals();
+  };
+
+  if (window.VL_WB_CATALOG) {
+    const origOverlay = VL_WB_CATALOG.drawEquippedOverlay.bind(VL_WB_CATALOG);
+    VL_WB_CATALOG.drawEquippedOverlay = function(ctx, x, y, scale) {
+      if (!VL_STATE.equipped) return;
+      const unwrap = (k) => Array.isArray(VL_STATE.equipped[k]) ? VL_STATE.equipped[k][VL_STATE.equipped[k].length - 1] : VL_STATE.equipped[k];
+      const saved = { top: VL_STATE.equipped.top, bottom: VL_STATE.equipped.bottom, shoes: VL_STATE.equipped.shoes, hat: VL_STATE.equipped.hat };
+      VL_STATE.equipped.top = unwrap('top');
+      VL_STATE.equipped.bottom = unwrap('bottom');
+      VL_STATE.equipped.shoes = unwrap('shoes');
+      VL_STATE.equipped.hat = unwrap('hat');
+      origOverlay(ctx, x, y, scale);
+      Object.assign(VL_STATE.equipped, saved);
+    };
+  }
 })();
