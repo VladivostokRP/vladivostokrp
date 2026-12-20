@@ -1,118 +1,88 @@
 const CharacterRenderer = {
   draw(ctx, p) {
-    const t = performance.now() * 0.006;
+    const t = performance.now() * 0.0065;
     const isMoving = p.speed > 0.25;
-    const walkPhase = isMoving ? Math.sin(t * (p.sprint ? 1.85 : 1.15)) : 0;
-    const armPhase = isMoving ? Math.cos(t * (p.sprint ? 1.85 : 1.15)) : 0;
-    const crouchOffset = p.crouch ? 12 : 0;
+    const walk = isMoving ? Math.sin(t * (p.sprint ? 1.8 : 1.15)) : 0;
+    const arm = isMoving ? Math.cos(t * (p.sprint ? 1.8 : 1.15)) : 0;
+    const crouchY = p.crouch ? 16 : 0;
 
     ctx.save();
     ctx.translate(p.x, p.y);
 
-    // Контактная тень
-    ctx.fillStyle = 'rgba(0,0,0,0.42)';
-    ctx.beginPath();
-    ctx.ellipse(0, 16, p.crouch ? 21 : 17, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Тень под ногами
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath(); ctx.ellipse(0, 32, p.crouch ? 22 : 17, 7, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Задняя нога (бедро -> голень -> ботинок)
-    this.drawLeg(ctx, -6, 2 - crouchOffset * 0.4, -walkPhase * 12, p.pantsColor || '#1e293b', p.shoeColor || '#0f172a');
+    // Длинные ноги (левая и правая)
+    this.drawLeg(ctx, -6, 2 + crouchY * 0.5, -walk * 16, p.pantsColor || '#1e293b', '#090d16');
+    this.drawLeg(ctx, 6, 2 + crouchY * 0.5, walk * 16, p.pantsColor || '#1e293b', '#090d16');
+
     // Задняя рука
-    this.drawArm(ctx, -13, -34 + crouchOffset, armPhase * 12, p.handsUp, p.aim, p.coatColor || '#0f172a', p.skinColor || '#f1c29b');
-    // Торс с объемом, швами и воротником (под будущую одежду)
-    const torsoTop = -40 + crouchOffset;
-    const torsoH = 38 - crouchOffset * 0.5;
-    const gradTorso = ctx.createLinearGradient(-14, torsoTop, 14, torsoTop + torsoH);
-    gradTorso.addColorStop(0, p.coatColor || '#1e293b');
-    gradTorso.addColorStop(1, '#090d16');
-    ctx.fillStyle = gradTorso;
-    ctx.beginPath();
-    ctx.roundRect(-13, torsoTop, 26, torsoH, [10, 10, 5, 5]);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+    this.drawArm(ctx, -14, -40 + crouchY, arm * 14, p.handsUp, p.aim, p.coatColor || '#334155');
 
-    // Рюкзак за спиной (объемный контур)
-    ctx.fillStyle = p.bagColor || '#334155';
-    ctx.beginPath();
-    ctx.roundRect(-17, torsoTop + 5, 6, torsoH - 12, 3);
-    ctx.fill();
-
-    // Передняя нога
-    this.drawLeg(ctx, 6, 2 - crouchOffset * 0.4, walkPhase * 12, p.pantsColor || '#1e293b', p.shoeColor || '#0f172a');
-    // Шея и голова (черты лица, брови, глаза, волосы/шапка)
-    const headY = -52 + crouchOffset;
-    ctx.fillStyle = p.skinColor || '#f1c29b';
-    ctx.fillRect(-4, headY + 6, 8, 7);
-    ctx.beginPath();
-    ctx.ellipse(0, headY, 9.5, 11.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Глаза и брови
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(-5, headY - 1, 3, 2.2);
-    ctx.fillRect(2, headY - 1, 3, 2.2);
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-6, headY - 4); ctx.lineTo(-2, headY - 5);
-    ctx.moveTo(2, headY - 5); ctx.lineTo(6, headY - 4);
-    ctx.stroke();
-
-    // Головной убор / прическа
+    // Торс (куртка/худи с капюшоном и карманами)
+    const topY = -44 + crouchY;
+    const bodyH = 48 - crouchY * 0.5;
+    ctx.fillStyle = p.coatColor || '#334155';
+    ctx.beginPath(); ctx.roundRect(-14, topY, 28, bodyH, [10, 10, 4, 4]); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+    // Молния и карманы
+    ctx.beginPath(); ctx.moveTo(0, topY + 4); ctx.lineTo(0, topY + bodyH - 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(-11, topY + bodyH - 16, 8, 10);
+    ctx.fillRect(3, topY + bodyH - 16, 8, 10);
+    // Шея и голова
+    const headY = -57 + crouchY;
+    ctx.fillStyle = '#f1c29b';
+    ctx.fillRect(-4, headY + 7, 8, 7);
+    ctx.beginPath(); ctx.ellipse(0, headY, 9.5, 11, 0, 0, Math.PI * 2); ctx.fill();
+    // Глаза
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-5, headY - 1, 2.8, 2.2);
+    ctx.fillRect(2.2, headY - 1, 2.8, 2.2);
+    // Шапка / прическа
     ctx.fillStyle = p.hatColor || '#0f172a';
-    ctx.beginPath();
-    ctx.arc(0, headY - 3, 10.2, Math.PI, 0);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(0, headY - 3, 10.2, Math.PI, 0); ctx.fill();
 
     // Передняя рука
-    this.drawArm(ctx, 13, -34 + crouchOffset, -armPhase * 12, p.handsUp, p.aim, p.coatColor || '#1e293b', p.skinColor || '#f1c29b');
+    this.drawArm(ctx, 14, -40 + crouchY, -arm * 14, p.handsUp, p.aim, p.coatColor || '#334155');
     ctx.restore();
 
-    // Никнейм и ID
+    // Плашка никнейма как на 1 скриншоте
+    const tagY = p.y - 80 + crouchY;
+    const label = `${p.shortName} [${p.id}]`;
     ctx.font = 'bold 12px Segoe UI';
+    const tw = ctx.measureText(label).width + 14;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath(); ctx.roundRect(p.x - tw / 2, tagY - 13, tw, 18, 5); ctx.fill();
+    ctx.fillStyle = p.isFriend ? '#86efac' : '#f8fafc';
     ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.lineWidth = 3;
-    const labelY = p.y - 72 + crouchOffset;
-    ctx.strokeText(`${p.shortName} [${p.id}]`, p.x, labelY);
-    ctx.fillStyle = p.isFriend ? '#86efac' : '#ffffff';
-    ctx.fillText(`${p.shortName} [${p.id}]`, p.x, labelY);
+    ctx.fillText(label, p.x, tagY);
 
-    // Облачко реплики
     if (p.bubbleText && p.bubbleTimer > 0) {
-      ctx.font = '12px Segoe UI';
-      const txt = p.bubbleText.slice(0, 44);
-      const w = Math.min(280, ctx.measureText(txt).width + 22);
-      ctx.fillStyle = 'rgba(9,13,22,0.92)';
-      ctx.beginPath(); ctx.roundRect(p.x - w / 2, labelY - 34, w, 24, 7); ctx.fill();
+      const msg = p.bubbleText.slice(0, 48);
+      const bw = Math.min(310, ctx.measureText(msg).width + 20);
+      ctx.fillStyle = 'rgba(12, 24, 36, 0.94)';
+      ctx.beginPath(); ctx.roundRect(p.x - bw / 2, tagY - 40, bw, 23, 6); ctx.fill();
       ctx.fillStyle = '#38bdf8';
-      ctx.fillText(txt, p.x, labelY - 18);
+      ctx.fillText(msg, p.x, tagY - 24);
     }
   },
 
-  drawLeg(ctx, x, y, swing, pantsColor, shoeColor) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(swing * 0.035);
-    ctx.fillStyle = pantsColor;
-    ctx.beginPath(); ctx.roundRect(-4.5, 0, 9, 13, 3); ctx.fill();
-    ctx.fillStyle = shoeColor;
-    ctx.beginPath(); ctx.roundRect(-5, 11, 12, 5.5, 2.5); ctx.fill();
+  drawLeg(ctx, x, y, swing, pants, shoes) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(swing * 0.032);
+    ctx.fillStyle = pants; ctx.beginPath(); ctx.roundRect(-5, 0, 10, 26, 3); ctx.fill();
+    ctx.fillStyle = shoes; ctx.beginPath(); ctx.roundRect(-5.5, 24, 13, 6.5, 3); ctx.fill();
     ctx.restore();
   },
 
-  drawArm(ctx, x, y, swing, handsUp, aim, coatColor, skinColor) {
-    ctx.save();
-    ctx.translate(x, y);
-    if (handsUp) ctx.rotate(-2.65);
+  drawArm(ctx, x, y, swing, handsUp, aim, coat) {
+    ctx.save(); ctx.translate(x, y);
+    if (handsUp) ctx.rotate(-2.7);
     else if (aim) ctx.rotate(-1.35);
     else ctx.rotate(swing * 0.045);
-    ctx.fillStyle = coatColor;
-    ctx.beginPath(); ctx.roundRect(-4, 0, 8, 14, 3.5); ctx.fill();
-    ctx.fillStyle = skinColor;
-    ctx.beginPath(); ctx.arc(0, 16, 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = coat; ctx.beginPath(); ctx.roundRect(-4.5, 0, 9, 22, 4); ctx.fill();
+    ctx.fillStyle = '#f1c29b'; ctx.beginPath(); ctx.arc(0, 24, 4, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 };
