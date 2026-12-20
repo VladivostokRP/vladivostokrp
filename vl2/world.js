@@ -1,133 +1,156 @@
 const World = {
   width: 2600,
-  height: 1900,
+  height: 1850,
   particles: [],
+  traffic: [],
   colliders: [
-    { x: 540, y: 310, w: 1520, h: 320 }, // Здание ЖД Вокзала
-    { x: 1225, y: 1030, w: 150, h: 110 }, // Постамент памятника Ленину
-    { x: 1860, y: 820, w: 230, h: 115 }, // Павильон кофе/пян-се/шаурма
-    { x: 520, y: 920, w: 280, h: 75 }    // Остановка автобусов и такси
+    { x: 460, y: 240, w: 1520, h: 360 },  // Здание ЖД Вокзала
+    { x: 2040, y: 420, w: 340, h: 180 },  // Магазин 24/7
+    { x: 1660, y: 635, w: 220, h: 65 }    // Остановка автобусов
   ],
   interactables: [
-    { id: 'station_enter', x: 1300, y: 665, r: 72, text: 'Войти в зал ожидания ЖД Вокзала (Тепло)' },
-    { id: 'kiosk_food', x: 1975, y: 965, r: 70, text: 'Купить кофе и пян-се (350 ₽)' },
-    { id: 'atm_use', x: 1085, y: 665, r: 58, text: 'Банкомат Сбер/ВТБ у входа' }
+    { id: 'station_enter', x: 1220, y: 635, r: 75, text: 'Войти в зал ожидания ЖД Вокзала (Согреться)' },
+    { id: 'shop_food', x: 2190, y: 635, r: 75, text: 'Купить горячий обед и кофе в 24/7 (350 ₽)' }
   ],
 
-  initParticles() {
-    this.particles = Array.from({ length: 190 }, () => ({
-      x: Math.random() * this.width,
-      y: Math.random() * this.height,
-      speed: 1.4 + Math.random() * 2.4,
-      r: 1.4 + Math.random() * 2.1
+  init() {
+    this.particles = Array.from({ length: 180 }, () => ({
+      x: Math.random() * this.width, y: Math.random() * this.height,
+      speed: 1.5 + Math.random() * 2.2, r: 1.5 + Math.random() * 2
     }));
+    this.traffic = [
+      { x: 200, y: 1185, dir: 1, speed: 3.1, type: 'bus', color: '#2563eb', route: '№107 Владивосток — Артём' },
+      { x: 1450, y: 1190, dir: 1, speed: 4.4, type: 'car', color: '#dc2626', route: '' },
+      { x: 2200, y: 1110, dir: -1, speed: 4.1, type: 'taxi', color: '#eab308', route: 'ТАКСИ' },
+      { x: 950, y: 1110, dir: -1, speed: 3.8, type: 'car', color: '#1e293b', route: '' }
+    ];
   },
 
   checkCollision(nx, ny, radius = 16) {
-    if (nx < 80 || nx > this.width - 80 || ny < 640 || ny > this.height - 90) return true;
+    if (nx < 80 || nx > this.width - 80 || ny < 610 || ny > 1060) return true;
     return this.colliders.some(c => nx + radius > c.x && nx - radius < c.x + c.w && ny + radius > c.y && ny - radius < c.y + c.h);
   },
-  drawBackdropAndRails(ctx, season, hour) {
+  drawSkyAndGround(ctx, season, hour) {
     const isWinter = season === 'Зима';
-    // Фон за вокзалом: сопки/небо и ЖД-пути
-    ctx.fillStyle = isWinter ? '#94a3b8' : '#334155';
-    ctx.fillRect(0, 0, this.width, 330);
+    // Небо с градиентом и мягким солнцем (как на 1 скрине)
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, 320);
+    if (hour >= 21 || hour <= 5) { skyGrad.addColorStop(0, '#090d16'); skyGrad.addColorStop(1, '#1e293b'); }
+    else { skyGrad.addColorStop(0, '#1e6091'); skyGrad.addColorStop(1, '#90e0ef'); }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, this.width, 320);
 
-    // 3 линии железнодорожных путей и шпалы
-    for (let row = 0; row < 3; row++) {
-      const ry = 175 + row * 42;
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(0, ry, this.width, 18);
-      ctx.fillStyle = '#64748b';
-      for (let x = 0; x < this.width; x += 28) ctx.fillRect(x, ry + 2, 12, 14);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(0, ry + 3, this.width, 3);
-      ctx.fillRect(0, ry + 13, this.width, 3);
-    }
-
-    // Стоящий пригородный поезд / электричка на фоне
-    const tx = 170, ty = 152;
-    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(tx, ty, 680, 62);
-    ctx.fillStyle = '#dc2626'; ctx.fillRect(tx, ty + 42, 680, 12);
-    for (let w = tx + 24; w < tx + 650; w += 56) {
-      ctx.fillStyle = (hour >= 18 || hour <= 7) ? '#fde047' : '#0ea5e9';
-      ctx.fillRect(w, ty + 14, 34, 22);
-    }
-    // Опоры контактной сети
-    ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
-    for (let px = 140; px < this.width; px += 340) {
-      ctx.beginPath(); ctx.moveTo(px, 120); ctx.lineTo(px, 310); ctx.stroke();
-    }
-  },
-  drawGroundAndCars(ctx, season) {
-    const isWinter = season === 'Зима';
-    ctx.fillStyle = isWinter ? '#cbd5e1' : '#475569';
-    ctx.fillRect(0, 330, this.width, this.height - 330);
-
-    // Брусчатка Привокзальной площади
-    const sqX = 430, sqY = 630, sqW = 1740, sqH = 760;
-    ctx.fillStyle = isWinter ? '#94a3b8' : '#64748b';
-    ctx.fillRect(sqX, sqY, sqW, sqH);
-    ctx.strokeStyle = isWinter ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.18)';
+    // Брусчатка Привокзальной площади с фактурными швами
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(0, 600, this.width, 480);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)';
     ctx.lineWidth = 1;
-    for (let x = sqX; x <= sqX + sqW; x += 38) { ctx.beginPath(); ctx.moveTo(x, sqY); ctx.lineTo(x, sqY + sqH); ctx.stroke(); }
-    for (let y = sqY; y <= sqY + sqH; y += 26) { ctx.beginPath(); ctx.moveTo(sqX, y); ctx.lineTo(sqX + sqW, y); ctx.stroke(); }
+    for (let y = 600; y <= 1080; y += 22) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.width, y); ctx.stroke();
+      const shift = (y / 22) % 2 === 0 ? 0 : 20;
+      for (let x = shift; x <= this.width; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 22); ctx.stroke();
+      }
+    }
 
-    // Проезжая часть + автобус + такси + припаркованные машины
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 1390, this.width, 320);
-    ctx.strokeStyle = '#f8fafc'; ctx.setLineDash([30, 24]); ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, 1550); ctx.lineTo(this.width, 1550); ctx.stroke();
+    // Сугробы вдоль бордюра вокзала (зимой)
+    if (isWinter) {
+      ctx.fillStyle = '#f8fafc';
+      for (let sx = 460; sx < 2380; sx += 110) {
+        ctx.beginPath(); ctx.ellipse(sx + 55, 604, 62, 12, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Дорога с желтой пунктирной разметкой и бордюром
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, 1080, this.width, 12);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 1092, this.width, 175);
+    ctx.strokeStyle = '#facc15'; ctx.setLineDash([34, 24]); ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, 1178); ctx.lineTo(this.width, 1178); ctx.stroke();
     ctx.setLineDash([]);
-
-    this.drawCar(ctx, 640, 1435, 190, 56, '#f59e0b', 'АВТОБУС');
-    this.drawCar(ctx, 980, 1315, 92, 42, '#eab308', 'ТАКСИ');
-    this.drawCar(ctx, 1520, 1315, 92, 42, '#e2e8f0', '');
-    this.drawCar(ctx, 1650, 1315, 92, 42, '#334155', '');
-
-    // Остановка и киоск
-    ctx.fillStyle = '#0f172a'; ctx.fillRect(520, 920, 280, 75);
-    ctx.fillStyle = '#38bdf8'; ctx.fillRect(520, 912, 280, 12);
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(1860, 820, 230, 115);
-    ctx.fillStyle = '#ea580c'; ctx.fillRect(1855, 808, 240, 28);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
-    ctx.fillText('КОФЕ • ПЯН-СЕ • ШАУРМА', 1975, 827);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 1267, this.width, 600);
   },
-  drawCar(ctx, x, y, w, h, color, label) {
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x + 4, y + 6, w, h);
-    ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill();
-    ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 12, y + 8, w - 24, h - 16);
-    if (label) {
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Segoe UI'; ctx.textAlign = 'center';
-      ctx.fillText(label, x + w / 2, y + h / 2 + 4);
+  drawStationAndTraffic(ctx, hour) {
+    const x = 460, y = 240, w = 1520, h = 360;
+    // Зеленая фальцевая крыша, башенки и шпили
+    ctx.fillStyle = '#047857';
+    ctx.fillRect(x, y + 40, w, 46);
+    [x + 170, x + w - 170].forEach(tx => {
+      ctx.fillStyle = '#fef3c7'; ctx.fillRect(tx - 55, y + 10, 110, 350);
+      ctx.fillStyle = '#065f46';
+      ctx.beginPath(); ctx.moveTo(tx - 65, y + 10); ctx.lineTo(tx, y - 45); ctx.lineTo(tx + 65, y + 10); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.fillRect(tx - 2, y - 65, 4, 22);
+    });
+
+    // Основной бежево-кремовый фасад с карнизами
+    ctx.fillStyle = '#fef3c7'; ctx.fillRect(x, y + 86, w, h - 86);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y + 145, w, 14); ctx.fillRect(x, y + 255, w, 14);
+
+    // Арочные окна с белыми переплетами
+    for (let wx = x + 35; wx < x + w - 55; wx += 74) {
+      if (wx > 1060 && wx < 1340) continue;
+      ctx.fillStyle = (hour >= 18 || hour <= 7) ? '#fde047' : '#1e3a8a';
+      ctx.beginPath(); ctx.arc(wx + 20, y + 175, 20, Math.PI, 0);
+      ctx.lineTo(wx + 40, y + 255); ctx.lineTo(wx, y + 255); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(wx + 20, y + 155); ctx.lineTo(wx + 20, y + 255); ctx.stroke();
+    }
+
+    // Центральный портал, фронтон с часами и красной вывеской ВЛАДИВОСТОК
+    ctx.fillStyle = '#065f46';
+    ctx.beginPath(); ctx.moveTo(1070, y + 70); ctx.lineTo(1220, y - 15); ctx.lineTo(1370, y + 70); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(1220, y + 36, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1220, y + 36); ctx.lineTo(1220, y + 22); ctx.moveTo(1220, y + 36); ctx.lineTo(1231, y + 36); ctx.stroke();
+
+    ctx.fillStyle = '#fef3c7'; ctx.fillRect(1085, y + 70, 270, 290);
+    ctx.fillStyle = '#dc2626'; ctx.font = '900 24px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('ВЛАДИВОСТОК', 1220, y + 98);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(1140, y + 215, 160, 24);
+    ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px Segoe UI';
+    ctx.fillText('ВОКЗАЛ • ВХОД', 1220, y + 231);
+    ctx.fillStyle = '#78350f'; ctx.fillRect(1155, y + 245, 130, 115);
+    ctx.fillStyle = '#fffbeb'; ctx.fillRect(1165, y + 255, 50, 98); ctx.fillRect(1225, y + 255, 50, 98);
+
+    // Магазин 24/7 справа
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(2040, 420, 340, 180);
+    ctx.fillStyle = '#16a34a'; ctx.fillRect(2052, 434, 316, 36);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px Segoe UI';
+    ctx.fillText('МАГАЗИН 24/7', 2210, 458);
+    ctx.fillStyle = '#0284c7'; ctx.fillRect(2165, 485, 95, 115);
+
+    // Скамейки, урны и фонари на площади
+    [790, 1480].forEach(bx => {
+      ctx.fillStyle = '#78350f'; ctx.fillRect(bx, 575, 76, 16);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(bx + 8, 591, 8, 12); ctx.fillRect(bx + 60, 591, 8, 12);
+    });
+
+    // Живой трафик (автобусы и машины с деталями)
+    for (const v of this.traffic) {
+      v.x += v.dir * v.speed;
+      if (v.dir === 1 && v.x > this.width + 260) v.x = -260;
+      if (v.dir === -1 && v.x < -260) v.x = this.width + 260;
+      this.drawDetailedVehicle(ctx, v);
     }
   },
 
-  drawStationFacade(ctx, hour) {
-    const x = 540, y = 310, w = 1520, h = 320;
-    // Зелено-белый теремной фасад + кирпичная кладка
-    ctx.fillStyle = '#ecfdf5'; ctx.fillRect(x, y + 80, w, h - 80);
-    ctx.fillStyle = '#047857'; ctx.fillRect(x, y + 80, w, 26); ctx.fillRect(x, y + 235, w, 22);
-    // Кокошники и башенки
-    for (let bx = x + 30; bx < x + w - 40; bx += 110) {
-      ctx.fillStyle = '#065f46'; ctx.beginPath(); ctx.arc(bx + 35, y + 80, 32, Math.PI, 0); ctx.fill();
-      if (bx > 1130 && bx < 1430) continue;
-      ctx.fillStyle = (hour >= 18 || hour <= 7) ? '#fef08a' : '#38bdf8';
-      ctx.beginPath(); ctx.arc(bx + 35, y + 165, 22, Math.PI, 0); ctx.lineTo(bx + 57, y + 225); ctx.lineTo(bx + 13, y + 225); ctx.closePath(); ctx.fill();
+  drawDetailedVehicle(ctx, v) {
+    ctx.save();
+    ctx.translate(v.x, v.y);
+    if (v.type === 'bus') {
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(0, 0, 210, 62, 10); ctx.fill();
+      ctx.fillStyle = v.color; ctx.fillRect(0, 36, 210, 22);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(24, 6, 162, 15);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 9px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText(v.route, 105, 17);
+      for (let wx = 18; wx < 185; wx += 32) { ctx.fillStyle = '#38bdf8'; ctx.fillRect(wx, 24, 24, 16); }
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath(); ctx.arc(42, 62, 12, 0, Math.PI * 2); ctx.arc(168, 62, 12, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = v.color; ctx.beginPath(); ctx.roundRect(0, 12, 118, 28, 7); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(22, 0, 70, 18, 8); ctx.fill();
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(28, 3, 26, 11); ctx.fillRect(58, 3, 28, 11);
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath(); ctx.arc(26, 40, 10, 0, Math.PI * 2); ctx.arc(92, 40, 10, 0, Math.PI * 2); ctx.fill();
     }
-    // Центральная башня с часами и гербом
-    ctx.fillStyle = '#065f46'; ctx.fillRect(1200, y - 40, 200, 360);
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(1300, y + 40, 36, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.stroke();
-    // Электронное табло поездов, камеры и банкоматы
-    ctx.fillStyle = '#090d16'; ctx.fillRect(1140, y + 102, 320, 34);
-    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px Segoe UI'; ctx.textAlign = 'center';
-    ctx.fillText('ВОКЗАЛ ВЛАДИВОСТОК • ТАБЛО ПОЕЗДОВ', 1300, y + 124);
-    ctx.fillStyle = '#451a03'; ctx.fillRect(1245, y + 220, 110, 100);
-    // Банкоматы и камеры у входа
-    ctx.fillStyle = '#16a34a'; ctx.fillRect(1065, y + 255, 42, 65);
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(1165, y + 145, 16, 10); ctx.fillRect(1420, y + 145, 16, 10);
-    // Памятник В.И. Ленину
-    ctx.fillStyle = '#7f1d1d'; ctx.fillRect(1235, 1035, 130, 95);
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(1282, 955, 36, 80); ctx.beginPath(); ctx.arc(1300, 942, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 };
