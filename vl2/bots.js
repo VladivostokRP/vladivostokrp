@@ -1,75 +1,60 @@
 const BotManager = {
   bots: [],
+  activeTalker: null,
 
   init() {
     const list = [
-      { id: 11, shortName: 'Артем_Волков', phone: '+7 (914) 552-18-90', x: 1120, y: 820, coatColor: '#1d4ed8', pantsColor: '#0f172a', hatColor: '#1e293b', mood: 'дружелюбный парень с Владивостока, любит поболтать и пошутить' },
-      { id: 24, shortName: 'Максим_Громов', phone: '+7 (924) 710-44-12', x: 1480, y: 890, coatColor: '#18181b', pantsColor: '#27272a', hatColor: '#3f3f46', mood: 'дерзкий пацан с района, сразу огрызается на хамство, но уважает смелых' },
-      { id: 33, shortName: 'Елена_Соколова', phone: '+7 (902) 481-09-33', x: 960, y: 980, coatColor: '#be185d', pantsColor: '#1e293b', hatColor: '#fbcfe8', mood: 'вежливая девушка, ждет поезд, охотно подскажет дорогу' },
-      { id: 47, shortName: 'Виктор_Петрович', phone: '+7 (914) 301-77-65', x: 1710, y: 840, coatColor: '#3f6212', pantsColor: '#1c1917', hatColor: '#713f12', mood: 'бывалый моряк на пенсии, ворчливый но душевный' },
-      { id: 52, shortName: 'Кирилл_Морозов', phone: '+7 (994) 012-88-41', x: 1340, y: 1180, coatColor: '#0369a1', pantsColor: '#0f172a', hatColor: '#334155', mood: 'таксист на перекуре, знает все сплетни города' },
-      { id: 65, shortName: 'Алина_Ким', phone: '+7 (914) 990-23-11', x: 840, y: 830, coatColor: '#7e22ce', pantsColor: '#1e293b', hatColor: '#e9d5ff', mood: 'студентка ДВФУ, веселая и общительная' },
-      { id: 79, shortName: 'Руслан_Тихий', phone: '+7 (924) 615-30-07', x: 1620, y: 1090, coatColor: '#374151', pantsColor: '#111827', hatColor: '#1f2937', mood: 'спокойный работяга, не любит суету и беспредел' }
+      { id: 11, shortName: 'Артем_Волков', keys: ['артем', 'волков'], phone: '+7 (914) 552-18-90', x: 1050, y: 690, coatColor: '#2563eb', pantsColor: '#1e293b', hatColor: '#0f172a', mood: 'веселый парень с Владивостока' },
+      { id: 24, shortName: 'Максим_Громов', keys: ['максим', 'макс', 'громов'], phone: '+7 (924) 710-44-12', x: 1390, y: 740, coatColor: '#18181b', pantsColor: '#27272a', hatColor: '#3f3f46', mood: 'дерзкий пацан с района' },
+      { id: 33, shortName: 'Алина_Ким', keys: ['алина', 'ким'], phone: '+7 (914) 990-23-11', x: 910, y: 780, coatColor: '#be185d', pantsColor: '#1e293b', hatColor: '#fbcfe8', mood: 'общительная студентка ДВФУ' },
+      { id: 47, shortName: 'Виктор_Петрович', keys: ['виктор', 'петрович', 'дед'], phone: '+7 (914) 301-77-65', x: 1560, y: 710, coatColor: '#3f6212', pantsColor: '#1c1917', hatColor: '#713f12', mood: 'бывалый моряк на пенсии' },
+      { id: 52, shortName: 'Дарья_Ковалева', keys: ['дарья', 'даша', 'ковалева'], phone: '+7 (902) 481-09-33', x: 760, y: 690, coatColor: '#7e22ce', pantsColor: '#1e293b', hatColor: '#e9d5ff', mood: 'вежливая жительница города' }
     ];
     this.bots = list.map(b => ({
       ...b, hp: 100, state: 'wander', targetX: b.x, targetY: b.y,
-      timer: 60 + Math.random() * 140, approachCooldown: 0,
-      bubbleText: '', bubbleTimer: 0, speed: 0, crouch: false, aim: false, handsUp: false, isFriend: false
+      timer: 80, talkTimer: 0, bubbleText: '', bubbleTimer: 0,
+      speed: 0, crouch: false, aim: false, handsUp: false, isFriend: false, history: []
     }));
   },
+
   update(player, addChat, triggerIncomingCall) {
     for (const b of this.bots) {
       if (b.bubbleTimer > 0) b.bubbleTimer--;
-      if (b.approachCooldown > 0) b.approachCooldown--;
+      if (b.talkTimer > 0) b.talkTimer--;
+      else if (b.state === 'talking') b.state = 'wander';
+
       const dist = Math.hypot(player.x - b.x, player.y - b.y);
-
-      // ИИ-гражданин сам подходит заговорить
-      if (b.state === 'wander' && dist < 240 && dist > 75 && b.approachCooldown <= 0 && Math.random() < 0.0018) {
-        b.state = 'approach';
-        b.approachCooldown = 2600;
+      if (b.state === 'talking') {
+        b.speed = 0; // Остановился и слушает игрока!
+        continue;
       }
-
-      if (b.state === 'approach') {
-        b.targetX = player.x - 46; b.targetY = player.y + 10;
-        if (dist < 62) {
-          b.state = 'wander';
-          const openers = [
-            'Здарова, земляк! Не подскажешь, который час?',
-            'Привет! Только приехал во Владивосток или местный?',
-            'Слушай, погодка сегодня бодрая, да? Как сам?'
-          ];
-          this.say(b, openers[Math.floor(Math.random() * openers.length)], addChat);
-        }
-      } else if (b.state === 'follow') {
-        if (dist > 65) { b.targetX = player.x - 45; b.targetY = player.y + 12; }
+      if (b.state === 'follow') {
+        if (dist > 65) { b.targetX = player.x - 48; b.targetY = player.y + 10; }
       } else if (b.state === 'flee') {
         const ang = Math.atan2(b.y - player.y, b.x - player.x);
-        b.targetX = b.x + Math.cos(ang) * 160; b.targetY = b.y + Math.sin(ang) * 160;
+        b.targetX = b.x + Math.cos(ang) * 180; b.targetY = b.y + Math.sin(ang) * 180;
         if (dist > 420) b.state = 'wander';
       } else if (b.state === 'fight') {
         b.targetX = player.x; b.targetY = player.y;
-        if (dist < 44 && Math.random() < 0.035) {
+        if (dist < 46 && Math.random() < 0.03) {
           player.hp = Math.max(0, player.hp - 6);
           this.say(b, 'Получай! Будешь знать как нарываться!', addChat);
         }
       } else {
         b.timer--;
         if (b.timer <= 0) {
-          b.timer = 150 + Math.random() * 220;
-          b.targetX = Math.max(480, Math.min(2080, b.x + (Math.random() - 0.5) * 280));
-          b.targetY = Math.max(690, Math.min(1320, b.y + (Math.random() - 0.5) * 240));
+          b.timer = 160 + Math.random() * 200;
+          b.targetX = Math.max(480, Math.min(2050, b.x + (Math.random() - 0.5) * 260));
+          b.targetY = Math.max(640, Math.min(1010, b.y + (Math.random() - 0.5) * 200));
         }
       }
 
-      // Друг может сам позвонить игроку
       if (b.isFriend && Math.random() < 0.00025) triggerIncomingCall(b);
-
-      const dx = b.targetX - b.x, dy = b.targetY - b.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 4 && !b.handsUp) {
+      const dx = b.targetX - b.x, dy = b.targetY - b.y, d = Math.hypot(dx, dy);
+      if (d > 5 && !b.handsUp) {
         const spd = (b.state === 'flee' || b.state === 'fight') ? 2.7 : 1.15;
         const nx = b.x + (dx / d) * spd, ny = b.y + (dy / d) * spd;
-        if (!World.checkCollision(nx, ny, 15)) { b.x = nx; b.y = ny; b.speed = spd; }
+        if (!World.checkCollision(nx, ny, 16)) { b.x = nx; b.y = ny; b.speed = spd; }
         else b.speed = 0;
       } else b.speed = 0;
     }
@@ -77,43 +62,65 @@ const BotManager = {
   say(bot, text, addChat) {
     const clean = text.replace(/\[ACTION:.*?\]/g, '').trim();
     bot.bubbleText = clean;
-    bot.bubbleTimer = 280;
+    bot.bubbleTimer = 320;
+    bot.history.push(`${bot.shortName}: ${clean}`);
+    if (bot.history.length > 8) bot.history.shift();
     addChat(`${bot.shortName} [${bot.id}]: ${clean}`, 'chat-bot');
   },
 
-  async askAI(bot, text, isPhoneCall = false) {
-    const prompt = `Ты живой игрок в CRMP игре Владивосток Онлайн. Твое имя ${bot.shortName}, характер: ${bot.mood}. Игрок Денис Вишневский ${isPhoneCall ? 'говорит с тобой по телефону' : 'сказал тебе рядом'}: "${text}". Ответь 1 короткой естественной фразой по-русски. В конце добавь тег: [ACTION:NONE], [ACTION:FOLLOW], [ACTION:FLEE], [ACTION:FIGHT], [ACTION:HANDSUP] или [ACTION:FRIEND] (если он предложил дружить или дал свой номер).`;
+  async askAI(bot, text, isPhone = false) {
+    bot.history.push(`Денис: ${text}`);
+    const context = bot.history.slice(-6).join(' | ');
+    const prompt = `Ты живой игрок в CRMP игре Владивосток Онлайн. Имя: ${bot.shortName}, характер: ${bot.mood}. История диалога: ${context}. Денис сейчас сказал: "${text}". Ответь живо, по-человечески (1-2 предложения), поддерживая беседу без повторов. Если он просит остановиться, подойти, пойти за ним, отойти, дать номер или грубит — отреагируй по смыслу и в конце добавь ОДИН тег: [ACTION:STOP], [ACTION:FOLLOW], [ACTION:FLEE], [ACTION:FIGHT], [ACTION:HANDSUP], [ACTION:FRIEND] или [ACTION:NONE].`;
+
     try {
       const res = await fetch('https://pollinations.ai' + encodeURIComponent(prompt));
-      if (!res.ok) throw new Error('err');
-      return await res.text();
+      if (!res.ok) throw new Error('net');
+      const ans = await res.text();
+      if (ans && ans.length > 2) return ans;
+      throw new Error('empty');
     } catch {
       const low = text.toLowerCase();
-      if (low.includes('номер') || low.includes('друж') || low.includes('77-40-12')) return 'Записал твой номер! На связи, братан! [ACTION:FRIEND]';
-      if (low.includes('за мной') || low.includes('идем')) return 'Хорошо, иду за тобой. [ACTION:FOLLOW]';
-      if (low.includes('уйди') || low.includes('отойди')) return 'Ладно-ладно, уже ухожу! [ACTION:FLEE]';
-      if (low.includes('руки')) return 'Поднял руки, не стреляй! [ACTION:HANDSUP]';
-      if (low.includes('лох') || low.includes('дурак') || low.includes('слышь')) return 'Ты следи за языком! Сейчас получишь! [ACTION:FIGHT]';
-      return 'Понял тебя! Ну и дела творятся на вокзале сегодня.';
+      if (low.includes('стой') || low.includes('подожди') || low.includes('остановись')) return `Остановился, слушаю тебя, Денис! Что хотел? [ACTION:STOP]`;
+      if (low.includes('ку') || low.includes('привет') || low.includes('здаров')) return `Привет-привет! Как жизнь во Владивостоке? Чего на вокзале стоишь? [ACTION:STOP]`;
+      if (low.includes('номер') || low.includes('друж') || low.includes('77-40-12')) return `Без проблем, записал твой номер! Теперь на связи. [ACTION:FRIEND]`;
+      if (low.includes('за мной') || low.includes('идем')) return `Ладно, погнали, показывай куда идти. [ACTION:FOLLOW]`;
+      if (low.includes('уйди') || low.includes('отойди')) return `Всё-всё, уже отхожу, не кипятись! [ACTION:FLEE]`;
+      if (low.includes('дурак') || low.includes('лох') || low.includes('слышь')) return `Ты за словами следи! Сейчас ответишь за базар! [ACTION:FIGHT]`;
+      const flex = [
+        `Слушай, ну ты и сказал! А сам-то куда направляешься сейчас? [ACTION:STOP]`,
+        `Да уж, во Владике скучно не бывает. Рассказывай, какие планы? [ACTION:STOP]`,
+        `Интересная мысль! Кстати, в магазине 24/7 рядом кофе неплохой, если замерз. [ACTION:STOP]`
+      ];
+      return flex[Math.floor(Math.random() * flex.length)];
     }
   },
 
   async onPlayerSpeak(text, player, addChat) {
-    let nearest = null, minD = 330;
-    for (const b of this.bots) {
-      const d = Math.hypot(player.x - b.x, player.y - b.y);
-      if (d < minD) { minD = d; nearest = b; }
+    const low = text.toLowerCase();
+    // Сначала ищем, не обратился ли игрок по имени
+    let target = this.bots.find(b => b.keys.some(k => low.includes(k))) || this.activeTalker;
+    if (!target || Math.hypot(player.x - target.x, player.y - target.y) > 420) {
+      let minD = 360;
+      for (const b of this.bots) {
+        const d = Math.hypot(player.x - b.x, player.y - b.y);
+        if (d < minD) { minD = d; target = b; }
+      }
     }
-    if (!nearest) return;
-    const reply = await this.askAI(nearest, text, false);
-    if (reply.includes('[ACTION:FOLLOW]')) nearest.state = 'follow';
-    else if (reply.includes('[ACTION:FLEE]')) nearest.state = 'flee';
-    else if (reply.includes('[ACTION:FIGHT]')) nearest.state = 'fight';
-    else if (reply.includes('[ACTION:HANDSUP]')) nearest.handsUp = true;
+    if (!target) return;
+    this.activeTalker = target;
+    target.state = 'talking';
+    target.talkTimer = 650;
+
+    const reply = await this.askAI(target, text, false);
+    if (reply.includes('[ACTION:FOLLOW]')) target.state = 'follow';
+    else if (reply.includes('[ACTION:FLEE]')) target.state = 'flee';
+    else if (reply.includes('[ACTION:FIGHT]')) target.state = 'fight';
+    else if (reply.includes('[ACTION:HANDSUP]')) target.handsUp = true;
     else if (reply.includes('[ACTION:FRIEND]')) {
-      nearest.isFriend = true;
-      addChat(`Вы подружились с ${nearest.shortName} и обменялись номерами!`, 'chat-sys');
+      target.isFriend = true;
+      addChat(`Вы подружились с ${target.shortName} и обменялись номерами!`, 'chat-sys');
     }
-    this.say(nearest, reply, addChat);
+    this.say(target, reply, addChat);
   }
 };
