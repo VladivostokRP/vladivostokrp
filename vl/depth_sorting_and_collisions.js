@@ -1,32 +1,30 @@
 window.VL_DEPTH_WORLD = {
-  smoothWalkPhase: 0,
-
   getObstaclesForLocation: function(loc, w, h) {
     const list = [];
 
-    // 1. Набережная ДВФУ (длинный мир 2350 px с камерой)
+    // 1. Набережная ДВФУ (координаты строятся относительно parapetY = h * 0.56)
     if (loc === 'dvfu_embankment' && window.VL_DVFU_SCENE) {
       const cam = VL_DVFU_SCENE.cameraX || 0;
       const parapetY = h * 0.56;
 
-      // Остановка в начале набережной
-      list.push({ id: 'bus_stop', x: 170 - cam - 46, y: parapetY + 95, w: 92, h: 18, type: 'stop' });
+      // Остановка в начале набережной (основание на parapetY + 105)
+      list.push({ id: 'bus_stop', x: 170 - cam - 48, footY: parapetY + 94, w: 96, footH: 16, type: 'stop' });
 
-      // 3 больших фудтрака и столики с зонтиками
+      // 3 больших фудтрака (основание колёс на parapetY + 112) и столики с зонтиками
       (VL_DVFU_SCENE.foodTrucks || []).forEach((ft, idx) => {
         const fx = ft.worldX - cam;
-        list.push({ id: 'ft_' + idx, x: fx - 82, y: parapetY + 98, w: 164, h: 22, type: 'truck', meta: ft, sx: fx, sy: parapetY + 112 });
-        list.push({ id: 'tbl_' + idx, x: fx + 94, y: parapetY + 102, w: 44, h: 16, type: 'umbrella', meta: ft, sx: fx + 116, sy: parapetY + 112 });
+        list.push({ id: 'ft_' + idx, x: fx - 92, footY: parapetY + 94, w: 184, footH: 22, type: 'truck', meta: ft, sx: fx, sy: parapetY + 112 });
+        list.push({ id: 'tbl_' + idx, x: fx + 94, footY: parapetY + 98, w: 44, footH: 16, type: 'umbrella', meta: ft, sx: fx + 116, sy: parapetY + 112 });
       });
 
-      // Огромный 3-ярусный гранитный фонтан
+      // Огромный 3-ярусный гранитный фонтан (основание чаши на parapetY + 132)
       const fountX = 950 - cam;
-      list.push({ id: 'fountain', x: fountX - 148, y: parapetY + 112, w: 296, h: 24, type: 'fountain', sx: fountX, sy: parapetY + 132 });
+      list.push({ id: 'fountain', x: fountX - 150, footY: parapetY + 110, w: 300, footH: 24, type: 'fountain', sx: fountX, sy: parapetY + 132 });
 
-      // Парковые лавочки
+      // Парковые лавочки (основание на parapetY + 28)
       (VL_DVFU_SCENE.benchesWorldX || []).forEach((bWx, i) => {
         const bx = bWx - cam;
-        list.push({ id: 'bench_' + i, x: bx - 30, y: parapetY + 20, w: 60, h: 12, type: 'bench', sx: bx, sy: parapetY + 28 });
+        list.push({ id: 'bench_' + i, x: bx - 30, footY: parapetY + 18, w: 60, footH: 12, type: 'bench', sx: bx, sy: parapetY + 28 });
       });
     }
 
@@ -34,7 +32,7 @@ window.VL_DEPTH_WORLD = {
     if (!VL_WORLD.isIndoors() && loc !== 'dvfu_embankment' && window.VL_BUS_NETWORK) {
       const pos = VL_BUS_NETWORK.getStopPosition(loc, w, h);
       if (pos) {
-        list.push({ id: 'stop_' + loc, x: pos.x - 46, y: pos.groundY - 12, w: 92, h: 16, type: 'stop' });
+        list.push({ id: 'stop_' + loc, x: pos.x - 48, footY: pos.groundY - 12, w: 96, footH: 16, type: 'stop' });
       }
     }
 
@@ -46,51 +44,39 @@ window.VL_DEPTH_WORLD = {
         const cy = (car.isParked && loc === 'jak_autosalon_street')
           ? h * 0.56 + 42
           : (window.VL_LTS_FX ? VL_LTS_FX.getStreetRoadY(loc, h) : h - 44);
-        list.push({ id: 'car_' + car.uid, x: car.worldX - 58, y: cy + 8, w: 116, h: 18, type: 'car', car: car, sy: cy });
+        list.push({ id: 'car_' + car.uid, x: car.worldX - 60, footY: cy + 8, w: 120, footH: 18, type: 'car', car: car, sy: cy });
       });
     }
 
-    // 4. Внутренние стойки, столы, диваны и прилавки в помещениях
+    // 4. Стойки и диваны в помещениях
     const floorY = h * 0.74;
-    if (loc === 'plaza_hall') {
-      list.push({ id: 'plaza_desk', x: w * 0.5 - 115, y: floorY - 16, w: 230, h: 22, type: 'indoor_obj' });
-      list.push({ id: 'plaza_sofa', x: 142, y: floorY - 12, w: 88, h: 18, type: 'indoor_obj' });
-    } else if (loc === 'dvbank_interior') {
-      list.push({ id: 'dvb_desk', x: w * 0.5 - 140, y: floorY - 16, w: 280, h: 22, type: 'indoor_obj' });
-      list.push({ id: 'dvb_sofa', x: 120, y: floorY - 12, w: 88, h: 18, type: 'indoor_obj' });
-    } else if (loc === 'hospital_hall') {
-      list.push({ id: 'hosp_desk', x: w * 0.5 - 105, y: floorY - 16, w: 210, h: 22, type: 'indoor_obj' });
-    } else if (loc === 'umvd_interior') {
-      list.push({ id: 'umvd_desk', x: w * 0.5 - 135, y: floorY - 16, w: 270, h: 22, type: 'indoor_obj' });
-    } else if (loc === 'jak_autosalon_interior') {
-      const panW = Math.max(360, w - 310);
-      list.push({ id: 'jak_desk', x: panW + 36, y: floorY - 16, w: Math.max(185, (w - panW) - 64), h: 22, type: 'indoor_obj' });
-    } else if (loc === 'sto_interior') {
-      list.push({ id: 'sto_desk', x: w - 195, y: floorY - 16, w: 155, h: 22, type: 'indoor_obj' });
-    }
+    if (loc === 'plaza_hall') list.push({ id: 'plaza_desk', x: w * 0.5 - 115, footY: floorY - 14, w: 230, footH: 20, type: 'indoor' });
+    else if (loc === 'dvbank_interior') list.push({ id: 'dvb_desk', x: w * 0.5 - 140, footY: floorY - 14, w: 280, footH: 20, type: 'indoor' });
+    else if (loc === 'hospital_hall') list.push({ id: 'hosp_desk', x: w * 0.5 - 105, footY: floorY - 14, w: 210, footH: 20, type: 'indoor' });
+    else if (loc === 'umvd_interior') list.push({ id: 'umvd_desk', x: w * 0.5 - 135, footY: floorY - 14, w: 270, footH: 20, type: 'indoor' });
 
     return list;
   },
-  collidesAt: function(px, py, loc, w, h) {
+  collidesAt: function(screenX, feetY, loc, w, h) {
     const obs = this.getObstaclesForLocation(loc, w, h);
-    const halfW = 13;
+    const halfW = 14;
     for (let i = 0; i < obs.length; i++) {
       const o = obs[i];
-      if (px + halfW > o.x && px - halfW < o.x + o.w && py > o.y && py < o.y + o.h) {
+      if (screenX + halfW > o.x && screenX - halfW < o.x + o.w && feetY > o.footY && feetY < o.footY + o.footH) {
         return true;
       }
     }
     return false;
   },
 
-  redrawForegroundObstacles: function(ctx, w, h, playerY) {
-    // Если персонаж прошёл СВЕРХУ (за объектом), перерисовываем сам объект поверх персонажа для реального перекрытия!
+  redrawForegroundObstacles: function(ctx, w, h, feetY) {
+    // Если стопы персонажа ВЫШЕ основания объекта (feetY <= o.footY), значит персонаж стоит ЗА объектом — рисуем объект поверх него!
     const loc = VL_STATE.location || '';
     const obs = this.getObstaclesForLocation(loc, w, h);
     const tod = VL_WORLD.getTimeOfDay();
 
     obs.forEach(o => {
-      if (playerY >= o.y + o.h * 0.45) return; // персонаж впереди объекта — перекрытие не нужно
+      if (feetY > o.footY) return; // персонаж перед объектом — он должен быть виден целиком
 
       if (o.type === 'truck' && window.VL_DVFU_SCENE && VL_DVFU_SCENE.drawLargeFoodTruck) {
         VL_DVFU_SCENE.drawLargeFoodTruck(ctx, o.sx, o.sy, o.meta, tod);
@@ -114,60 +100,55 @@ window.VL_DEPTH_WORLD = {
 (function() {
   if (!window.VL_CHAR) return;
 
-  let prevX = null;
-  let prevDy = 0;
+  let lastSafeWorldX = null;
 
-  // 1. Плавная анимация шага без «запинания» при ходьбе вверх/вниз (W/S) и по диагонали
+  // 1. Чистая анимация шага без дёрганий + горизонтальные коллизии + перекрытие по глубине (Y-sorting)
   const origDrawPerson = VL_CHAR.drawPerson.bind(VL_CHAR);
   VL_CHAR.drawPerson = function(ctx, x, groundY, scale) {
     const p = VL_STATE.player;
     const w = window.innerWidth, h = window.innerHeight;
     const loc = VL_STATE.location || '';
     const dy = (window.VL_MOVEMENT_25D && VL_MOVEMENT_25D.depthOffset) || 0;
+    const feetY = groundY + dy;
 
-    if (prevX === null) { prevX = x; prevDy = dy; }
+    const isDvfu = (loc === 'dvfu_embankment' && window.VL_DVFU_SCENE);
+    const curWorldX = isDvfu ? VL_DVFU_SCENE.worldPlayerX : p.x;
+    if (lastSafeWorldX === null) lastSafeWorldX = curWorldX;
 
-    // Проверяем горизонтальную коллизию и откатываем X, если упёрлись в объект сбоку
-    const curX = loc === 'dvfu_embankment' && window.VL_DVFU_SCENE ? VL_DVFU_SCENE.worldPlayerX : p.x;
-    const screenX = loc === 'dvfu_embankment' && window.VL_DVFU_SCENE ? (curX - VL_DVFU_SCENE.cameraX) : curX;
+    // Проверка горизонтальной коллизии по основанию объекта
+    const screenX = isDvfu ? (curWorldX - VL_DVFU_SCENE.cameraX) : curWorldX;
     if (!VL_STATE.isSitting && !(window.VL_LTS_FX && VL_LTS_FX.isDrivingStreet)) {
-      if (VL_DEPTH_WORLD.collidesAt(screenX, groundY + dy, loc, w, h)) {
-        if (loc === 'dvfu_embankment' && window.VL_DVFU_SCENE) {
-          VL_DVFU_SCENE.worldPlayerX = prevX;
+      if (VL_DEPTH_WORLD.collidesAt(screenX, feetY, loc, w, h)) {
+        if (isDvfu) {
+          VL_DVFU_SCENE.worldPlayerX = lastSafeWorldX;
           VL_DVFU_SCENE.updateCamera(w);
         } else {
-          p.x = prevX;
+          p.x = lastSafeWorldX;
         }
+      } else {
+        lastSafeWorldX = isDvfu ? VL_DVFU_SCENE.worldPlayerX : p.x;
       }
     }
 
-    const finalScreenX = VL_STATE.player.x;
-    const movedDist = Math.hypot(finalScreenX - prevX, dy - prevDy);
-    const isMovingKeys = VL_UI.keys['KeyA'] || VL_UI.keys['ArrowLeft'] || VL_UI.keys['KeyD'] || VL_UI.keys['ArrowRight'] || VL_UI.keys['KeyW'] || VL_UI.keys['ArrowUp'] || VL_UI.keys['KeyS'] || VL_UI.keys['ArrowDown'];
-
-    if (isMovingKeys && movedDist > 0.1 && !VL_STATE.isSitting && !p.isUnconscious) {
-      VL_DEPTH_WORLD.smoothWalkPhase += p.isRunning ? 0.24 : 0.15;
-      p.walkFrame = VL_DEPTH_WORLD.smoothWalkPhase;
-    } else if (!isMovingKeys) {
-      VL_DEPTH_WORLD.smoothWalkPhase = 0;
-      p.walkFrame = 0;
+    // Если нажаты ТОЛЬКО W/S (вверх/вниз) без A/D, плавно двигаем ноги без сброса фазы
+    const horizKeys = VL_UI.keys['KeyA'] || VL_UI.keys['ArrowLeft'] || VL_UI.keys['KeyD'] || VL_UI.keys['ArrowRight'];
+    const vertKeys = VL_UI.keys['KeyW'] || VL_UI.keys['ArrowUp'] || VL_UI.keys['KeyS'] || VL_UI.keys['ArrowDown'];
+    if (!horizKeys && vertKeys && !VL_STATE.isSitting && !p.isUnconscious) {
+      p.walkFrame = (p.walkFrame || 0) + (p.isRunning ? 0.22 : 0.15);
     }
 
-    prevX = loc === 'dvfu_embankment' && window.VL_DVFU_SCENE ? VL_DVFU_SCENE.worldPlayerX : p.x;
-    prevDy = dy;
+    origDrawPerson(ctx, VL_STATE.player.x, groundY, scale);
 
-    origDrawPerson(ctx, finalScreenX, groundY, scale);
-
-    // 2. Перекрытие персонажа объектами переднего плана, если он обходит их СВЕРХУ (сзади)
-    const actualPlayerY = groundY + ((window.VL_MOVEMENT_25D && VL_MOVEMENT_25D.depthOffset) || 0);
-    VL_DEPTH_WORLD.redrawForegroundObstacles(ctx, w, h, actualPlayerY);
+    // Перерисовываем объекты переднего плана поверх персонажа, если он идёт за ними
+    VL_DEPTH_WORLD.redrawForegroundObstacles(ctx, w, h, feetY);
   };
 
-  // 3. Проверка вертикальной коллизии (W / S) до сдвига персонажа, чтобы не заходить на объекты сверху и снизу
+  // 2. Вертикальные коллизии (W / S) по точному основанию объектов
   if (window.VL_MOVEMENT_25D) {
     const origWall = VL_MOVEMENT_25D.checkWallObstacles.bind(VL_MOVEMENT_25D);
     VL_MOVEMENT_25D.checkWallObstacles = function(loc, nextX, nextDy, w, h) {
       if (origWall(loc, nextX, nextDy, w, h)) return true;
+
       let baseY = h * 0.74 + 16;
       if (['station_square', 'hospital_street', 'umvd_street', 'bank_plaza_street', 'autoschool_street'].includes(loc)) baseY = h * 0.64 + 14;
       else if (['sto_street', 'azs_wash_street', 'autorynok_street', 'impound_street', 'artem_bus_station'].includes(loc)) baseY = h * 0.62 + 12;
