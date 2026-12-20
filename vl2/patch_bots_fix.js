@@ -1,42 +1,108 @@
 (function () {
+  const API_HOST = ['https:/', 'text.pollinations.ai'].join('/');
+  let lastReply = '';
+
+  function pick(list) {
+    const clean = list.filter(x => x !== lastReply);
+    const arr = clean.length ? clean : list;
+    lastReply = arr[Math.floor(Math.random() * arr.length)];
+    return lastReply;
+  }
+
   BotManager.askAI = async function (bot, text) {
     bot.history.push(`Денис: ${text}`);
-    const dialog = bot.history.slice(-8).join('\n');
-    const sys = `Ты живой человек и игрок ${bot.shortName} (${bot.mood}) в CRMP игре Владивосток Онлайн (на Привокзальной площади). Веди естественный, живой диалог по-русски на любую тему (бар, выпивка, работа, девушки, разборки, погода, приказы). Отвечай 1-2 короткими разговорными фразами прямо по сути последней реплики Дениса. В конце строки добавь ОДИН тег: [ACTION:STOP], [ACTION:FOLLOW], [ACTION:FLEE], [ACTION:FIGHT], [ACTION:HANDSUP] или [ACTION:FRIEND].`;
+    const ctx = bot.history.slice(-6).join(' | ');
+    const prompt = `Ты ${bot.shortName} (${bot.mood}), живой игрок в CRMP Владивосток. Диалог: ${ctx}. Ответь 1-2 короткими фразами по-русски строго по смыслу последней фразы Дениса. В конце добавь тег [ACTION:STOP], [ACTION:FOLLOW], [ACTION:FLEE], [ACTION:FIGHT], [ACTION:HANDSUP] или [ACTION:FRIEND].`;
 
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 7000);
-      const res = await fetch('https://pollinations.ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const t = setTimeout(() => ctrl.abort(), 5500);
+      const res = await fetch(API_HOST + '/' + encodeURIComponent(prompt) + '?model=openai&seed=' + Math.floor(Math.random() * 99999), {
         signal: ctrl.signal,
-        body: JSON.stringify({
-          messages: [
-            { role: 'system', content: sys },
-            { role: 'user', content: `История разговора:\n${dialog}\n\nОтветь от лица ${bot.shortName}:` }
-          ],
-          model: 'openai',
-          seed: Math.floor(Math.random() * 100000)
-        })
+        cache: 'no-store'
       });
-      clearTimeout(timer);
+      clearTimeout(t);
       if (res.ok) {
-        const reply = (await res.text()).trim();
-        if (reply && !reply.startsWith('<') && reply.length > 1) return reply;
+        const ans = (await res.text()).trim();
+        if (ans && !ans.startsWith('<') && ans.length > 2) return ans;
       }
     } catch (e) {}
 
-    // Резервный GET-запрос, если POST заблокирован
-    try {
-      const shortPrompt = `Ты ${bot.shortName} (${bot.mood}) во Владивостоке. Денис сказал: "${text}". Ответь живо 1-2 фразами по теме по-русски и добавь тег [ACTION:STOP] или [ACTION:FOLLOW].`;
-      const res2 = await fetch('https://pollinations.ai' + encodeURIComponent(shortPrompt));
-      if (res2.ok) {
-        const reply2 = (await res2.text()).trim();
-        if (reply2 && !reply2.startsWith('<')) return reply2;
+    // Умный локальный мозг (если внешний сервер перегружен или заблокирован)
+    const low = text.toLowerCase().trim();
+    const isInsult = /(сукин|сука|бля|хуй|пизд|ебан|лох|дурак|дебил|идиот|тварь|урод|заткнись|пошел|черт|чмо|мудак)/.test(low);
+    if (isInsult) {
+      if (bot.shortName === 'Максим_Громов' || bot.shortName === 'Артем_Волков') {
+        return pick([
+          'Ты кого так назвал, а?! Ну всё, сам напросился, сейчас ответишь! [ACTION:FIGHT]',
+          'Слышь, берега не путай! За такие слова сразу в челюсть прилетает! [ACTION:FIGHT]',
+          'Оборзел совсем?! Повтори еще раз, если смелый! [ACTION:FIGHT]'
+        ]);
       }
-    } catch (e2) {}
+      if (bot.shortName === 'Алина_Ким' || bot.shortName === 'Дарья_Ковалева') {
+        return pick([
+          'Фу, какой хам! Даже стоять рядом противно, ухожу! [ACTION:FLEE]',
+          'Ты чего себе позволяешь?! Совсем воспитания нет! [ACTION:FLEE]'
+        ]);
+      }
+      return pick([
+        'Следи за языком, парень, пока не нарвался на неприятности! [ACTION:STOP]',
+        'Не выражайся тут, а то сейчас полицию вызову! [ACTION:STOP]'
+      ]);
+    }
+    if (/(бар|пив|выпи|бух|кружеч|кафе|поесть|жрать)/.test(low)) {
+      return pick([
+        'О, в бар по кружечке — это тема! Погнали, показывай дорогу! [ACTION:FOLLOW]',
+        'Я только за! Как раз замерз тут стоять, идем за тобой! [ACTION:FOLLOW]'
+      ]);
+    }
+    if (/(как дела|как сам|че как|чё как|как жизнь|как ты)/.test(low)) {
+      return pick([
+        'Да нормально всё, только ветер с бухты пронизывает. Сам как? [ACTION:STOP]',
+        'Потихоньку, вот на Привокзальной торчу. У тебя какие движухи? [ACTION:STOP]'
+      ]);
+    }
+    if (/(привет|здаров|ку|салам|добрый|хай)/.test(low)) {
+      return pick([
+        'Здарова, Денис! Рад видеть. Куда путь держишь? [ACTION:STOP]',
+        'Привет-привет! Как настроение сегодня? [ACTION:STOP]'
+      ]);
+    }
+    if (/(стой|подожди|остановись|тормози)/.test(low)) {
+      return pick([
+        'Всё, стою на месте, слушаю тебя! [ACTION:STOP]',
+        'Остановился, Денис. Говори, что нужно? [ACTION:STOP]'
+      ]);
+    }
+    if (/(за мной|пошли|идем|идём|двигай)/.test(low)) {
+      return pick([
+        'Погнали, иду следом за тобой! [ACTION:FOLLOW]',
+        'Ладно, показывай куда идти, я за тобой. [ACTION:FOLLOW]'
+      ]);
+    }
+    if (/(уйди|отойди|пшел|вали|исчезни)/.test(low)) {
+      return pick([
+        'Всё-всё, уже ухожу, не кипятись! [ACTION:FLEE]',
+        'Понял, отхожу в сторону. [ACTION:FLEE]'
+      ]);
+    }
+    if (/(номер|друж|контакт|телефон|77-40-12)/.test(low)) {
+      return pick([
+        'Записал твой номер! Теперь на связи, если что — наберу! [ACTION:FRIEND]',
+        'Отлично, сохранил контакт! Будем дружить. [ACTION:FRIEND]'
+      ]);
+    }
+    if (low.includes('?')) {
+      return pick([
+        'Хороший вопрос! Честно говоря, сам об этом думал. А ты как считаешь? [ACTION:STOP]',
+        'Да кто ж его знает, во Владике всякое бывает! Сам-то что думаешь? [ACTION:STOP]'
+      ]);
+    }
 
-    return `Слушай, Денис, насчет «${text}» — звучит заманчиво! Давай обсудим подробнее. [ACTION:STOP]`;
+    return pick([
+      'Понял тебя, Денис! Ну и какие у нас дальше планы на сегодня? [ACTION:STOP]',
+      'Слушай, ну ты и выдал! Рассказывай дальше, интересно же. [ACTION:STOP]',
+      'Да уж, с тобой на этом вокзале точно не заскучаешь! [ACTION:STOP]'
+    ]);
   };
 })();
