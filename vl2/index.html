@@ -1,136 +1,1001 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Владивосток Онлайн Beta 2.0</title>
-  <link rel="stylesheet" href="style.css?v=3">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Владивосток Онлайн Beta 2.0</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:#0d1117;color:#f8fafc}
+#gameCanvas{display:block;width:100vw;height:100vh}
+.hidden{display:none!important}
+#chatContainer{position:fixed;top:14px;left:14px;width:450px;max-width:45vw;z-index:20;display:flex;flex-direction:column;gap:6px}
+#chatMessages{height:185px;overflow-y:auto;padding:10px 12px;background:rgba(12,24,36,.78);border-radius:8px;border:1px solid rgba(255,255,255,.12);font-size:13.5px;line-height:1.42;text-shadow:0 1px 2px #000}
+.chat-line{margin-bottom:4px;word-wrap:break-word}
+.chat-time{color:#94a3b8;font-size:11.5px;margin-right:5px}
+.chat-me{color:#e879f9;font-style:italic}
+.chat-do{color:#38bdf8;font-style:italic}
+.chat-sys{color:#fde047}
+.chat-bot{color:#a7f3d0}
+#chatInputRow{display:flex;background:rgba(12,24,36,.95);border:1px solid #38bdf8;border-radius:7px;overflow:hidden}
+#chatInput{flex:1;background:transparent;border:none;padding:8px 12px;color:#fff;font-size:13.5px;outline:none}
+#chatSendBtn{background:#0284c7;border:none;color:#fff;padding:0 14px;cursor:pointer}
+#hudTopRight{position:fixed;top:14px;right:16px;width:245px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.vl-brand{text-align:right;text-shadow:0 2px 6px rgba(0,0,0,.85)}
+.vl-title-wrap{font-size:23px;font-weight:900;letter-spacing:.8px;color:#fff;line-height:1;position:relative}
+.vl-k-wrap{position:relative;display:inline-block}
+.seagull-svg{position:absolute;top:-15px;right:-8px;width:32px;height:18px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
+.vl-sub{font-size:11px;font-weight:800;color:#bae6fd;letter-spacing:1.5px;margin-top:2px}
+#hudDateTimeBar{background:rgba(15,23,42,.86);border:1px solid rgba(255,255,255,.14);padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;color:#f8fafc;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#wantedBox{display:flex;align-items:center;gap:6px;background:rgba(185,28,28,.9);border:1px solid #fca5a5;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;color:#fff}
+.capsule-stats{width:100%;display:flex;flex-direction:column;gap:6px}
+.cap-row{display:flex;align-items:center;background:rgba(15,23,42,.84);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px 4px 3px 10px;height:28px;box-shadow:0 3px 8px rgba(0,0,0,.4);position:relative}
+.cap-num{width:36px;font-size:12px;font-weight:800;color:#fff}
+.cap-bar{flex:1;height:7px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;margin-right:7px}
+.cap-fill{height:100%;border-radius:999px;transition:width .25s ease}
+.cap-fill.hp{background:#ef4444}.cap-fill.armor{background:#3b82f6}.cap-fill.hunger{background:#f59e0b}.cap-fill.energy{background:#22c55e}.cap-fill.temp{background:#38bdf8}
+.cap-circle{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cap-circle svg{width:12px;height:12px}
+.cap-circle.hp{background:#dc2626}.cap-circle.armor{background:#2563eb}.cap-circle.hunger{background:#d97706}.cap-circle.energy{background:#16a34a}.cap-circle.temp{background:#0284c7}
+.hud-cash-pill{width:100%;display:flex;justify-content:space-between;align-items:center;background:rgba(15,23,42,.86);border:1px solid rgba(34,197,94,.35);border-radius:8px;padding:5px 12px;font-size:12px}
+.hud-cash-pill b{color:#4ade80;font-size:14px}
+#phoneWrapper{position:fixed;left:26px;bottom:22px;z-index:45;display:flex;align-items:flex-start;gap:12px;perspective:1100px;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .45s ease}
+#phoneWrapper.phone-hidden{transform:translateX(-440px) translateY(180px) rotateY(48deg) rotateZ(-14deg);opacity:0;pointer-events:none}
+#phoneWrapper.phone-visible{transform:translateX(0) translateY(0) rotateY(0) rotateZ(0);opacity:1;pointer-events:auto}
+#phoneCloseBtn{background:rgba(15,23,42,.92);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:700}
+#phoneCloseBtn:hover{border-color:#ef4444;color:#fca5a5}
+#phoneDevice{width:300px;height:600px;background:linear-gradient(145deg,#1e293b,#090d16);border-radius:40px;padding:11px;border:3px solid #475569;box-shadow:0 25px 60px rgba(0,0,0,.85);display:flex;flex-direction:column}
+.phone-notch{display:flex;justify-content:space-between;align-items:center;padding:4px 14px 8px;font-size:11px;color:#e2e8f0;font-weight:600}
+.phone-speaker{width:60px;height:5px;background:#020617;border-radius:4px;border:1px solid #334155}
+#phoneScreen{flex:1;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:24px 16px;background:radial-gradient(circle at 20% 20%,#0ea5e9 0%,#1e1b4b 55%,#090d16 100%);transition:filter .4s ease}
+#phoneScreen.screen-off{filter:brightness(0)}
+.phone-widget{text-align:center;margin-top:20px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#widgetRealClock{font-size:44px;font-weight:200;color:#fff}
+#widgetRealDate{font-size:13.5px;color:#bae6fd;margin-top:4px}
+.widget-city{font-size:11px;color:rgba(255,255,255,.8);margin-top:8px;background:rgba(0,0,0,.3);padding:4px 10px;border-radius:12px;display:inline-block}
+.phone-home-bar{width:105px;height:4px;background:rgba(255,255,255,.55);border-radius:4px;margin:8px auto 2px}
+#phoneCallPanel{background:rgba(9,13,22,.88);border:1px solid rgba(56,189,248,.4);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.call-header{font-size:12px;color:#38bdf8}
+#callChatLog{height:170px;overflow-y:auto;font-size:12px;line-height:1.35;color:#f1f5f9}
+.call-input-row{display:flex;gap:4px}
+#callInput{flex:1;background:rgba(255,255,255,.1);border:none;border-radius:6px;padding:6px 8px;color:#fff;font-size:12px;outline:none}
+#callEndBtn{background:#dc2626;color:#fff;border:none;border-radius:6px;padding:0 8px;font-size:11px;font-weight:700;cursor:pointer}
+#incomingCallPopup{position:fixed;right:20px;bottom:24px;width:270px;background:rgba(13,17,23,.95);border:1px solid #22c55e;border-radius:14px;padding:14px;z-index:40;box-shadow:0 12px 32px rgba(0,0,0,.7)}
+.inc-title{font-size:10.5px;font-weight:800;color:#22c55e}
+.inc-name{font-size:16px;font-weight:700;margin-top:3px}
+.inc-num{font-size:12px;color:#94a3b8;margin-bottom:10px}
+.inc-actions{display:flex;gap:8px}
+.inc-btn{flex:1;text-align:center;padding:6px;border-radius:7px;font-size:12px;font-weight:600}
+.inc-btn.accept{background:rgba(34,197,94,.22);border:1px solid #22c55e;color:#86efac}
+.inc-btn.decline{background:rgba(239,68,68,.22);border:1px solid #ef4444;color:#fca5a5}
+#wantedBanner{position:fixed;left:0;right:0;bottom:0;height:150px;background:linear-gradient(0deg,rgba(185,28,28,.88) 0%,rgba(185,28,28,0) 100%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:24px;pointer-events:none;z-index:35;text-shadow:0 2px 8px #000}
+.wb-title{font-size:22px;font-weight:900;color:#fff}
+.wb-sub{font-size:14px;font-weight:600;color:#fecaca;margin-top:2px}
+.wb-timer{font-size:12.5px;color:#fca5a5;margin-top:4px}
+#interactPrompt{position:fixed;bottom:52px;left:50%;transform:translateX(-50%);background:rgba(13,17,23,.92);border:1px solid #38bdf8;padding:8px 16px;border-radius:10px;display:flex;align-items:center;gap:10px;font-size:13.5px;z-index:25}
+.key-badge{background:#38bdf8;color:#0f172a;font-weight:800;padding:2px 8px;border-radius:5px}
+.ring-wrap{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ring-wrap svg.ring-svg{width:24px;height:24px;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:rgba(255,255,255,.16);stroke-width:3}
+.ring-val{fill:none;stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset .25s ease}
+.ring-ico{position:absolute;width:11px;height:11px;pointer-events:none}
+body.unconscious-mode #gameCanvas{filter:grayscale(100%) contrast(115%) brightness(60%);transition:filter .6s ease}
+#unconsciousOverlay{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at center,rgba(0,0,0,.12) 30%,rgba(185,28,28,.9) 100%);box-shadow:inset 0 0 120px rgba(220,38,38,.95);animation:pulseDeath 2s infinite ease-in-out}
+#unconsciousOverlay.hidden{display:none!important}
+@keyframes pulseDeath{0%,100%{box-shadow:inset 0 0 95px rgba(220,38,38,.85)}50%{box-shadow:inset 0 0 150px rgba(239,68,68,1)}}
+.unc-title{font-size:42px;font-weight:900;color:#ef4444;letter-spacing:2px;text-shadow:0 4px 20px rgba(0,0,0,.95);margin-bottom:10px;text-align:center}
+.unc-sub{font-size:14.5px;color:#fecaca;margin-bottom:24px;text-shadow:0 2px 6px #000}
+.unc-buttons{display:flex;gap:16px}
+.unc-btn{padding:12px 24px;border-radius:10px;font-size:15px;font-weight:800;border:2px solid transparent;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.7)}
+.unc-btn.adrenaline{background:#16a34a;color:#fff;border-color:#86efac}
+.unc-btn.adrenaline:disabled{background:#334155;color:#94a3b8;border-color:#475569;cursor:not-allowed}
+.unc-btn.hospital{background:#dc2626;color:#fff;border-color:#fca5a5}
+</style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
+<canvas id="gameCanvas"></canvas>
 
-  <!-- Левый верхний угол: РП Чат -->
-  <div id="chatContainer">
-    <div id="chatMessages"></div>
-    <div id="chatInputRow" class="hidden">
-      <input type="text" id="chatInput" maxlength="160" placeholder="Введите сообщение, имя жителя или команду (/me, /do, /try, /pass)...">
-      <button id="chatSendBtn" title="Отправить">
-        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
-      </button>
-    </div>
-  </div>
-  <!-- Правый верхний угол: HUD с чайкой на букве К -->
-  <div id="hudTopRight">
-    <div class="vl-brand">
-      <div class="vl-title-wrap">
-        <span class="vl-title">ВЛАДИВОСТО</span><span class="vl-k-wrap">К
-          <svg class="seagull-svg" viewBox="0 0 48 26">
-            <path fill="#ffffff" d="M2 14 C10 4, 18 6, 24 13 C30 5, 39 3, 46 11 C38 9, 31 11, 25 17 L22 19 L19 16 C14 11, 8 11, 2 14 Z"/>
-          </svg>
-        </span>
-      </div>
-      <div class="vl-sub">ОНЛАЙН • BETA 2.0</div>
-    </div>
-
-    <div id="hudDateTimeBar">08:00 | 01.01.2026 | ЧТ | -14°C</div>
-
-    <div id="wantedBox" class="hidden">
-      <svg viewBox="0 0 24 24" width="17" height="17"><path fill="currentColor" d="M7 11a4 4 0 1 0 3.87 5h2.26A4 4 0 1 0 17 11c-1.86 0-3.43 1.28-3.87 3h-2.26A4.002 4.002 0 0 0 7 11zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm10 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
-      <span>РОЗЫСК: <b id="wantedVal">1 / 10</b></span>
-    </div>
-
-    <div class="capsule-stats">
-      <div class="cap-row">
-        <span id="valHp" class="cap-num">100</span>
-        <div class="cap-bar"><div id="barHp" class="cap-fill hp" style="width:100%"></div></div>
-        <div class="cap-circle hp"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
-      </div>
-      <div class="cap-row">
-        <span id="valArmor" class="cap-num">0</span>
-        <div class="cap-bar"><div id="barArmor" class="cap-fill armor" style="width:0%"></div></div>
-        <div class="cap-circle armor"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></div>
-      </div>
-      <div class="cap-row">
-        <span id="valHunger" class="cap-num">85</span>
-        <div class="cap-bar"><div id="barHunger" class="cap-fill hunger" style="width:85%"></div></div>
-        <div class="cap-circle hunger"><svg viewBox="0 0 24 24"><path fill="#fff" d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></div>
-      </div>
-      <div class="cap-row">
-        <span id="valEnergy" class="cap-num">100</span>
-        <div class="cap-bar"><div id="barEnergy" class="cap-fill energy" style="width:100%"></div></div>
-        <div class="cap-circle energy"><svg viewBox="0 0 24 24"><path fill="#fff" d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></div>
-      </div>
-      <div class="cap-row">
-        <span id="valTemp" class="cap-num">36.6°</span>
-        <div class="cap-bar"><div id="barTemp" class="cap-fill temp" style="width:65%"></div></div>
-        <div class="cap-circle temp"><svg viewBox="0 0 24 24"><path fill="#fff" d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4z"/></svg></div>
-      </div>
-    </div>
-
-    <div class="hud-cash-pill">
-      <span>НАЛИЧНЫЕ</span>
-      <b id="hudMoney">20 000 ₽</b>
-    </div>
-  </div>
-  <!-- Смартфон слева с 3D-анимацией -->
-  <div id="phoneWrapper" class="phone-hidden">
-    <button id="phoneCloseBtn" title="Убрать телефон (Esc)">
-      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-      <span>ESC</span>
+<div id="chatContainer">
+  <div id="chatMessages"></div>
+  <div id="chatInputRow" class="hidden">
+    <input type="text" id="chatInput" maxlength="160" placeholder="Введите сообщение, имя жителя или команду (/me, /do, /try, /pass)...">
+    <button id="chatSendBtn" title="Отправить">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
     </button>
-    <div id="phoneDevice">
-      <div class="phone-notch">
-        <span id="phoneTopTime">08:00</span>
-        <div class="phone-speaker"></div>
-        <span class="phone-net">5G • 94%</span>
-      </div>
-      <div id="phoneScreen" class="screen-off">
-        <div class="phone-widget">
-          <div id="widgetRealClock">00:00:00</div>
-          <div id="widgetRealDate">Четверг, 1 января</div>
-          <div class="widget-city">Владивосток • Номер: 77-40-12</div>
-        </div>
-        <div id="phoneCallPanel" class="hidden">
-          <div class="call-header">Разговор: <b id="callPeerName">Контакт</b></div>
-          <div id="callChatLog"></div>
-          <div class="call-input-row">
-            <input type="text" id="callInput" placeholder="Сказать в трубку...">
-            <button id="callEndBtn">Сброс</button>
-          </div>
-        </div>
-      </div>
-      <div class="phone-home-bar"></div>
+  </div>
+</div>
+
+<div id="hudTopRight">
+  <div class="vl-brand">
+    <div class="vl-title-wrap">
+      <span class="vl-title">ВЛАДИВОСТО</span><span class="vl-k-wrap">К
+        <svg class="seagull-svg" viewBox="0 0 48 26">
+          <path fill="#ffffff" d="M2 14 C10 4, 18 6, 24 13 C30 5, 39 3, 46 11 C38 9, 31 11, 25 17 L22 19 L19 16 C14 11, 8 11, 2 14 Z"/>
+        </svg>
+      </span>
     </div>
+    <div class="vl-sub">ОНЛАЙН • BETA 2.0</div>
   </div>
+  <div id="hudDateTimeBar">08:00 | 01.01.2026 | ЧТ | -14°C</div>
+  <div id="wantedBox" class="hidden">
+    <svg viewBox="0 0 24 24" width="17" height="17"><path fill="currentColor" d="M7 11a4 4 0 1 0 3.87 5h2.26A4 4 0 1 0 17 11c-1.86 0-3.43 1.28-3.87 3h-2.26A4.002 4.002 0 0 0 7 11zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm10 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
+    <span>РОЗЫСК: <b id="wantedVal">1 / 10</b></span>
+  </div>
+  <div class="capsule-stats">
+    <div class="cap-row"><span id="valHp" class="cap-num">100</span><div class="cap-bar"><div id="barHp" class="cap-fill hp" style="width:100%"></div></div><div class="cap-circle hp"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_0" cx="14" cy="14" r="10.5" stroke="#ef4444" stroke-dasharray="66" stroke-dashoffset="0"/></svg><svg class="ring-ico" viewBox="0 0 24 24"><path fill="#fff" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div></div>
+    <div class="cap-row"><span id="valArmor" class="cap-num">0</span><div class="cap-bar"><div id="barArmor" class="cap-fill armor" style="width:0%"></div></div><div class="cap-circle armor"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_1" cx="14" cy="14" r="10.5" stroke="#3b82f6" stroke-dasharray="66" stroke-dashoffset="0"/></svg><svg class="ring-ico" viewBox="0 0 24 24"><path fill="#fff" d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></div></div>
+    <div class="cap-row"><span id="valHunger" class="cap-num">85</span><div class="cap-bar"><div id="barHunger" class="cap-fill hunger" style="width:85%"></div></div><div class="cap-circle hunger"><svg viewBox="0 0 24 24"><path fill="#fff" d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_2" cx="14" cy="14" r="10.5" stroke="#f59e0b" stroke-dasharray="66" stroke-dashoffset="0"/></svg><svg class="ring-ico" viewBox="0 0 24 24"><path fill="#fff" d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></div></div>
+    <div class="cap-row"><span id="valEnergy" class="cap-num">100</span><div class="cap-bar"><div id="barEnergy" class="cap-fill energy" style="width:100%"></div></div><div class="cap-circle energy"><svg viewBox="0 0 24 24"><path fill="#fff" d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_3" cx="14" cy="14" r="10.5" stroke="#22c55e" stroke-dasharray="66" stroke-dashoffset="0"/></svg><svg class="ring-ico" viewBox="0 0 24 24"><path fill="#fff" d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></div></div>
+    <div class="cap-row"><span id="valTemp" class="cap-num">36.6°</span><div class="cap-bar"><div id="barTemp" class="cap-fill temp" style="width:65%"></div></div><div class="cap-circle temp"><svg viewBox="0 0 24 24"><path fill="#fff" d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_4" cx="14" cy="14" r="10.5" stroke="#38bdf8" stroke-dasharray="66" stroke-dashoffset="0"/></svg><svg class="ring-ico" viewBox="0 0 24 24"><path fill="#fff" d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4z"/></svg></div></div>
+  </div>
+  <div class="hud-cash-pill"><span>НАЛИЧНЫЕ</span><b id="hudMoney">20 000 ₽</b></div>
+</div>
 
-  <!-- Входящий звонок справа снизу -->
-  <div id="incomingCallPopup" class="hidden">
-    <div class="inc-title">ВХОДЯЩИЙ ВЫЗОВ</div>
-    <div id="incCallerName" class="inc-name">Артем_Волков</div>
-    <div id="incCallerNum" class="inc-num">+7 (914) 552-18-90</div>
-    <div class="inc-actions">
-      <span class="inc-btn accept"><b>У</b> Принять</span>
-      <span class="inc-btn decline"><b>Т</b> Отклонить</span>
+<div id="phoneWrapper" class="phone-hidden">
+  <button id="phoneCloseBtn" title="Убрать телефон (Esc)">
+    <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    <span>ESC</span>
+  </button>
+  <div id="phoneDevice">
+    <div class="phone-notch">
+      <span id="phoneTopTime">08:00</span>
+      <div class="phone-speaker"></div>
+      <span class="phone-net">5G • 94%</span>
     </div>
+    <div id="phoneScreen" class="screen-off">
+      <div class="phone-widget">
+        <div id="widgetRealClock">00:00:00</div>
+        <div id="widgetRealDate">Четверг, 1 января</div>
+        <div class="widget-city">Владивосток • Номер: 77-40-12</div>
+      </div>
+      <div id="phoneCallPanel" class="hidden">
+        <div class="call-header">Разговор: <b id="callPeerName">Контакт</b></div>
+        <div id="callChatLog"></div>
+        <div class="call-input-row">
+          <input type="text" id="callInput" placeholder="Сказать в трубку...">
+          <button id="callEndBtn">Сброс</button>
+        </div>
+      </div>
+    </div>
+    <div class="phone-home-bar"></div>
   </div>
+</div>
 
-  <!-- Нижний красный градиент при повышении розыска -->
-  <div id="wantedBanner" class="hidden">
-    <div class="wb-title">ВАШ УРОВЕНЬ РОЗЫСКА ПОВЫСИЛСЯ</div>
-    <div class="wb-sub">вас заметили за нарушение порядка</div>
-    <div class="wb-timer">1 ед. розыска спадет через 20 игровых минут</div>
+<div id="incomingCallPopup" class="hidden">
+  <div class="inc-title">ВХОДЯЩИЙ ВЫЗОВ</div>
+  <div id="incCallerName" class="inc-name">Артем_Волков</div>
+  <div id="incCallerNum" class="inc-num">+7 (914) 552-18-90</div>
+  <div class="inc-actions">
+    <span class="inc-btn accept"><b>У</b> Принять</span>
+    <span class="inc-btn decline"><b>Т</b> Отклонить</span>
   </div>
+</div>
 
-  <div id="interactPrompt" class="hidden">
-    <span class="key-badge">У</span>
-    <span id="interactText">Взаимодействовать</span>
+<div id="wantedBanner" class="hidden">
+  <div class="wb-title">ВАШ УРОВЕНЬ РОЗЫСКА ПОВЫСИЛСЯ</div>
+  <div class="wb-sub">вас заметили за нарушение порядка</div>
+  <div class="wb-timer">1 ед. розыска спадет через 20 игровых минут</div>
+</div>
+
+<div id="interactPrompt" class="hidden">
+  <span class="key-badge">У</span>
+  <span id="interactText">Взаимодействовать</span>
+</div>
+
+<div id="unconsciousOverlay" class="hidden">
+  <div class="unc-title">ВЫ ПОТЕРЯЛИ СОЗНАНИЕ</div>
+  <div class="unc-sub">Пульс критически низкий. Выберите способ спасения:</div>
+  <div class="unc-buttons">
+    <button id="btnAdrenaline" class="unc-btn adrenaline">Адреналин (Нет в инвентаре)</button>
+    <button id="btnHospital" class="unc-btn hospital">Больница (Вызвать СМП)</button>
   </div>
+</div>
 
-  <script src="character.js?v=3"></script>
-  <script src="world.js?v=3"></script>
-  <script src="bots.js?v=5"></script>
-  <script src="engine.js?v=3"></script>
-     <link rel="stylesheet" href="patch_v5.css?v=5">
-  <script src="patch_v5.js?v=5"></script>
+<script>
+// ============ CHARACTER RENDERER ============
+const CharacterRenderer = {
+  draw(ctx, p) {
+    const t = performance.now() * 0.0065;
+    const isMoving = p.speed > 0.25;
+    const walk = isMoving ? Math.sin(t * (p.sprint ? 1.8 : 1.15)) : 0;
+    const arm = isMoving ? Math.cos(t * (p.sprint ? 1.8 : 1.15)) : 0;
+    const crouchY = p.crouch ? 16 : 0;
+    const jumpZ = p.z || 0;
+    ctx.save();
+    ctx.translate(p.x, p.y - jumpZ);
+    // Тень остаётся на земле (не прыгает)
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath(); ctx.ellipse(0, jumpZ + 32, p.crouch ? 22 : 17, 7, 0, 0, Math.PI * 2); ctx.fill();
+    // Ноги
+    this.drawLeg(ctx, -6, 2 + crouchY * 0.5, -walk * 16, p.pantsColor || '#1e293b', '#090d16');
+    this.drawLeg(ctx, 6, 2 + crouchY * 0.5, walk * 16, p.pantsColor || '#1e293b', '#090d16');
+    // Задняя рука
+    this.drawArm(ctx, -14, -40 + crouchY, arm * 14, p.handsUp, p.aim, p.coatColor || '#334155');
+    // Торс
+    const topY = -44 + crouchY;
+    const bodyH = 48 - crouchY * 0.5;
+    ctx.fillStyle = p.coatColor || '#334155';
+    ctx.beginPath(); ctx.roundRect(-14, topY, 28, bodyH, [10, 10, 4, 4]); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, topY + 4); ctx.lineTo(0, topY + bodyH - 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(-11, topY + bodyH - 16, 8, 10);
+    ctx.fillRect(3, topY + bodyH - 16, 8, 10);
+    // Шея и голова
+    const headY = -57 + crouchY;
+    ctx.fillStyle = '#f1c29b';
+    ctx.fillRect(-4, headY + 7, 8, 7);
+    ctx.beginPath(); ctx.ellipse(0, headY, 9.5, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-5, headY - 1, 2.8, 2.2);
+    ctx.fillRect(2.2, headY - 1, 2.8, 2.2);
+    ctx.fillStyle = p.hatColor || '#0f172a';
+    ctx.beginPath(); ctx.arc(0, headY - 3, 10.2, Math.PI, 0); ctx.fill();
+    // Передняя рука
+    this.drawArm(ctx, 14, -40 + crouchY, -arm * 14, p.handsUp, p.aim, p.coatColor || '#334155');
+    // Анимация удара
+    if (p.punchTimer > 0) {
+      ctx.save(); ctx.translate(14, -38);
+      ctx.fillStyle = p.coatColor || '#334155'; ctx.beginPath(); ctx.roundRect(0, -4, 26, 9, 4); ctx.fill();
+      ctx.fillStyle = '#f1c29b'; ctx.beginPath(); ctx.arc(28, 0.5, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+    // Никнейм
+    const tagY = p.y - 80 + crouchY - jumpZ;
+    const label = `${p.shortName} [${p.id}]`;
+    ctx.font = 'bold 12px Segoe UI';
+    const tw = ctx.measureText(label).width + 14;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath(); ctx.roundRect(p.x - tw / 2, tagY - 13, tw, 18, 5); ctx.fill();
+    ctx.fillStyle = p.isFriend ? '#86efac' : '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, p.x, tagY);
+    // Облачко реплики
+    if (p.bubbleText && p.bubbleTimer > 0) {
+      const msg = p.bubbleText.slice(0, 48);
+      const bw = Math.min(310, ctx.measureText(msg).width + 20);
+      ctx.fillStyle = 'rgba(12, 24, 36, 0.94)';
+      ctx.beginPath(); ctx.roundRect(p.x - bw / 2, tagY - 40, bw, 23, 6); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(msg, p.x, tagY - 24);
+    }
+  },
+  drawLeg(ctx, x, y, swing, pants, shoes) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(swing * 0.032);
+    ctx.fillStyle = pants; ctx.beginPath(); ctx.roundRect(-5, 0, 10, 26, 3); ctx.fill();
+    ctx.fillStyle = shoes; ctx.beginPath(); ctx.roundRect(-5.5, 24, 13, 6.5, 3); ctx.fill();
+    ctx.restore();
+  },
+  drawArm(ctx, x, y, swing, handsUp, aim, coat) {
+    ctx.save(); ctx.translate(x, y);
+    if (handsUp) ctx.rotate(-2.7);
+    else if (aim) ctx.rotate(-1.35);
+    else ctx.rotate(swing * 0.045);
+    ctx.fillStyle = coat; ctx.beginPath(); ctx.roundRect(-4.5, 0, 9, 22, 4); ctx.fill();
+    ctx.fillStyle = '#f1c29b'; ctx.beginPath(); ctx.arc(0, 24, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+};
+
+// ============ WORLD ============
+const World = {
+  width: 2600, height: 1850,
+  particles: [], traffic: [], sparks: [],
+  colliders: [
+    { x: 460, y: 240, w: 1520, h: 360 },
+    { x: 2040, y: 420, w: 340, h: 180 },
+    { x: 1660, y: 635, w: 220, h: 65 }
+  ],
+  interactables: [
+    { id: 'station_enter', x: 1220, y: 635, r: 75, text: 'Войти в зал ожидания ЖД Вокзала (Согреться)' },
+    { id: 'shop_food', x: 2190, y: 635, r: 75, text: 'Купить горячий обед и кофе в 24/7 (350 ₽)' }
+  ],
+  init() {
+    this.particles = Array.from({ length: 180 }, () => ({
+      x: Math.random() * this.width, y: Math.random() * this.height,
+      speed: 1.5 + Math.random() * 2.2, r: 1.5 + Math.random() * 2
+    }));
+    this.traffic = [
+      { x: 200, y: 1185, dir: 1, speed: 3.1, type: 'bus', color: '#2563eb', route: '№107 Владивосток — Артём', braking: false, brakeTimer: 0 },
+      { x: 1450, y: 1190, dir: 1, speed: 4.4, type: 'car', color: '#dc2626', route: '', braking: false, brakeTimer: 0 },
+      { x: 2200, y: 1110, dir: -1, speed: 4.1, type: 'taxi', color: '#eab308', route: 'ТАКСИ', braking: false, brakeTimer: 0 },
+      { x: 950, y: 1110, dir: -1, speed: 3.8, type: 'car', color: '#1e293b', route: '', braking: false, brakeTimer: 0 }
+    ];
+  },
+  checkCollision(nx, ny, radius = 16) {
+    if (nx < 80 || nx > this.width - 80 || ny < 610 || ny > 1060) return true;
+    return this.colliders.some(c => nx + radius > c.x && nx - radius < c.x + c.w && ny + radius > c.y && ny - radius < c.y + c.h);
+  },
+  drawSkyAndGround(ctx, season, hour) {
+    const isWinter = season === 'Зима';
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, 320);
+    if (hour >= 21 || hour <= 5) { skyGrad.addColorStop(0, '#090d16'); skyGrad.addColorStop(1, '#1e293b'); }
+    else { skyGrad.addColorStop(0, '#1e6091'); skyGrad.addColorStop(1, '#90e0ef'); }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, this.width, 320);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(0, 600, this.width, 480);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)';
+    ctx.lineWidth = 1;
+    for (let y = 600; y <= 1080; y += 22) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.width, y); ctx.stroke();
+      const shift = (y / 22) % 2 === 0 ? 0 : 20;
+      for (let x = shift; x <= this.width; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 22); ctx.stroke();
+      }
+    }
+    if (isWinter) {
+      ctx.fillStyle = '#f8fafc';
+      for (let sx = 460; sx < 2380; sx += 110) {
+        ctx.beginPath(); ctx.ellipse(sx + 55, 604, 62, 12, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, 1080, this.width, 12);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 1092, this.width, 175);
+    ctx.strokeStyle = '#facc15'; ctx.setLineDash([34, 24]); ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, 1178); ctx.lineTo(this.width, 1178); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 1267, this.width, 600);
+  },
+  drawStationAndTraffic(ctx, hour) {
+    const x = 460, y = 240, w = 1520, h = 360;
+    ctx.fillStyle = '#047857';
+    ctx.fillRect(x, y + 40, w, 46);
+    [x + 170, x + w - 170].forEach(tx => {
+      ctx.fillStyle = '#fef3c7'; ctx.fillRect(tx - 55, y + 10, 110, 350);
+      ctx.fillStyle = '#065f46';
+      ctx.beginPath(); ctx.moveTo(tx - 65, y + 10); ctx.lineTo(tx, y - 45); ctx.lineTo(tx + 65, y + 10); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.fillRect(tx - 2, y - 65, 4, 22);
+    });
+    ctx.fillStyle = '#fef3c7'; ctx.fillRect(x, y + 86, w, h - 86);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y + 145, w, 14); ctx.fillRect(x, y + 255, w, 14);
+    for (let wx = x + 35; wx < x + w - 55; wx += 74) {
+      if (wx > 1060 && wx < 1340) continue;
+      ctx.fillStyle = (hour >= 18 || hour <= 7) ? '#fde047' : '#1e3a8a';
+      ctx.beginPath(); ctx.arc(wx + 20, y + 175, 20, Math.PI, 0);
+      ctx.lineTo(wx + 40, y + 255); ctx.lineTo(wx, y + 255); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(wx + 20, y + 155); ctx.lineTo(wx + 20, y + 255); ctx.stroke();
+    }
+    ctx.fillStyle = '#065f46';
+    ctx.beginPath(); ctx.moveTo(1070, y + 70); ctx.lineTo(1220, y - 15); ctx.lineTo(1370, y + 70); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(1220, y + 36, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1220, y + 36); ctx.lineTo(1220, y + 22); ctx.moveTo(1220, y + 36); ctx.lineTo(1231, y + 36); ctx.stroke();
+    ctx.fillStyle = '#fef3c7'; ctx.fillRect(1085, y + 70, 270, 290);
+    ctx.fillStyle = '#dc2626'; ctx.font = '900 24px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('ВЛАДИВОСТОК', 1220, y + 98);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(1140, y + 215, 160, 24);
+    ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px Segoe UI';
+    ctx.fillText('ВОКЗАЛ • ВХОД', 1220, y + 231);
+    ctx.fillStyle = '#78350f'; ctx.fillRect(1155, y + 245, 130, 115);
+    ctx.fillStyle = '#fffbeb'; ctx.fillRect(1165, y + 255, 50, 98); ctx.fillRect(1225, y + 255, 50, 98);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(2040, 420, 340, 180);
+    ctx.fillStyle = '#16a34a'; ctx.fillRect(2052, 434, 316, 36);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px Segoe UI';
+    ctx.fillText('МАГАЗИН 24/7', 2210, 458);
+    ctx.fillStyle = '#0284c7'; ctx.fillRect(2165, 485, 95, 115);
+    [790, 1480].forEach(bx => {
+      ctx.fillStyle = '#78350f'; ctx.fillRect(bx, 575, 76, 16);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(bx + 8, 591, 8, 12); ctx.fillRect(bx + 60, 591, 8, 12);
+    });
+    // Трафик с торможением
+    for (const v of this.traffic) this.updateAndDrawVehicle(ctx, v);
+    // Искры и дым
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const s = this.sparks[i];
+      s.x += s.vx; s.y += s.vy; s.vy += 0.15; s.life--;
+      if (s.life <= 0) { this.sparks.splice(i, 1); continue; }
+      if (s.smoke) {
+        ctx.fillStyle = `rgba(180,180,180,${s.life / 30})`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, 4 + (30 - s.life) * 0.3, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(255,220,80,${s.life / 22})`;
+        ctx.fillRect(s.x, s.y, 2, 2);
+      }
+    }
+  },
+  updateAndDrawVehicle(ctx, v) {
+    const p = Game.player;
+    const vw = v.type === 'bus' ? 225 : 132, vh = v.type === 'bus' ? 66 : 46;
+    const frontX = v.dir === 1 ? v.x + vw : v.x;
+    const distX = (frontX - p.x) * (-v.dir);
+    const sameLane = Math.abs((v.y + vh * 0.5) - p.y) < 38 && p.z < 20;
+    let moveSpeed = v.speed;
+    if (sameLane && distX > 0 && distX < 200) {
+      moveSpeed = Math.max(0, v.speed * (distX / 200));
+      if (!v.braking) { SoundFX.playHorn(); v.braking = true; }
+      v.brakeTimer = 30;
+      if (Math.random() < 0.6) {
+        this.sparks.push({ x: v.x + (v.dir === 1 ? 35 : vw - 35), y: v.y + vh - 2, vx: -v.dir * (1.5 + Math.random() * 3), vy: -0.5 - Math.random() * 2, life: 22, smoke: Math.random() > 0.45 });
+      }
+    } else {
+      v.braking = false;
+    }
+    if (v.brakeTimer > 0) v.brakeTimer--;
+    v.x += v.dir * moveSpeed;
+    if (v.dir === 1 && v.x > this.width + 280) v.x = -280;
+    if (v.dir === -1 && v.x < -280) v.x = this.width + 280;
+    // Столкновение с игроком
+    if (sameLane && distX < 20 && distX > -30 && p.z < 10) {
+      p.hp = Math.max(0, p.hp - 18);
+      p.x += v.dir * 80;
+      addChat('Вас сбило транспортное средство! (-18 HP)', 'chat-sys');
+      addWanted(0);
+    }
+    ctx.save(); ctx.translate(v.x, v.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.48)'; ctx.beginPath(); ctx.ellipse(vw / 2, vh + 2, vw * 0.48, 9, 0, 0, Math.PI * 2); ctx.fill();
+    if (v.type === 'bus') {
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(0, 0, vw, vh - 4, 10); ctx.fill();
+      ctx.fillStyle = v.color; ctx.fillRect(0, 38, vw, 24);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(28, 7, 168, 16);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 9.5px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText(v.route, vw / 2, 18);
+      for (let wx = 18; wx < 195; wx += 34) { ctx.fillStyle = '#1e293b'; ctx.fillRect(wx, 26, 26, 16); }
+    } else {
+      ctx.fillStyle = v.color; ctx.beginPath(); ctx.roundRect(0, 14, vw, 28, 7); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(24, 1, 78, 18, 9); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(30, 4, 30, 11); ctx.fillRect(64, 4, 32, 11);
+      if (v.type === 'taxi') { ctx.fillStyle = '#0f172a'; ctx.fillRect(56, -4, 18, 5); }
+    }
+    ctx.fillStyle = '#fef08a'; ctx.fillRect(v.dir === 1 ? vw - 5 : 0, 20, 5, 8);
+    ctx.fillStyle = v.braking ? '#ff1e1e' : '#7f1d1d'; ctx.fillRect(v.dir === 1 ? 0 : vw - 5, 20, 5, 9);
+    [28, vw - 30].forEach(cx => {
+      ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(cx, vh - 2, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(cx, vh - 2, 5.5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+};
+
+// ============ BOT MANAGER ============
+const BotManager = {
+  bots: [], activeTalker: null, lastReply: '',
+  citizens: [
+    { id: 11, shortName: 'Артем_Волков', keys: ['артем', 'волков'], phone: '+7 (914) 552-18-90', x: 1050, y: 690, coatColor: '#2563eb', pantsColor: '#1e293b', hatColor: '#0f172a', mood: 'дерзкий пацан с района', aggression: 'high' },
+    { id: 24, shortName: 'Максим_Громов', keys: ['максим', 'макс', 'громов'], phone: '+7 (924) 710-44-12', x: 1390, y: 740, coatColor: '#18181b', pantsColor: '#27272a', hatColor: '#3f3f46', mood: 'вспыльчивый и агрессивный', aggression: 'high' },
+    { id: 33, shortName: 'Алина_Ким', keys: ['алина', 'ким'], phone: '+7 (914) 990-23-11', x: 910, y: 780, coatColor: '#be185d', pantsColor: '#1e293b', hatColor: '#fbcfe8', mood: 'вежливая студентка ДВФУ, гордая', aggression: 'low' },
+    { id: 47, shortName: 'Виктор_Петрович', keys: ['виктор', 'петрович', 'дед'], phone: '+7 (914) 301-77-65', x: 1560, y: 710, coatColor: '#3f6212', pantsColor: '#1c1917', hatColor: '#713f12', mood: 'бывалый моряк на пенсии, ворчливый', aggression: 'mid' },
+    { id: 52, shortName: 'Дарья_Ковалева', keys: ['дарья', 'даша', 'ковалева'], phone: '+7 (902) 481-09-33', x: 760, y: 690, coatColor: '#7e22ce', pantsColor: '#1e293b', hatColor: '#e9d5ff', mood: 'милая и стеснительная девушка', aggression: 'low' },
+    { id: 68, shortName: 'Илья_Семёнов', keys: ['илья', 'семёнов', 'семенов'], phone: '+7 (914) 233-88-41', x: 1780, y: 820, coatColor: '#166534', pantsColor: '#14532d', hatColor: '#86efac', mood: 'весёлый и общительный парень', aggression: 'low' },
+    { id: 79, shortName: 'Ольга_Морозова', keys: ['ольга', 'морозова'], phone: '+7 (924) 118-55-07', x: 640, y: 860, coatColor: '#6b21a8', pantsColor: '#3b0764', hatColor: '#d8b4fe', mood: 'серьёзная деловая женщина', aggression: 'mid' }
+  ],
+  init() {
+    this.bots = this.citizens.map(c => ({
+      ...c, hp: 100, state: 'wander', targetX: c.x, targetY: c.y,
+      timer: 80 + Math.random() * 120, idleTimer: 200 + Math.random() * 400,
+      talkTimer: 0, bubbleText: '', bubbleTimer: 0,
+      speed: 0, crouch: false, aim: false, handsUp: false,
+      isFriend: false, punchTimer: 0, history: []
+    }));
+  },
+  update(player, addChat, triggerIncomingCall) {
+    for (const b of this.bots) {
+      if (b.bubbleTimer > 0) b.bubbleTimer--;
+      if (b.talkTimer > 0) b.talkTimer--;
+      else if (b.state === 'talking') b.state = 'wander';
+      const dist = Math.hypot(player.x - b.x, player.y - b.y);
+      if (b.state === 'talking') { b.speed = 0; continue; }
+      if (b.state === 'wander' && dist < 280 && !b.handsUp) {
+        b.idleTimer--;
+        if (b.idleTimer <= 0) {
+          b.idleTimer = 300 + Math.random() * 600;
+          if (Math.random() < 0.33) {
+            this.startBotConversation(b, player, addChat);
+            b.state = 'talking'; b.talkTimer = 600; continue;
+          }
+        }
+      } else { if (dist > 400) b.idleTimer = 100 + Math.random() * 200; }
+      if (b.state === 'follow') {
+        if (dist > 65) { b.targetX = player.x - 48; b.targetY = player.y + 10; }
+        else b.speed = 0;
+      } else if (b.state === 'flee') {
+        const ang = Math.atan2(b.y - player.y, b.x - player.x);
+        b.targetX = b.x + Math.cos(ang) * 220; b.targetY = b.y + Math.sin(ang) * 220;
+        if (dist > 480) b.state = 'wander';
+      } else if (b.state === 'fight') {
+        b.targetX = player.x; b.targetY = player.y;
+        if (dist < 48 && Math.random() < 0.035) {
+          player.hp = Math.max(0, player.hp - 7);
+          this.say(b, 'Получай! Будешь знать как нарываться!', addChat);
+        }
+      } else {
+        b.timer--;
+        if (b.timer <= 0) {
+          b.timer = 160 + Math.random() * 220;
+          b.targetX = Math.max(480, Math.min(2050, b.x + (Math.random() - 0.5) * 280));
+          b.targetY = Math.max(640, Math.min(1010, b.y + (Math.random() - 0.5) * 220));
+        }
+      }
+      if (b.isFriend && Math.random() < 0.00028) triggerIncomingCall(b);
+      const dx = b.targetX - b.x, dy = b.targetY - b.y, d = Math.hypot(dx, dy);
+      if (d > 5 && !b.handsUp) {
+        const spd = (b.state === 'flee' || b.state === 'fight') ? 2.8 : 1.2;
+        const nx = b.x + (dx / d) * spd, ny = b.y + (dy / d) * spd;
+        if (!World.checkCollision(nx, ny, 16)) { b.x = nx; b.y = ny; b.speed = spd; }
+        else b.speed = 0;
+      } else b.speed = 0;
+    }
+  },
+  startBotConversation(bot, player, addChat) {
+    const starters = [
+      `Эй, ${player.shortName}! Как сам? Давно не виделись на площади. [ACTION:STOP]`,
+      'Слушай, ты не замерз тут стоять? Ветер сегодня пронизывающий. [ACTION:STOP]',
+      'Привет! Ты случайно не знаешь, когда следующий автобус на Артём? [ACTION:STOP]',
+      'Здарова! Чего такой серьезный? Может, в бар сходим развеяться? [ACTION:STOP]',
+      'Извини, можно спросить? Ты местный или приехал? [ACTION:STOP]'
+    ];
+    const reply = starters[Math.floor(Math.random() * starters.length)];
+    this.activeTalker = bot;
+    this.say(bot, reply, addChat);
+  },
+  say(bot, text, addChat) {
+    const clean = text.replace(/\[ACTION:[A-Z]+\]/g, '').trim();
+    bot.bubbleText = clean; bot.bubbleTimer = 340;
+    bot.history.push(`${bot.shortName}: ${clean}`);
+    if (bot.history.length > 8) bot.history.shift();
+    addChat(`${bot.shortName} [${bot.id}]: ${clean}`, 'chat-bot');
+  },
+  pick(list) {
+    const clean = list.filter(x => x !== this.lastReply);
+    const arr = clean.length ? clean : list;
+    this.lastReply = arr[Math.floor(Math.random() * arr.length)];
+    return this.lastReply;
+  },
+  async askAI(bot, text, isPhone = false) {
+    bot.history.push(`Денис: ${text}`);
+    const context = bot.history.slice(-6).join(' | ');
+    const prompt = `Роль: ${bot.shortName} (${bot.mood}), живой игрок в CRMP Владивосток Онлайн. Диалог: ${context}. Ответь 1-2 короткими фразами по-русски строго по смыслу последней реплики Дениса. В конце добавь ОДИН тег: [ACTION:STOP], [ACTION:FOLLOW], [ACTION:FLEE], [ACTION:FIGHT], [ACTION:HANDSUP] или [ACTION:FRIEND].`;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5500);
+      const url = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?model=openai&seed=${Math.floor(Math.random() * 99999)}`;
+      const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(timer);
+      if (res.ok) {
+        const ans = (await res.text()).trim();
+        if (ans && !ans.startsWith('<') && ans.length > 2 && ans.length < 280) return ans;
+      }
+    } catch (e) { /* сеть недоступна */ }
+    return this.localBrain(bot, text);
+  },
+  localBrain(bot, text) {
+    const low = text.toLowerCase().trim();
+    const isInsult = /(сукин|сука|бля|хуй|пизд|ебан|лох|дурак|дебил|идиот|тварь|урод|заткнись|пошел на|черт|чмо|мудак|козел|придурок)/.test(low);
+    if (isInsult) {
+      if (bot.aggression === 'high') return this.pick(['Ты кого так назвал, а?! Ну всё, сам напросился! [ACTION:FIGHT]', 'Слышь, берега не путай! За такие слова сразу в челюсть! [ACTION:FIGHT]', 'Оборзел совсем?! Повтори ещё раз, если смелый! [ACTION:FIGHT]']);
+      if (bot.aggression === 'low') return this.pick(['Фу, какой хам! Даже стоять рядом противно, ухожу! [ACTION:FLEE]', 'Ты чего себе позволяешь?! Совсем воспитания нет! [ACTION:FLEE]', 'Ну и общайся сам с собой, мне такие не нужны! [ACTION:FLEE]']);
+      return this.pick(['Следи за языком, парень, пока на неприятности не нарвался! [ACTION:STOP]', 'Не выражайся тут при людях, а то полицию вызову! [ACTION:STOP]', 'Ты это кому сказал? Ещё раз — и разговор будет коротким. [ACTION:STOP]']);
+    }
+    if (/(привет|здаров|ку|салам|добрый|хай|здравствуй|здорово)/.test(low)) return this.pick(['Здарова, Денис! Рад видеть. Куда путь держишь? [ACTION:STOP]', 'Привет-привет! Как настроение сегодня? [ACTION:STOP]', 'О, привет! Давно не виделись на вокзале. Что нового? [ACTION:STOP]']);
+    if (/(пока|до свидания|прощай|увидимся|всего хорошего)/.test(low)) return this.pick(['Давай, до встречи! Не замерзни тут! [ACTION:STOP]', 'Пока-пока! Удачи тебе во Владике! [ACTION:STOP]', 'Всего хорошего! Заходи ещё поболтать! [ACTION:STOP]']);
+    if (/(спасибо|благодарю|пасиб|сенкс)/.test(low)) return this.pick(['Да не за что! Обращайся, если что! [ACTION:STOP]', 'Пожалуйста! Рад был помочь! [ACTION:STOP]', 'Не стоит благодарности! Мы же соседи по городу! [ACTION:STOP]']);
+    if (/(как дела|как сам|че как|чё как|как жизнь|как ты|как настроение)/.test(low)) return this.pick(['Да нормально всё, только ветер с бухты пронизывает. Сам как? [ACTION:STOP]', 'Потихоньку, вот на Привокзальной торчу. У тебя какие движухи? [ACTION:STOP]', 'Живой-живой, куда я денусь! Ты сам-то как, не замёрз? [ACTION:STOP]']);
+    if (/(холод|мороз|жар|тепло|погод|ветер|снег|дождь|градус|замерз)/.test(low)) return this.pick(['Да уж, зимой во Владике ветер с Японского моря прямо до костей! [ACTION:STOP]', 'Говорят, к весне потеплеет, но это Владивосток — тут всё может быть! [ACTION:STOP]', 'Я вот уже три слоя одежды надел, и всё равно мёрзну! [ACTION:STOP]']);
+    if (/(врем|час|дата|день|недел|месяц|год|когда)/.test(low)) return this.pick(['Время летит незаметно, особенно когда на вокзале стоишь! [ACTION:STOP]', 'Сейчас вроде начало 2026-го, если не ошибаюсь. А ты чего спрашиваешь? [ACTION:STOP]', 'Да кто его знает, я по телефону смотрю обычно! [ACTION:STOP]']);
+    if (/(город|владивосток|владик|примор|район|улиц|площад|вокзал)/.test(low)) return this.pick(['Владик — город особенный! Тут и море, и сопки, и своя атмосфера! [ACTION:STOP]', 'Я вот на Привокзальной почти каждый день торчу, привык уже! [ACTION:STOP]', 'Город большой, но свой человек везде найдётся! [ACTION:STOP]']);
+    if (/(работ|учёб|учеб|институт|универ|двфу|колледж|школ|офис|начальник|зарплат)/.test(low)) return this.pick(['Да вот, пытаюсь найти что-то по душе, но пока не складывается! [ACTION:STOP]', 'Учёба идёт, ДВФУ — хороший вуз, хоть и сложный! [ACTION:STOP]', 'Работа есть, но хочется чего-то большего, знаешь? [ACTION:STOP]']);
+    if (/(семь|мама|папа|брат|сестр|друг|подруг|парень|девуш|отношен|люб|свидан)/.test(low)) return this.pick(['Семья — это главное! Без них никуда! [ACTION:STOP]', 'Друзья у меня хорошие, всегда поддержат! [ACTION:STOP]', 'Да вот, ищу свою половинку, но пока не встретил! [ACTION:STOP]']);
+    if (/(хобби|увлеч|интерес|любл|нрав|занима|спорт|музык|фильм|книг|игр)/.test(low)) return this.pick(['Я люблю рыбалку на море, это лучше любого отдыха! [ACTION:STOP]', 'Музыку слушаю разную, но больше рок и рэп! [ACTION:STOP]', 'В свободное время в тренажёрку хожу, надо форму держать! [ACTION:STOP]']);
+    if (/(бар|пив|выпи|бух|кружеч|кафе|поесть|жрать|шаурм|ресторан|еда|кушать|голод)/.test(low)) return this.pick(['О, в бар по кружечке — это тема! Погнали, показывай дорогу! [ACTION:FOLLOW]', 'Я только за! Как раз замерз тут стоять, идём за тобой. [ACTION:FOLLOW]', 'Давай, я не прочь перекусить. Веди, я сзади! [ACTION:FOLLOW]']);
+    if (/(стой|подожди|остановись|тормози|не уходи)/.test(low)) return this.pick(['Всё, стою на месте, слушаю тебя! Говори. [ACTION:STOP]', 'Остановился, Денис. Никуда не иду, что нужно? [ACTION:STOP]', 'Ладно, стою. Только быстро, у меня дела. [ACTION:STOP]']);
+    if (/(за мной|пошли|идем|идём|двигай|пойдём|пойдем)/.test(low)) return this.pick(['Погнали, иду следом за тобой! Показывай дорогу. [ACTION:FOLLOW]', 'Ладно, веди, я за тобой. Куда идём-то? [ACTION:FOLLOW]', 'Окей, двинули. Только не быстро, я не успеваю! [ACTION:FOLLOW]']);
+    if (/(уйди|отойди|пшел|вали|исчезни|проваливай)/.test(low)) return this.pick(['Всё-всё, уже ухожу, не кипятись! [ACTION:FLEE]', 'Понял, отхожу в сторону. Не нервничай. [ACTION:FLEE]', 'Ладно-ладно, не кипишуй, я пошёл. [ACTION:FLEE]']);
+    if (/(руки вверх|подними руки|сдавайся)/.test(low)) return this.pick(['Э, ты чего?! Ладно-ладно, руки поднимаю, только не бей! [ACTION:HANDSUP]', 'Спокойно, я не сопротивляюсь, руки вот! [ACTION:HANDSUP]']);
+    if (/(номер|друж|контакт|телефон|77-40-12|запиши|добавь)/.test(low)) return this.pick(['Записал твой номер! Теперь на связи, если что — наберу. [ACTION:FRIEND]', 'Отлично, сохранил контакт! Будем дружить, Денис. [ACTION:FRIEND]', 'Без проблем, теперь мы на короткой ноге. Звони! [ACTION:FRIEND]']);
+    if (bot.keys.some(k => low === k || low === k + '?' || low === k + '!')) {
+      const firstName = bot.shortName.split('_')[0];
+      return `Да, я ${firstName}! Слушаю тебя внимательно, Денис. Что хотел? [ACTION:STOP]`;
+    }
+    if (low.includes('?')) return this.pick(['Хороший вопрос! Честно говоря, сам об этом думал. А ты как считаешь? [ACTION:STOP]', 'Да кто ж его знает, во Владике всякое бывает! Сам-то что думаешь? [ACTION:STOP]', 'Понятия не имею, спроси у кого-нибудь ещё. А вообще — какие планы? [ACTION:STOP]']);
+    if (/(шутк|анекдот|смешн|ржа|лол|ахах|хаха|юмор)/.test(low)) return this.pick(['Знаешь, почему во Владивостоке все ходят в куртках? Потому что ветер с моря не шутит! [ACTION:STOP]', 'Анекдоты я не мастер рассказывать, но могу посмеяться вместе с тобой! [ACTION:STOP]', 'Юмор — это хорошо, но давай без пошлости, ладно? [ACTION:STOP]']);
+    if (/(красив|классн|крут|молодец|умн|хорош|отличн|супер|огонь)/.test(low)) return this.pick(['Спасибо, приятно слышать! Ты тоже ничего! [ACTION:STOP]', 'Ой, да ладно тебе! Но всё равно спасибо! [ACTION:STOP]', 'Ну ты и льстец! Но мне нравится! [ACTION:STOP]']);
+    if (/(новост|событ|происш|случил|узнал|слышал)/.test(low)) return this.pick(['Да я тут на вокзале торчу, откуда мне новости знать! [ACTION:STOP]', 'Слышал, что-то в центре города случилось, но подробности не знаю! [ACTION:STOP]', 'Новости я в телефоне смотрю обычно, тут не до этого! [ACTION:STOP]']);
+    if (/(помо|совет|подскаж|расскаж|объясн|науч)/.test(low)) return this.pick(['Да я сам не всё знаю, но чем смогу — помогу! [ACTION:STOP]', 'Спрашивай, попробую ответить! [ACTION:STOP]', 'Совет дать легко, а вот следовать ему — сложнее! [ACTION:STOP]']);
+    if (/(плохо|устал|бол|проблем|трудн|тяжел|замуч|надоел)/.test(low)) return this.pick(['Да, жизнь не сахар, но надо держаться! [ACTION:STOP]', 'Понимаю тебя, сам иногда устаю от всего! [ACTION:STOP]', 'Всё будет хорошо, главное — не сдаваться! [ACTION:STOP]']);
+    if (/(план|будущ|мечт|хочу|жела|цел|намерен)/.test(low)) return this.pick(['Планы у меня большие, но пока не всё получается! [ACTION:STOP]', 'Хочу найти хорошую работу и settle down, как говорится! [ACTION:STOP]', 'Мечтаю уехать куда-нибудь в тёплые края, но это пока мечты! [ACTION:STOP]']);
+    const contextWords = low.split(/\s+/).filter(w => w.length > 3);
+    if (contextWords.length > 0) {
+      const topic = contextWords[contextWords.length - 1];
+      return this.pick([`Интересная тема про ${topic}! Расскажи подробнее, что думаешь? [ACTION:STOP]`, `О, ${topic} — это серьёзно! А я вот об этом не задумывался! [ACTION:STOP]`, `Да, ${topic} — важная тема! Давай обсудим, что ли! [ACTION:STOP]`]);
+    }
+    return this.pick(['Понял тебя, Денис! Ну и какие у нас дальше планы на сегодня? [ACTION:STOP]', 'Слушай, ну ты и выдал! Рассказывай дальше, интересно же. [ACTION:STOP]', 'Да уж, с тобой на этом вокзале точно не заскучаешь! Что дальше? [ACTION:STOP]', 'Конечно понимаю! Я ж не бот какой-то бездушный, нормальный житель Владивостока. [ACTION:STOP]', 'Да-да, всё верно. Ну ты давай по делу — чем займёмся? [ACTION:STOP]']);
+  },
+  async onPlayerSpeak(text, player, addChat) {
+    const low = text.toLowerCase();
+    let target = this.bots.find(b => b.keys.some(k => low.includes(k))) || this.activeTalker;
+    if (!target || Math.hypot(player.x - target.x, player.y - target.y) > 420) {
+      let minD = 360;
+      for (const b of this.bots) {
+        const d = Math.hypot(player.x - b.x, player.y - b.y);
+        if (d < minD) { minD = d; target = b; }
+      }
+    }
+    if (!target) return;
+    this.activeTalker = target;
+    target.state = 'talking'; target.talkTimer = 680;
+    const reply = await this.askAI(target, text, false);
+    if (reply.includes('[ACTION:FOLLOW]')) target.state = 'follow';
+    else if (reply.includes('[ACTION:FLEE]')) target.state = 'flee';
+    else if (reply.includes('[ACTION:FIGHT]')) target.state = 'fight';
+    else if (reply.includes('[ACTION:HANDSUP]')) target.handsUp = true;
+    else if (reply.includes('[ACTION:FRIEND]')) {
+      target.isFriend = true;
+      addChat(`Вы подружились с ${target.shortName} и обменялись номерами!`, 'chat-sys');
+    }
+    this.say(target, reply, addChat);
+  }
+};
+
+// ============ SOUND FX ============
+const SoundFX = {
+  ctx: null, lastHorn: 0,
+  ensure() {
+    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  playHorn() {
+    const now = performance.now();
+    if (now - this.lastHorn < 1400) return;
+    this.lastHorn = now; this.ensure();
+    const t = this.ctx.currentTime;
+    [340, 425].forEach(freq => {
+      const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(0.11, t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.44);
+    });
+  },
+  playSiren() {
+    this.ensure();
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(680, t);
+    osc.frequency.linearRampToValueAtTime(980, t + 0.45);
+    osc.frequency.linearRampToValueAtTime(680, t + 0.9);
+    gain.gain.setValueAtTime(0.08, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
+    osc.connect(gain); gain.connect(this.ctx.destination);
+    osc.start(t); osc.stop(t + 1.05);
+  }
+};
+
+// ============ GAME ============
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const Game = {
+  player: {
+    name: 'Денис Григорьевич Вишневский', shortName: 'Денис_Вишневский', id: 1,
+    x: 1180, y: 710, z: 0, vz: 0, jumping: false,
+    hp: 100, armor: 0, hunger: 85, energy: 100, bodyTemp: 36.6, money: 20000,
+    wanted: 0, wantedDecayMin: 0,
+    speed: 0, sprint: false, crouch: false, aim: false, handsUp: false,
+    coatColor: '#94a3b8', pantsColor: '#1e293b', hatColor: '#334155',
+    punchTimer: 0, unconscious: false, inventory: [{ name: 'Адреналин', qty: 1 }]
+  },
+  time: { year: 2026, month: 1, day: 1, hour: 11, minute: 4 },
+  dailyTempOffset: 0, keys: {}, chatOpen: false, radialOpen: false, phoneOpen: false,
+  incomingCaller: null, activeCallBot: null, mouse: { x: 0, y: 0 },
+  activeInteract: null, warmCooldown: 0, hoveredSlot: -1, bannerTimer: null
+};
+
+function addChat(text, cls = '') {
+  const box = document.getElementById('chatMessages');
+  const line = document.createElement('div');
+  line.className = 'chat-line ' + cls;
+  const hh = String(Game.time.hour).padStart(2, '0');
+  const mm = String(Math.floor(Game.time.minute)).padStart(2, '0');
+  line.innerHTML = `<span class="chat-time">[${hh}:${mm}]</span> ${text}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function addWanted(amount = 1) {
+  if (amount === 0) return;
+  Game.player.wanted = Math.min(10, Game.player.wanted + amount);
+  Game.player.wantedDecayMin = 20;
+  document.getElementById('wantedBox').classList.remove('hidden');
+  document.getElementById('wantedVal').textContent = `${Game.player.wanted} / 10`;
+  const banner = document.getElementById('wantedBanner');
+  banner.classList.remove('hidden');
+  clearTimeout(Game.bannerTimer);
+  Game.bannerTimer = setTimeout(() => banner.classList.add('hidden'), 5500);
+}
+
+function togglePhone(open) {
+  Game.phoneOpen = open;
+  const wrap = document.getElementById('phoneWrapper'), scr = document.getElementById('phoneScreen');
+  if (open) {
+    wrap.classList.remove('phone-hidden'); wrap.classList.add('phone-visible');
+    setTimeout(() => scr.classList.remove('screen-off'), 220);
+  } else {
+    scr.classList.add('screen-off');
+    setTimeout(() => { wrap.classList.remove('phone-visible'); wrap.classList.add('phone-hidden'); }, 220);
+  }
+}
+
+function triggerIncomingCall(bot) {
+  if (Game.incomingCaller || Game.activeCallBot) return;
+  Game.incomingCaller = bot;
+  document.getElementById('incCallerName').textContent = bot.shortName;
+  document.getElementById('incCallerNum').textContent = bot.phone;
+  document.getElementById('incomingCallPopup').classList.remove('hidden');
+}
+
+function startCall(bot) {
+  Game.incomingCaller = null; Game.activeCallBot = bot;
+  document.getElementById('incomingCallPopup').classList.add('hidden');
+  togglePhone(true);
+  document.getElementById('phoneCallPanel').classList.remove('hidden');
+  document.getElementById('callPeerName').textContent = bot.shortName;
+  document.getElementById('callChatLog').innerHTML = `<div><b>${bot.shortName}:</b> Алло, здорова! Как сам?</div>`;
+}
+
+function drawAmazingRadial() {
+  if (!Game.radialOpen) return;
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const outerR = 175, innerR = 82, count = 10;
+  const step = (Math.PI * 2) / count;
+  const mDist = Math.hypot(Game.mouse.x - cx, Game.mouse.y - cy);
+  let mAng = Math.atan2(Game.mouse.y - cy, Game.mouse.x - cx) + Math.PI / 2;
+  if (mAng < 0) mAng += Math.PI * 2;
+  const hovered = (mDist >= innerR && mDist <= outerR) ? Math.floor(mAng / step) : -1;
+  Game.hoveredSlot = hovered;
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const a1 = i * step - Math.PI / 2 + 0.025;
+    const a2 = (i + 1) * step - Math.PI / 2 - 0.025;
+    const isPhone = i === 0;
+    const isHot = isPhone && hovered === 0;
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, a1, a2);
+    ctx.arc(cx, cy, innerR, a2, a1, true);
+    ctx.closePath();
+    ctx.fillStyle = isHot ? 'rgba(250, 204, 21, 0.92)' : 'rgba(28, 30, 34, 0.88)';
+    ctx.fill();
+    const mid = (a1 + a2) / 2;
+    const ix = cx + Math.cos(mid) * ((outerR + innerR) / 2);
+    const iy = cy + Math.sin(mid) * ((outerR + innerR) / 2);
+    if (isPhone) {
+      ctx.strokeStyle = isHot ? '#0f172a' : '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(ix - 8, iy - 13, 16, 26);
+      ctx.beginPath(); ctx.arc(ix, iy + 9, 1.5, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.beginPath(); ctx.arc(ix, iy, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.fillStyle = 'rgba(24, 26, 30, 0.94)';
+  ctx.beginPath(); ctx.arc(cx, cy, innerR - 5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#94a3b8'; ctx.font = '10px Segoe UI';
+  ctx.fillText('ДЕЙСТВИЕ', cx, cy - 26);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px Segoe UI';
+  ctx.fillText(hovered === 0 ? 'Телефон' : 'Выбор слота', cx, cy - 4);
+  ctx.fillStyle = '#cbd5e1'; ctx.font = '11px Segoe UI';
+  ctx.fillText('ЛКМ — Выбрать', cx, cy + 18);
+  ctx.fillText('Й / ПКМ — Назад', cx, cy + 34);
+  ctx.restore();
+}
+
+function getClimate() {
+  const m = Game.time.month, h = Game.time.hour;
+  let season = 'Зима', base = -5, weather = 'Ясно';
+  if (m >= 3 && m <= 5) { season = 'Весна'; base = 9; weather = 'Облачно'; }
+  else if (m >= 6 && m <= 8) { season = 'Лето'; base = 24; weather = 'Ясно'; }
+  else if (m >= 9 && m <= 11) { season = 'Осень'; base = 11; weather = 'Ветрено'; }
+  const shift = (h >= 12 && h <= 17) ? 2 : (h >= 22 || h <= 6) ? -4 : 0;
+  return { season, weather, airTemp: base + shift + Game.dailyTempOffset };
+}
+
+function setRing(idx, pct) {
+  const el = document.getElementById(`ringCircle_${idx}`);
+  if (el) el.style.strokeDashoffset = 66 - (66 * Math.max(0, Math.min(100, pct))) / 100;
+}
+
+function checkUnconscious() {
+  const p = Game.player;
+  setRing(0, p.hp); setRing(1, p.armor); setRing(2, p.hunger); setRing(3, p.energy);
+  setRing(4, ((p.bodyTemp - 34) / 3) * 100);
+  if (p.hp <= 0 && !p.unconscious) {
+    p.hp = 0; p.unconscious = true; p.speed = 0;
+    document.body.classList.add('unconscious-mode');
+    document.getElementById('unconsciousOverlay').classList.remove('hidden');
+    const hasAdr = (p.inventory || []).some(i => i.name.toLowerCase().includes('адреналин'));
+    const btnA = document.getElementById('btnAdrenaline');
+    btnA.disabled = !hasAdr;
+    btnA.textContent = hasAdr ? 'Адреналин (Использовать 1 шт.)' : 'Адреналин (Нет в инвентаре)';
+  }
+}
+
+function revive(hpVal, msg) {
+  Game.player.hp = hpVal;
+  Game.player.bodyTemp = 36.6;
+  Game.player.hunger = Math.max(45, Game.player.hunger);
+  Game.player.unconscious = false;
+  document.body.classList.remove('unconscious-mode');
+  document.getElementById('unconsciousOverlay').classList.add('hidden');
+  addChat(msg, 'chat-sys');
+}
+
+document.getElementById('btnAdrenaline').onclick = () => {
+  const inv = Game.player.inventory || [];
+  const idx = inv.findIndex(i => i.name.toLowerCase().includes('адреналин'));
+  if (idx === -1) return;
+  inv.splice(idx, 1);
+  revive(20, 'Вы вкололи адреналин и с трудом поднялись на ноги (20 HP).');
+};
+document.getElementById('btnHospital').onclick = () => {
+  SoundFX.playSiren();
+  addChat('[СМП] Бригада скорой помощи выехала на Привокзальную площадь с мигалками!', 'chat-sys');
+  setTimeout(() => {
+    SoundFX.playSiren();
+    revive(100, '[СМП] Медики реанимировали вас и доставили в приемное отделение больницы.');
+  }, 2400);
+};
+
+function loop() {
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const p = Game.player, clim = getClimate();
+  if (Game.warmCooldown > 0) Game.warmCooldown--;
+  if (p.punchTimer > 0) p.punchTimer--;
+  const dMin = 0.5 / 60;
+  Game.time.minute += dMin;
+  if (p.wanted > 0) {
+    p.wantedDecayMin -= dMin;
+    if (p.wantedDecayMin <= 0) {
+      p.wanted--; p.wantedDecayMin = p.wanted > 0 ? 20 : 0;
+      document.getElementById('wantedVal').textContent = `${p.wanted} / 10`;
+      if (p.wanted === 0) document.getElementById('wantedBox').classList.add('hidden');
+    }
+  }
+  if (Game.time.minute >= 60) {
+    Game.time.minute = 0; Game.time.hour++;
+    if (Game.time.hour >= 24) { Game.time.hour = 0; Game.time.day++; Game.dailyTempOffset = Math.floor(Math.random() * 5) - 2; }
+    if (Game.time.day > 30) { Game.time.day = 1; Game.time.month++; }
+    if (Game.time.month > 12) { Game.time.month = 1; Game.time.year++; }
+  }
+  // Прыжок
+  if (p.jumping) {
+    p.z += p.vz; p.vz -= 0.55;
+    if (p.z <= 0) { p.z = 0; p.vz = 0; p.jumping = false; }
+  }
+  if (!Game.chatOpen && document.activeElement.id !== 'callInput' && !p.unconscious) {
+    p.crouch = !!Game.keys['ShiftLeft'];
+    p.sprint = !!Game.keys['ControlLeft'] && p.energy > 5 && !p.crouch;
+    const spd = p.crouch ? 1.5 : (p.sprint ? 4.4 : 2.6);
+    let dx = 0, dy = 0;
+    if (Game.keys['KeyW']) dy -= 1; if (Game.keys['KeyS']) dy += 1;
+    if (Game.keys['KeyA']) dx -= 1; if (Game.keys['KeyD']) dx += 1;
+    if (dx || dy) {
+      const len = Math.hypot(dx, dy);
+      const nx = p.x + (dx / len) * spd, ny = p.y + (dy / len) * spd;
+      if (!World.checkCollision(nx, ny, 16)) { p.x = nx; p.y = ny; }
+      p.speed = spd;
+      if (p.sprint) p.energy = Math.max(0, p.energy - 0.12);
+    } else { p.speed = 0; p.energy = Math.min(100, p.energy + 0.05); }
+  }
+  p.hunger = Math.max(0, p.hunger - 0.002);
+  if (clim.airTemp < 0) p.bodyTemp = Math.max(34.0, p.bodyTemp - 0.0007);
+  else if (clim.airTemp > 27) p.bodyTemp = Math.min(39.5, p.bodyTemp + 0.0007);
+  if (p.bodyTemp <= 35.0 || p.bodyTemp >= 38.5 || p.hunger <= 0) p.hp = Math.max(0, p.hp - 0.015);
+  ctx.save();
+  ctx.translate(-(p.x - canvas.width / 2), -(p.y - canvas.height / 2));
+  World.drawSkyAndGround(ctx, clim.season, Game.time.hour);
+  World.drawStationAndTraffic(ctx, Game.time.hour);
+  BotManager.update(p, addChat, triggerIncomingCall);
+  for (const b of BotManager.bots) CharacterRenderer.draw(ctx, b);
+  CharacterRenderer.draw(ctx, p);
+  ctx.restore();
+  if (clim.season === 'Зима') {
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (const pt of World.particles) {
+      pt.y = (pt.y + pt.speed) % canvas.height; pt.x = (pt.x + 0.5) % canvas.width;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (Game.time.hour >= 21 || Game.time.hour <= 5) { ctx.fillStyle = 'rgba(2,6,23,0.4)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  const now = new Date();
+  document.getElementById('widgetRealClock').textContent = now.toLocaleTimeString('ru-RU');
+  document.getElementById('widgetRealDate').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  const days = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+  const tStr = `${String(Game.time.hour).padStart(2, '0')}:${String(Math.floor(Game.time.minute)).padStart(2, '0')}`;
+  document.getElementById('phoneTopTime').textContent = tStr;
+  document.getElementById('hudDateTimeBar').textContent = `${tStr} | ${String(Game.time.day).padStart(2, '0')}.${String(Game.time.month).padStart(2, '0')}.${Game.time.year} | ${days[(Game.time.day + 3) % 7]} | ${clim.airTemp > 0 ? '+' : ''}${clim.airTemp}°C`;
+  document.getElementById('barHp').style.width = p.hp + '%'; document.getElementById('valHp').textContent = Math.ceil(p.hp);
+  document.getElementById('barArmor').style.width = p.armor + '%'; document.getElementById('valArmor').textContent = Math.ceil(p.armor);
+  document.getElementById('barHunger').style.width = p.hunger + '%'; document.getElementById('valHunger').textContent = Math.ceil(p.hunger);
+  document.getElementById('barEnergy').style.width = p.energy + '%'; document.getElementById('valEnergy').textContent = Math.ceil(p.energy);
+  document.getElementById('valTemp').textContent = p.bodyTemp.toFixed(1) + '°';
+  document.getElementById('hudMoney').textContent = p.money.toLocaleString('ru-RU') + ' ₽';
+  Game.activeInteract = World.interactables.find(it => Math.hypot(p.x - it.x, p.y - it.y) < it.r) || null;
+  const pr = document.getElementById('interactPrompt');
+  if (Game.activeInteract) { pr.classList.remove('hidden'); document.getElementById('interactText').textContent = Game.activeInteract.text; }
+  else pr.classList.add('hidden');
+  drawAmazingRadial();
+  checkUnconscious();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && Game.phoneOpen) { togglePhone(false); return; }
+  if (Game.chatOpen) {
+    if (e.key === 'Enter') {
+      const inp = document.getElementById('chatInput'), txt = inp.value.trim();
+      inp.value = ''; Game.chatOpen = false; document.getElementById('chatInputRow').classList.add('hidden');
+      if (txt) { addChat(`${Game.player.shortName} [${Game.player.id}]: ${txt}`); BotManager.onPlayerSpeak(txt, Game.player, addChat); }
+    }
+    return;
+  }
+  if (document.activeElement.id === 'callInput') {
+    if (e.key === 'Enter' && Game.activeCallBot) {
+      const ci = document.getElementById('callInput'), msg = ci.value.trim(); ci.value = '';
+      if (msg) {
+        const log = document.getElementById('callChatLog');
+        log.innerHTML += `<div><b>Вы:</b> ${msg}</div>`;
+        BotManager.askAI(Game.activeCallBot, msg, true).then(rep => {
+          log.innerHTML += `<div><b>${Game.activeCallBot.shortName}:</b> ${rep.replace(/\[ACTION:.*?\]/g, '')}</div>`;
+          log.scrollTop = log.scrollHeight;
+        });
+      }
+    }
+    return;
+  }
+  Game.keys[e.code] = true;
+  if (e.code === 'KeyT') { e.preventDefault(); Game.chatOpen = true; document.getElementById('chatInputRow').classList.remove('hidden'); document.getElementById('chatInput').focus(); }
+  else if (e.code === 'KeyQ') Game.radialOpen = !Game.radialOpen;
+  else if (e.code === 'KeyE') {
+    if (Game.incomingCaller) startCall(Game.incomingCaller);
+    else if (Game.activeInteract && Game.warmCooldown <= 0 && !Game.player.unconscious) {
+      Game.warmCooldown = 180;
+      if (Game.activeInteract.id === 'station_enter') { Game.player.bodyTemp = 36.6; addChat('Вы погрелись в теплом холле ЖД Вокзала (36.6°C).', 'chat-sys'); }
+      else if (Game.activeInteract.id === 'shop_food' && Game.player.money >= 350) { Game.player.money -= 350; Game.player.hunger = Math.min(100, Game.player.hunger + 30); Game.player.bodyTemp = 36.6; addChat('Вы купили горячий обед и кофе в Магазине 24/7 (-350 ₽).', 'chat-sys'); }
+    }
+  } else if (e.code === 'KeyN' && Game.incomingCaller) { Game.incomingCaller = null; document.getElementById('incomingCallPopup').classList.add('hidden'); }
+  else if (e.code === 'Space' && !Game.player.unconscious && !Game.player.jumping && Game.player.z === 0 && Game.player.energy > 8) {
+    e.preventDefault();
+    Game.player.jumping = true;
+    Game.player.vz = 9;
+    Game.player.energy = Math.max(0, Game.player.energy - 8);
+  }
+});
+window.addEventListener('keyup', e => { Game.keys[e.code] = false; });
+window.addEventListener('mousemove', e => { Game.mouse.x = e.clientX; Game.mouse.y = e.clientY; });
+window.addEventListener('contextmenu', e => { e.preventDefault(); if (Game.radialOpen) Game.radialOpen = false; });
+document.getElementById('phoneCloseBtn').onclick = () => togglePhone(false);
+document.getElementById('callEndBtn').onclick = () => { Game.activeCallBot = null; document.getElementById('phoneCallPanel').classList.add('hidden'); };
+window.addEventListener('mousedown', e => {
+  if (Game.radialOpen) {
+    if (e.button === 0 && Game.hoveredSlot === 0) { Game.radialOpen = false; togglePhone(true); }
+    else if (e.button === 2) Game.radialOpen = false;
+    return;
+  }
+  if (e.button === 2) Game.player.aim = !Game.player.aim;
+  if (e.button === 0 && !Game.chatOpen && !Game.phoneOpen && !Game.player.unconscious) {
+    Game.player.punchTimer = 14;
+    for (const b of BotManager.bots) {
+      if (Math.hypot(Game.player.x - b.x, Game.player.y - b.y) < 58) {
+        b.hp = Math.max(0, b.hp - 15); b.state = 'fight';
+        BotManager.say(b, 'Эй! Ты чего дерешься?!', addChat);
+        addWanted(1);
+      }
+    }
+  }
+});
+
+World.init();
+BotManager.init();
+addChat('[ГОВ] Правительство Приморского края: Добро пожаловать во Владивосток Онлайн Beta 2.0!', 'chat-sys');
+addChat('Управление: ЦФЫВ — ходьба, Shift — присесть, Ctrl — бег, Пробел — прыжок', 'chat-sys');
+addChat('Е — взаимодействие, У — принять звонок, Т — чат, Й — меню, ЛКМ — удар', 'chat-sys');
+loop();
+</script>
 </body>
 </html>
