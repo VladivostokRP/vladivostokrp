@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Владивосток Онлайн Beta 2.0</title>
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Левый верхний угол: РП Чат -->
+  <div id="chatContainer">
+    <div id="chatMessages"></div>
+    <div id="chatInputRow" class="hidden">
+      <input type="text" id="chatInput" maxlength="160" placeholder="Напишите сообщение, дайте номер или команду (/me, /do, /try, /pass)...">
+      <button id="chatSendBtn" title="Отправить">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+  <!-- Правый верхний угол: CRMP HUD -->
+  <div id="hudTopRight">
+    <div class="hud-header">
+      <div class="hud-logo">
+        <span class="logo-main">ВЛАДИВОСТОК</span>
+        <span class="logo-sub">ОНЛАЙН <span class="badge-beta">BETA 2.0</span></span>
+      </div>
+      <div class="hud-time-box">
+        <div id="hudTime">08:00</div>
+        <div id="hudDate">01.01.2026</div>
+        <div id="hudWeather">Зима • Ясно • -14°C</div>
+      </div>
+    </div>
+
+    <!-- Блок розыска (появляется при розыске > 0) -->
+    <div id="wantedBox" class="hidden">
+      <svg viewBox="0 0 24 24" width="18" height="18" class="cuffs-icon"><path fill="currentColor" d="M7 11a4 4 0 1 0 3.87 5h2.26A4 4 0 1 0 17 11c-1.86 0-3.43 1.28-3.87 3h-2.26A4.002 4.002 0 0 0 7 11zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm10 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
+      <span>УРОВЕНЬ РОЗЫСКА: <b id="wantedVal">1 / 10</b></span>
+    </div>
+
+    <div class="hud-stats">
+      <div class="stat-row">
+        <svg class="stat-icon hp" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <div class="bar-bg"><div id="barHp" class="bar-fill hp" style="width:100%"></div></div>
+        <span id="valHp" class="stat-val">100</span>
+      </div>
+      <div class="stat-row">
+        <svg class="stat-icon armor" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+        <div class="bar-bg"><div id="barArmor" class="bar-fill armor" style="width:0%"></div></div>
+        <span id="valArmor" class="stat-val">0</span>
+      </div>
+      <div class="stat-row">
+        <svg class="stat-icon hunger" viewBox="0 0 24 24"><path fill="currentColor" d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
+        <div class="bar-bg"><div id="barHunger" class="bar-fill hunger" style="width:85%"></div></div>
+        <span id="valHunger" class="stat-val">85</span>
+      </div>
+      <div class="stat-row">
+        <svg class="stat-icon energy" viewBox="0 0 24 24"><path fill="currentColor" d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+        <div class="bar-bg"><div id="barEnergy" class="bar-fill energy" style="width:100%"></div></div>
+        <span id="valEnergy" class="stat-val">100</span>
+      </div>
+      <div class="stat-row">
+        <svg class="stat-icon temp" viewBox="0 0 24 24"><path fill="currentColor" d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4z"/></svg>
+        <div class="bar-bg"><div id="barTemp" class="bar-fill temp" style="width:50%"></div></div>
+        <span id="valTemp" class="stat-val">36.6°</span>
+      </div>
+    </div>
+
+    <div class="hud-money-box">
+      <span class="money-label">НАЛИЧНЫЕ</span>
+      <span id="hudMoney" class="money-val">20 000 ₽</span>
+    </div>
+    <div id="hudZone" class="hud-zone">г. Владивосток • Привокзальная площадь</div>
+  </div>
+  <!-- Полномасштабный смартфон слева с 3D-анимацией -->
+  <div id="phoneWrapper" class="phone-hidden">
+    <button id="phoneCloseBtn" title="Убрать телефон (Esc)">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      <span>ESC</span>
+    </button>
+    <div id="phoneDevice">
+      <div class="phone-notch">
+        <span id="phoneTopTime">08:00</span>
+        <div class="phone-speaker"></div>
+        <span class="phone-net">5G • 94%</span>
+      </div>
+      <div id="phoneScreen" class="screen-off">
+        <div class="phone-widget">
+          <div id="widgetRealClock">00:00:00</div>
+          <div id="widgetRealDate">Понедельник, 1 января</div>
+          <div class="widget-city">Владивосток • Ваш номер: 77-40-12</div>
+        </div>
+        <!-- Активный телефонный разговор (если идет звонок) -->
+        <div id="phoneCallPanel" class="hidden">
+          <div class="call-header">Разговор: <b id="callPeerName">Неизвестный</b></div>
+          <div id="callChatLog"></div>
+          <div class="call-input-row">
+            <input type="text" id="callInput" placeholder="Сказать в трубку...">
+            <button id="callEndBtn">Сбросить</button>
+          </div>
+        </div>
+      </div>
+      <div class="phone-home-bar"></div>
+    </div>
+  </div>
+  <!-- Справа снизу: Всплывающее окно входящего звонка -->
+  <div id="incomingCallPopup" class="hidden">
+    <div class="inc-title">ВХОДЯЩИЙ ВЫЗОВ</div>
+    <div id="incCallerName" class="inc-name">Артем_Волков</div>
+    <div id="incCallerNum" class="inc-num">+7 (914) 552-18-90</div>
+    <div class="inc-actions">
+      <span class="inc-btn accept"><b>У</b> Принять</span>
+      <span class="inc-btn decline"><b>Т</b> Отклонить</span>
+    </div>
+  </div>
+
+  <!-- Нижний красный градиент при повышении розыска -->
+  <div id="wantedBanner" class="hidden">
+    <div class="wb-title">ВАШ УРОВЕНЬ РОЗЫСКА ПОВЫСИЛСЯ</div>
+    <div class="wb-sub">вас заметили за нарушение порядка</div>
+    <div class="wb-timer">1 ед. розыска спадет через 20 игровых минут</div>
+  </div>
+
+  <div id="interactPrompt" class="hidden">
+    <span class="key-badge">У</span>
+    <span id="interactText">Взаимодействовать</span>
+  </div>
+
+  <div id="modalOverlay" class="hidden"></div>
+
+  <script src="character.js?v=2"></script>
+  <script src="world.js?v=2"></script>
+  <script src="bots.js?v=2"></script>
+  <script src="engine.js?v=2"></script>
+</body>
+</html>
