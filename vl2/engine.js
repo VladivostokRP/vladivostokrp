@@ -4,19 +4,15 @@ const ctx = canvas.getContext('2d');
 const Game = {
   player: {
     name: 'Денис Григорьевич Вишневский', shortName: 'Денис_Вишневский', id: 1,
-    birthDate: '31.05.2006', citizenship: 'Гражданин РФ',
-    x: 1300, y: 740, hp: 100, armor: 0, hunger: 85, energy: 100, bodyTemp: 36.6, money: 20000,
-    wanted: 0, wantedDecayMin: 0,
-    speed: 0, sprint: false, crouch: false, aim: false, handsUp: false,
-    coatColor: '#0284c7', pantsColor: '#0f172a', hatColor: '#1e293b',
-    inventory: [{ id: 1, name: 'Паспорт РФ' }, { id: 2, name: 'Смартфон (номер 77-40-12)' }]
+    x: 1180, y: 710, hp: 100, armor: 0, hunger: 85, energy: 100, bodyTemp: 36.6, money: 20000,
+    wanted: 0, wantedDecayMin: 0, speed: 0, sprint: false, crouch: false, aim: false, handsUp: false,
+    coatColor: '#94a3b8', pantsColor: '#1e293b', hatColor: '#334155'
   },
-  time: { year: 2026, month: 1, day: 1, hour: 8, minute: 0 },
-  dailyTempOffset: -2,
-  keys: {}, chatOpen: false, radialOpen: false, phoneOpen: false,
-  incomingCaller: null, activeCallBot: null,
-  mouse: { x: 0, y: 0 }, activeInteract: null
+  time: { year: 2026, month: 1, day: 1, hour: 11, minute: 4 },
+  dailyTempOffset: 0, keys: {}, chatOpen: false, radialOpen: false, phoneOpen: false,
+  incomingCaller: null, activeCallBot: null, mouse: { x: 0, y: 0 }, activeInteract: null, warmCooldown: 0
 };
+
 function addChat(text, cls = '') {
   const box = document.getElementById('chatMessages');
   const line = document.createElement('div');
@@ -27,7 +23,6 @@ function addChat(text, cls = '') {
   box.appendChild(line);
   box.scrollTop = box.scrollHeight;
 }
-
 function addWanted(amount = 1) {
   Game.player.wanted = Math.min(10, Game.player.wanted + amount);
   Game.player.wantedDecayMin = 20;
@@ -41,17 +36,16 @@ function addWanted(amount = 1) {
 
 function togglePhone(open) {
   Game.phoneOpen = open;
-  const wrap = document.getElementById('phoneWrapper');
-  const scr = document.getElementById('phoneScreen');
+  const wrap = document.getElementById('phoneWrapper'), scr = document.getElementById('phoneScreen');
   if (open) {
-    wrap.classList.remove('phone-hidden');
-    wrap.classList.add('phone-visible');
+    wrap.classList.remove('phone-hidden'); wrap.classList.add('phone-visible');
     setTimeout(() => scr.classList.remove('screen-off'), 220);
   } else {
     scr.classList.add('screen-off');
     setTimeout(() => { wrap.classList.remove('phone-visible'); wrap.classList.add('phone-hidden'); }, 220);
   }
 }
+
 function triggerIncomingCall(bot) {
   if (Game.incomingCaller || Game.activeCallBot) return;
   Game.incomingCaller = bot;
@@ -61,51 +55,84 @@ function triggerIncomingCall(bot) {
 }
 
 function startCall(bot) {
-  Game.incomingCaller = null;
-  Game.activeCallBot = bot;
+  Game.incomingCaller = null; Game.activeCallBot = bot;
   document.getElementById('incomingCallPopup').classList.add('hidden');
   togglePhone(true);
   document.getElementById('phoneCallPanel').classList.remove('hidden');
   document.getElementById('callPeerName').textContent = bot.shortName;
-  document.getElementById('callChatLog').innerHTML = `<div><b>${bot.shortName}:</b> Алло, здорова! Как жизнь?</div>`;
+  document.getElementById('callChatLog').innerHTML = `<div><b>${bot.shortName}:</b> Алло, здорова! Как сам?</div>`;
 }
 
-function getClimate() {
-  const m = Game.time.month, h = Game.time.hour;
-  let season = 'Зима', base = -13, weather = 'Ясно';
-  if (m >= 3 && m <= 5) { season = 'Весна'; base = 8; weather = 'Облачно'; }
-  else if (m >= 6 && m <= 8) { season = 'Лето'; base = 24; weather = 'Ясно'; }
-  else if (m >= 9 && m <= 11) { season = 'Осень'; base = 10; weather = 'Ветрено'; }
-  if (season === 'Зима' && h % 5 === 0) weather = 'Снег';
-  const dayNightShift = (h >= 12 && h <= 17) ? 3 : (h >= 22 || h <= 6) ? -4 : 0;
-  return { season, weather, airTemp: base + dayNightShift + Game.dailyTempOffset };
-}
-function drawRadialMenu() {
+// Радиальное меню в стиле Amazing Online (10 секторов, желтая подсветка, центр)
+function drawAmazingRadial() {
   if (!Game.radialOpen) return;
   const cx = canvas.width / 2, cy = canvas.height / 2;
-  const slots = ['Телефон', 'Скоро...', 'Скоро...', 'Скоро...', 'Скоро...', 'Скоро...'];
+  const outerR = 175, innerR = 82, count = 10;
+  const step = (Math.PI * 2) / count;
+  const mDist = Math.hypot(Game.mouse.x - cx, Game.mouse.y - cy);
+  let mAng = Math.atan2(Game.mouse.y - cy, Game.mouse.x - cx) + Math.PI / 2;
+  if (mAng < 0) mAng += Math.PI * 2;
+  const hovered = (mDist >= innerR && mDist <= outerR) ? Math.floor(mAng / step) : -1;
+  Game.hoveredSlot = hovered;
+
   ctx.save();
-  ctx.fillStyle = 'rgba(13, 17, 23, 0.72)';
-  ctx.beginPath(); ctx.arc(cx, cy, 165, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)'; ctx.lineWidth = 2; ctx.stroke();
-  const step = (Math.PI * 2) / slots.length;
-  slots.forEach((label, i) => {
-    const mid = i * step - Math.PI / 2 + step / 2;
-    const lx = cx + Math.cos(mid) * 108, ly = cy + Math.sin(mid) * 108;
-    const hover = i === 0 && Math.hypot(Game.mouse.x - lx, Game.mouse.y - ly) < 52;
-    ctx.fillStyle = i === 0 ? (hover ? '#38bdf8' : '#ffffff') : '#64748b';
-    ctx.font = i === 0 ? 'bold 14px Segoe UI' : '12px Segoe UI';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, lx, ly);
-  });
+  for (let i = 0; i < count; i++) {
+    const a1 = i * step - Math.PI / 2 + 0.025;
+    const a2 = (i + 1) * step - Math.PI / 2 - 0.025;
+    const isPhone = i === 0;
+    const isHot = isPhone && hovered === 0;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, a1, a2);
+    ctx.arc(cx, cy, innerR, a2, a1, true);
+    ctx.closePath();
+    ctx.fillStyle = isHot ? 'rgba(250, 204, 21, 0.92)' : 'rgba(28, 30, 34, 0.88)';
+    ctx.fill();
+
+    const mid = (a1 + a2) / 2;
+    const ix = cx + Math.cos(mid) * ((outerR + innerR) / 2);
+    const iy = cy + Math.sin(mid) * ((outerR + innerR) / 2);
+    if (isPhone) {
+      // Векторная иконка смартфона без эмодзи
+      ctx.strokeStyle = isHot ? '#0f172a' : '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(ix - 8, iy - 13, 16, 26);
+      ctx.beginPath(); ctx.arc(ix, iy + 9, 1.5, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.beginPath(); ctx.arc(ix, iy, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Центральный круг Amazing Online
+  ctx.fillStyle = 'rgba(24, 26, 30, 0.94)';
+  ctx.beginPath(); ctx.arc(cx, cy, innerR - 5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#94a3b8'; ctx.font = '10px Segoe UI';
+  ctx.fillText('ДЕЙСТВИЕ', cx, cy - 26);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px Segoe UI';
+  ctx.fillText(hovered === 0 ? 'Телефон' : 'Выбор слота', cx, cy - 4);
+  ctx.fillStyle = '#cbd5e1'; ctx.font = '11px Segoe UI';
+  ctx.fillText('ЛКМ — Выбрать', cx, cy + 18);
+  ctx.fillText('Й / ПКМ — Назад', cx, cy + 34);
   ctx.restore();
+}
+function getClimate() {
+  const m = Game.time.month, h = Game.time.hour;
+  let season = 'Зима', base = -5, weather = 'Ясно';
+  if (m >= 3 && m <= 5) { season = 'Весна'; base = 9; weather = 'Облачно'; }
+  else if (m >= 6 && m <= 8) { season = 'Лето'; base = 24; weather = 'Ясно'; }
+  else if (m >= 9 && m <= 11) { season = 'Осень'; base = 11; weather = 'Ветрено'; }
+  const shift = (h >= 12 && h <= 17) ? 2 : (h >= 22 || h <= 6) ? -4 : 0;
+  return { season, weather, airTemp: base + shift + Game.dailyTempOffset };
 }
 
 function loop() {
   canvas.width = window.innerWidth; canvas.height = window.innerHeight;
   const p = Game.player, clim = getClimate();
+  if (Game.warmCooldown > 0) Game.warmCooldown--;
 
-  // 1 игровой час = 2 реальные минуты
   const dMin = 0.5 / 60;
   Game.time.minute += dMin;
   if (p.wanted > 0) {
@@ -118,16 +145,15 @@ function loop() {
   }
   if (Game.time.minute >= 60) {
     Game.time.minute = 0; Game.time.hour++;
-    if (Game.time.hour >= 24) { Game.time.hour = 0; Game.time.day++; Game.dailyTempOffset = Math.floor(Math.random() * 7) - 3; }
+    if (Game.time.hour >= 24) { Game.time.hour = 0; Game.time.day++; Game.dailyTempOffset = Math.floor(Math.random() * 5) - 2; }
     if (Game.time.day > 30) { Game.time.day = 1; Game.time.month++; }
     if (Game.time.month > 12) { Game.time.month = 1; Game.time.year++; }
   }
 
-  // Движение (ЦФЫВ + Shift присед + Ctrl бег)
   if (!Game.chatOpen && document.activeElement.id !== 'callInput') {
     p.crouch = !!Game.keys['ShiftLeft'];
     p.sprint = !!Game.keys['ControlLeft'] && p.energy > 5 && !p.crouch;
-    const spd = p.crouch ? 1.4 : (p.sprint ? 4.3 : 2.5);
+    const spd = p.crouch ? 1.5 : (p.sprint ? 4.4 : 2.6);
     let dx = 0, dy = 0;
     if (Game.keys['KeyW']) dy -= 1; if (Game.keys['KeyS']) dy += 1;
     if (Game.keys['KeyA']) dx -= 1; if (Game.keys['KeyD']) dx += 1;
@@ -140,56 +166,50 @@ function loop() {
     } else { p.speed = 0; p.energy = Math.min(100, p.energy + 0.05); }
   }
 
-  // Температура тела и голод
   p.hunger = Math.max(0, p.hunger - 0.002);
-  if (clim.airTemp < 0) p.bodyTemp = Math.max(34.0, p.bodyTemp - 0.0008);
-  else if (clim.airTemp > 27) p.bodyTemp = Math.min(39.5, p.bodyTemp + 0.0008);
+  if (clim.airTemp < 0) p.bodyTemp = Math.max(34.0, p.bodyTemp - 0.0007);
+  else if (clim.airTemp > 27) p.bodyTemp = Math.min(39.5, p.bodyTemp + 0.0007);
   if (p.bodyTemp <= 35.0 || p.bodyTemp >= 38.5 || p.hunger <= 0) p.hp = Math.max(0, p.hp - 0.015);
 
-  // Отрисовка
   ctx.save();
   ctx.translate(-(p.x - canvas.width / 2), -(p.y - canvas.height / 2));
-  World.drawBackdropAndRails(ctx, clim.season, Game.time.hour);
-  World.drawGroundAndCars(ctx, clim.season);
-  World.drawStationFacade(ctx, Game.time.hour);
+  World.drawSkyAndGround(ctx, clim.season, Game.time.hour);
+  World.drawStationAndTraffic(ctx, Game.time.hour);
   BotManager.update(p, addChat, triggerIncomingCall);
   for (const b of BotManager.bots) CharacterRenderer.draw(ctx, b);
   CharacterRenderer.draw(ctx, p);
   ctx.restore();
 
-  if (clim.weather === 'Снег') {
+  if (clim.season === 'Зима') {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     for (const pt of World.particles) {
       pt.y = (pt.y + pt.speed) % canvas.height; pt.x = (pt.x + 0.5) % canvas.width;
       ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
     }
   }
-  if (Game.time.hour >= 21 || Game.time.hour <= 5) {
-    ctx.fillStyle = 'rgba(2,6,23,0.42)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
+  if (Game.time.hour >= 21 || Game.time.hour <= 5) { ctx.fillStyle = 'rgba(2,6,23,0.4)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
 
-  // Реальные часы на виджете телефона
   const now = new Date();
   document.getElementById('widgetRealClock').textContent = now.toLocaleTimeString('ru-RU');
   document.getElementById('widgetRealDate').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  // HUD
+  const days = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
   const tStr = `${String(Game.time.hour).padStart(2, '0')}:${String(Math.floor(Game.time.minute)).padStart(2, '0')}`;
-  document.getElementById('hudTime').textContent = tStr;
   document.getElementById('phoneTopTime').textContent = tStr;
-  document.getElementById('hudDate').textContent = `${String(Game.time.day).padStart(2, '0')}.${String(Game.time.month).padStart(2, '0')}.${Game.time.year}`;
-  document.getElementById('hudWeather').textContent = `${clim.season} • ${clim.weather} • ${clim.airTemp > 0 ? '+' : ''}${clim.airTemp}°C`;
+  document.getElementById('hudDateTimeBar').textContent = `${tStr} | ${String(Game.time.day).padStart(2, '0')}.${String(Game.time.month).padStart(2, '0')}.${Game.time.year} | ${days[(Game.time.day + 3) % 7]} | ${clim.airTemp > 0 ? '+' : ''}${clim.airTemp}°C`;
   document.getElementById('barHp').style.width = p.hp + '%'; document.getElementById('valHp').textContent = Math.ceil(p.hp);
+  document.getElementById('barArmor').style.width = p.armor + '%'; document.getElementById('valArmor').textContent = Math.ceil(p.armor);
   document.getElementById('barHunger').style.width = p.hunger + '%'; document.getElementById('valHunger').textContent = Math.ceil(p.hunger);
   document.getElementById('barEnergy').style.width = p.energy + '%'; document.getElementById('valEnergy').textContent = Math.ceil(p.energy);
   document.getElementById('valTemp').textContent = p.bodyTemp.toFixed(1) + '°';
+  document.getElementById('hudMoney').textContent = p.money.toLocaleString('ru-RU') + ' ₽';
 
   Game.activeInteract = World.interactables.find(it => Math.hypot(p.x - it.x, p.y - it.y) < it.r) || null;
   const pr = document.getElementById('interactPrompt');
   if (Game.activeInteract) { pr.classList.remove('hidden'); document.getElementById('interactText').textContent = Game.activeInteract.text; }
   else pr.classList.add('hidden');
 
-  drawRadialMenu();
+  drawAmazingRadial();
   requestAnimationFrame(loop);
 }
 
@@ -197,17 +217,15 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && Game.phoneOpen) { togglePhone(false); return; }
   if (Game.chatOpen) {
     if (e.key === 'Enter') {
-      const inp = document.getElementById('chatInput');
-      const txt = inp.value.trim(); inp.value = '';
-      Game.chatOpen = false; document.getElementById('chatInputRow').classList.add('hidden');
+      const inp = document.getElementById('chatInput'), txt = inp.value.trim();
+      inp.value = ''; Game.chatOpen = false; document.getElementById('chatInputRow').classList.add('hidden');
       if (txt) { addChat(`${Game.player.shortName} [${Game.player.id}]: ${txt}`); BotManager.onPlayerSpeak(txt, Game.player, addChat); }
     }
     return;
   }
   if (document.activeElement.id === 'callInput') {
     if (e.key === 'Enter' && Game.activeCallBot) {
-      const ci = document.getElementById('callInput');
-      const msg = ci.value.trim(); ci.value = '';
+      const ci = document.getElementById('callInput'), msg = ci.value.trim(); ci.value = '';
       if (msg) {
         const log = document.getElementById('callChatLog');
         log.innerHTML += `<div><b>Вы:</b> ${msg}</div>`;
@@ -224,45 +242,39 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyQ') Game.radialOpen = !Game.radialOpen;
   else if (e.code === 'KeyE') {
     if (Game.incomingCaller) startCall(Game.incomingCaller);
-    else if (Game.activeInteract) {
-      if (Game.activeInteract.id === 'kiosk_food' && Game.player.money >= 350) { Game.player.money -= 350; Game.player.hunger = Math.min(100, Game.player.hunger + 30); Game.player.bodyTemp = 36.6; addChat('Вы выпили горячий кофе и съели пян-се (-350 ₽).', 'chat-sys'); }
-      else if (Game.activeInteract.id === 'station_enter') { Game.player.bodyTemp = 36.6; addChat('Вы зашли в здание ЖД Вокзала и согрелись.', 'chat-sys'); }
-      else if (Game.activeInteract.id === 'atm_use') addChat(`Баланс наличных: ${Game.player.money.toLocaleString('ru-RU')} ₽`, 'chat-sys');
+    else if (Game.activeInteract && Game.warmCooldown <= 0) {
+      Game.warmCooldown = 180;
+      if (Game.activeInteract.id === 'station_enter') { Game.player.bodyTemp = 36.6; addChat('Вы погрелись в теплом холле ЖД Вокзала (36.6°C).', 'chat-sys'); }
+      else if (Game.activeInteract.id === 'shop_food' && Game.player.money >= 350) { Game.player.money -= 350; Game.player.hunger = Math.min(100, Game.player.hunger + 30); Game.player.bodyTemp = 36.6; addChat('Вы купили горячий обед и кофе в Магазине 24/7 (-350 ₽).', 'chat-sys'); }
     }
-  } else if (e.code === 'KeyN' && Game.incomingCaller) { // Клавиша Т — отклонить звонок
-    Game.incomingCaller = null; document.getElementById('incomingCallPopup').classList.add('hidden');
-  }
+  } else if (e.code === 'KeyN' && Game.incomingCaller) { Game.incomingCaller = null; document.getElementById('incomingCallPopup').classList.add('hidden'); }
 });
 
 window.addEventListener('keyup', e => { Game.keys[e.code] = false; });
 window.addEventListener('mousemove', e => { Game.mouse.x = e.clientX; Game.mouse.y = e.clientY; });
-window.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('contextmenu', e => { e.preventDefault(); if (Game.radialOpen) Game.radialOpen = false; });
 document.getElementById('phoneCloseBtn').onclick = () => togglePhone(false);
 document.getElementById('callEndBtn').onclick = () => { Game.activeCallBot = null; document.getElementById('phoneCallPanel').classList.add('hidden'); };
 
 window.addEventListener('mousedown', e => {
-  if (Game.radialOpen && e.button === 0) {
-    const cx = canvas.width / 2, cy = canvas.height / 2;
-    const mid = -Math.PI / 2 + Math.PI / 6;
-    if (Math.hypot(e.clientX - (cx + Math.cos(mid) * 108), e.clientY - (cy + Math.sin(mid) * 108)) < 52) {
-      Game.radialOpen = false; togglePhone(true);
-    }
+  if (Game.radialOpen) {
+    if (e.button === 0 && Game.hoveredSlot === 0) { Game.radialOpen = false; togglePhone(true); }
+    else if (e.button === 2) Game.radialOpen = false;
     return;
   }
   if (e.button === 2) Game.player.aim = !Game.player.aim;
   if (e.button === 0 && !Game.chatOpen && !Game.phoneOpen) {
     for (const b of BotManager.bots) {
-      if (Math.hypot(Game.player.x - b.x, Game.player.y - b.y) < 56) {
+      if (Math.hypot(Game.player.x - b.x, Game.player.y - b.y) < 58) {
         b.hp = Math.max(0, b.hp - 15); b.state = 'fight';
-        BotManager.say(b, 'Эй! Ты чего руками машешь?!', addChat);
+        BotManager.say(b, 'Эй! Ты чего дерешься?!', addChat);
         addWanted(1);
       }
     }
   }
 });
 
-World.initParticles();
+World.init();
 BotManager.init();
-addChat('Добро пожаловать во Владивосток Онлайн Beta 2.0!', 'chat-sys');
-addChat('Нажмите Е для общения с ИИ-гражданами, Й для круглого меню (Телефон).', 'chat-sys');
+addChat('[ГОВ] Правительство Приморского края: Добро пожаловать во Владивосток Онлайн Beta 2.0!', 'chat-sys');
 loop();
