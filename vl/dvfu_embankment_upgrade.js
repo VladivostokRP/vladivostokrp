@@ -1,18 +1,18 @@
 (function() {
   if (!window.VL_DVFU_SCENE || !window.VL_DVFU_LOGIC) return;
 
-  // 1. Делаем набережную компактнее (2200 px вместо 3600 px) и насыщаем объектами по всей площади
-  VL_DVFU_SCENE.WORLD_WIDTH = 2200;
+  VL_DVFU_SCENE.WORLD_WIDTH = 2350;
 
+  // Крупные фудтраки с широким шагом, чтобы вокруг были зоны отдыха и столики
   VL_DVFU_SCENE.foodTrucks = [
-    { worldX: 720, title: 'МОРОЖЕНОЕ ПРИМОРЬЯ', sub: 'Пломбир • Рожки • Сорбет', color: '#EC4899', roof: '#F472B6', menuType: 'icecream' },
-    { worldX: 1260, title: 'КОФЕ И ПЯН-СЕ', sub: 'Горячий раф • Пян-се • Слойки', color: '#D97706', roof: '#FBBF24', menuType: 'coffee' },
-    { worldX: 1960, title: 'БУРГЕРЫ И ШАУРМА', sub: 'Гриль • Хот-доги • Лимонад', color: '#DC2626', roof: '#F87171', menuType: 'fastfood' }
+    { worldX: 540, title: 'МОРОЖЕНОЕ ПРИМОРЬЯ', sub: 'Пломбир • Рожки • Сорбет', color: '#EC4899', roof: '#F472B6', menuType: 'icecream' },
+    { worldX: 1320, title: 'КОФЕ И ПЯН-СЕ', sub: 'Горячий раф • Пян-се • Слойки', color: '#D97706', roof: '#FBBF24', menuType: 'coffee' },
+    { worldX: 2060, title: 'БУРГЕРЫ И ШАУРМА', sub: 'Гриль • Хот-доги • Лимонад', color: '#DC2626', roof: '#F87171', menuType: 'fastfood' }
   ];
 
-  VL_DVFU_SCENE.benchesWorldX = [420, 880, 1100, 1440, 1680, 1840];
+  VL_DVFU_SCENE.benchesWorldX = [360, 760, 1140, 1520, 1860];
 
-  // 2. Привязываем автобусную остановку и прибытие автобуса строго к мировым координатам (worldX = 170), чтобы они НЕ ездили за камерой!
+  // Фиксация автобусной остановки строго в начале набережной (worldX = 170)
   if (window.VL_BUS_NETWORK) {
     const origGetStopPos = VL_BUS_NETWORK.getStopPosition.bind(VL_BUS_NETWORK);
     VL_BUS_NETWORK.getStopPosition = function(locId, w, h) {
@@ -70,131 +70,224 @@
       origBusArrival(ctx, w, h);
     };
   }
-  // 3. Отрисовка узнаваемых архитектурных объектов Набережной ДВФУ (корпус кампуса, каскадный фонтан-амфитеатр, пирс, велодорожка, музыкант)
-  VL_DVFU_SCENE.drawDvfuDetails = function(ctx, w, h, cam, parapetY, tod, season) {
-    // А. Красная велодорожка с белой разметкой вдоль всей набережной
-    const bikeY = parapetY + 38;
-    ctx.fillStyle = season === 'winter' ? 'rgba(185, 28, 28, 0.35)' : 'rgba(220, 38, 38, 0.55)';
-    ctx.fillRect(0, bikeY, w, 18);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.setLineDash([16, 12]);
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(0, bikeY + 9); ctx.lineTo(w, bikeY + 9); ctx.stroke();
-    ctx.setLineDash([]);
+  // 1. Огромный многоярусный гранитный фонтан с подсветкой и водными каскадами (worldX = 950)
+  VL_DVFU_SCENE.drawGrandFountain = function(ctx, fx, groundY, tod) {
+    const t = Date.now() * 0.006;
 
-    // Б. Наклонный стеклянный корпус кампуса ДВФУ (worldX = 480)
-    const corpX = 480 - cam;
-    if (corpX > -260 && corpX < w + 260) {
-      const cy = parapetY + 115;
-      ctx.fillStyle = '#0369A1';
+    // Контактная тень под чашей фонтана
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+    ctx.beginPath(); ctx.ellipse(fx, groundY + 4, 158, 14, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Нижняя широкая гранитная чаша (ширина 300 px)
+    const basinG = ctx.createLinearGradient(fx - 150, groundY - 34, fx + 150, groundY);
+    basinG.addColorStop(0, '#475569');
+    basinG.addColorStop(0.5, '#94A3B8');
+    basinG.addColorStop(1, '#334155');
+    ctx.fillStyle = basinG;
+    ctx.beginPath(); ctx.roundRect(fx - 150, groundY - 30, 300, 30, [6, 6, 10, 10]); ctx.fill();
+    ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 2; ctx.stroke();
+
+    // Бирюзовая вода в нижней чаше и подсветка
+    ctx.fillStyle = '#0284C7';
+    ctx.fillRect(fx - 140, groundY - 34, 280, 8);
+    if (tod === 'night' || tod === 'sunset') {
+      const glow = ctx.createRadialGradient(fx, groundY - 40, 10, fx, groundY - 40, 155);
+      glow.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(fx, groundY - 40, 155, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Второй и третий ярусы (постамент и верхняя чаша)
+    ctx.fillStyle = '#64748B';
+    ctx.fillRect(fx - 26, groundY - 72, 52, 42);
+    ctx.fillStyle = '#94A3B8';
+    ctx.beginPath(); ctx.roundRect(fx - 84, groundY - 82, 168, 16, 6); ctx.fill();
+    ctx.fillStyle = '#0EA5E9';
+    ctx.fillRect(fx - 76, groundY - 85, 152, 5);
+
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(fx - 14, groundY - 116, 28, 34);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.beginPath(); ctx.roundRect(fx - 42, groundY - 124, 84, 12, 5); ctx.fill();
+
+    // Живые параболические струи воды и брызги на всех 3 ярусах
+    ctx.strokeStyle = '#E0F2FE';
+    ctx.lineWidth = 2.4;
+    const pulse = Math.sin(t) * 5;
+
+    // Центральный гейзер вверх
+    ctx.beginPath();
+    ctx.moveTo(fx, groundY - 124);
+    ctx.lineTo(fx, groundY - 166 - pulse);
+    ctx.stroke();
+
+    // Струи со 2-го яруса в нижнюю чашу
+    [-68, -44, 44, 68].forEach((off, idx) => {
+      const dir = off < 0 ? -1 : 1;
       ctx.beginPath();
-      ctx.moveTo(corpX - 110, cy);
-      ctx.lineTo(corpX - 88, cy - 86);
-      ctx.lineTo(corpX + 110, cy - 86);
-      ctx.lineTo(corpX + 92, cy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2; ctx.stroke();
-
-      // Стеклянные панели фасада ДВФУ
-      ctx.fillStyle = (tod === 'night' || tod === 'sunset') ? '#FEF08A' : '#BAE6FD';
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 6; c++) {
-          ctx.fillRect(corpX - 82 + c * 28, cy - 74 + r * 22, 20, 14);
-        }
-      }
-      ctx.fillStyle = '#0F172A'; ctx.fillRect(corpX - 58, cy - 102, 116, 16);
-      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 8.5px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('КАМПУС ДВФУ • КОРПУС А', corpX, cy - 91);
-    }
-
-    // В. Каскадный фонтан-амфитеатр ДВФУ с деревянными настилами и подсветкой воды (worldX = 990)
-    const fountX = 990 - cam;
-    if (fountX > -220 && fountX < w + 220) {
-      const fy = parapetY + 112;
-      // Деревянный амфитеатр-терраса
-      ctx.fillStyle = '#92400E';
-      ctx.fillRect(fountX - 95, fy - 42, 190, 42);
-      ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 1;
-      for (let sy = fy - 34; sy < fy; sy += 8) {
-        ctx.beginPath(); ctx.moveTo(fountX - 95, sy); ctx.lineTo(fountX + 95, sy); ctx.stroke();
-      }
-      // Чаша фонтана со струями воды и голубой LED-подсветкой
-      ctx.fillStyle = '#0284C7';
-      ctx.fillRect(fountX - 54, fy - 24, 108, 22);
-      const spray = Math.sin(Date.now() * 0.008) * 4;
-      ctx.strokeStyle = '#E0F2FE'; ctx.lineWidth = 2;
-      for (let j = -36; j <= 36; j += 18) {
-        ctx.beginPath();
-        ctx.moveTo(fountX + j, fy - 20);
-        ctx.quadraticCurveTo(fountX + j * 1.15, fy - 48 - spray, fountX + j * 1.3, fy - 16);
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#0F172A'; ctx.fillRect(fountX - 52, fy - 58, 104, 14);
-      ctx.fillStyle = '#38BDF8'; ctx.font = 'bold 7.5px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('КАСКАДНЫЙ ФОНТАН', fountX, fy - 48);
-    }
-    // Г. Деревянный причальный пирс с кнехтами, уходящий в море (worldX = 1520)
-    const pierX = 1520 - cam;
-    if (pierX > -140 && pierX < w + 140) {
-      ctx.fillStyle = '#78350F';
-      ctx.fillRect(pierX - 38, parapetY - 58, 76, 58);
-      ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 1;
-      for (let py = parapetY - 54; py < parapetY; py += 7) {
-        ctx.beginPath(); ctx.moveTo(pierX - 38, py); ctx.lineTo(pierX + 38, py); ctx.stroke();
-      }
-      // Швартовочные кнехты и спасательный круг
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(pierX - 34, parapetY - 54, 6, 8);
-      ctx.fillRect(pierX + 28, parapetY - 54, 6, 8);
-      ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(pierX + 22, parapetY - 24, 6, 0, Math.PI * 2); ctx.stroke();
-    }
-
-    // Д. Смотровой бинокль у парапета (worldX = 1380) и уличный музыкант с гитарой (worldX = 1760)
-    const binoX = 1380 - cam;
-    if (binoX > -60 && binoX < w + 60) {
-      ctx.fillStyle = '#334155'; ctx.fillRect(binoX - 2, parapetY - 28, 4, 28);
-      ctx.fillStyle = '#0F172A'; ctx.fillRect(binoX - 8, parapetY - 32, 16, 6);
-    }
-
-    const musX = 1760 - cam;
-    if (musX > -90 && musX < w + 90 && window.VL_SCENE) {
-      VL_SCENE.drawNpcPed(ctx, { x: musX, coat: '#7C3AED', pants: '#0F172A', hair: '#451A03' }, parapetY + 72);
-      // Гитара и чехол с нотами
-      ctx.fillStyle = '#D97706';
-      ctx.beginPath(); ctx.ellipse(musX + 6, parapetY + 26, 7, 5, -0.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#451A03'; ctx.fillRect(musX + 18, parapetY + 62, 22, 10);
-    }
-
-    // Е. Цветочные клумбы и декоративные кустарники вдоль променада
-    [320, 610, 1150, 1620, 2080].forEach(flWx => {
-      const fx = flWx - cam;
-      if (fx < -60 || fx > w + 60) return;
-      const fy = parapetY + 135;
-      ctx.fillStyle = '#78350F'; ctx.fillRect(fx - 22, fy - 10, 44, 10);
-      ctx.fillStyle = season === 'winter' ? '#F8FAFC' : '#16A34A';
-      ctx.beginPath(); ctx.ellipse(fx, fy - 12, 24, 8, 0, 0, Math.PI * 2); ctx.fill();
-      if (season !== 'winter') {
-        ['#F43F5E', '#FACC15', '#38BDF8'].forEach((col, ci) => {
-          ctx.fillStyle = col;
-          ctx.beginPath(); ctx.arc(fx - 10 + ci * 10, fy - 14, 2.5, 0, Math.PI * 2); ctx.fill();
-        });
-      }
+      ctx.moveTo(fx + off, groundY - 82);
+      ctx.quadraticCurveTo(fx + off + dir * 32, groundY - 94 - (idx % 2) * 4, fx + off + dir * 56, groundY - 32);
+      ctx.stroke();
     });
+
+    // Струи с верхнего яруса на средний
+    [-32, 32].forEach(off => {
+      const dir = off < 0 ? -1 : 1;
+      ctx.beginPath();
+      ctx.moveTo(fx + off, groundY - 122);
+      ctx.quadraticCurveTo(fx + off + dir * 22, groundY - 132, fx + off + dir * 38, groundY - 84);
+      ctx.stroke();
+    });
+
+    // Белая пена в местах падения воды
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    [-124, -100, 0, 100, 124].forEach((bx, i) => {
+      ctx.beginPath();
+      ctx.ellipse(fx + bx, groundY - 32, 12 + Math.sin(t + i) * 3, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  },
+  // 2. Огромный детализированный деревянный пирс-причал с маяком и катером (worldX = 1660)
+  VL_DVFU_SCENE.drawGrandPier = function(ctx, px, parapetY, tod) {
+    const pierTop = parapetY - 92;
+    const pierBot = parapetY + 6;
+
+    // Массивные деревянные сваи в воде с отражениями
+    [-76, -38, 0, 38, 76].forEach(sx => {
+      ctx.fillStyle = '#291509';
+      ctx.fillRect(px + sx - 4, pierTop + 8, 8, pierBot - pierTop);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.fillRect(px + sx - 4, pierTop + 8, 8, 16);
+    });
+
+    // Широкий трапециевидный деревянный настил пирса в перспективе
+    const deckG = ctx.createLinearGradient(0, pierTop, 0, pierBot);
+    deckG.addColorStop(0, '#78350F');
+    deckG.addColorStop(1, '#B45309');
+    ctx.fillStyle = deckG;
+    ctx.beginPath();
+    ctx.moveTo(px - 62, pierTop);
+    ctx.lineTo(px + 62, pierTop);
+    ctx.lineTo(px + 86, pierBot);
+    ctx.lineTo(px - 86, pierBot);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#451A03'; ctx.lineWidth = 2; ctx.stroke();
+
+    // Поперечные доски настила и гвозди
+    ctx.strokeStyle = 'rgba(69, 26, 3, 0.65)';
+    ctx.lineWidth = 1.4;
+    for (let dy = pierTop + 8; dy < pierBot; dy += 9) {
+      const ratio = (dy - pierTop) / (pierBot - pierTop);
+      const halfW = 62 + ratio * 24;
+      ctx.beginPath(); ctx.moveTo(px - halfW, dy); ctx.lineTo(px + halfW, dy); ctx.stroke();
+    }
+
+    // Столбики с провисающими швартовочными канатами по краям пирса
+    const posts = [
+      { x: -62, y: pierTop }, { x: -74, y: pierTop + 48 }, { x: -85, y: pierBot - 4 },
+      { x: 62, y: pierTop }, { x: 74, y: pierTop + 48 }, { x: 85, y: pierBot - 4 }
+    ];
+    posts.forEach(pt => {
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(px + pt.x - 3, pt.y - 22, 6, 22);
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(px + pt.x - 3, pt.y - 22, 6, 4);
+    });
+    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px - 62, pierTop - 16);
+    ctx.quadraticCurveTo(px - 68, pierTop + 14, px - 74, pierTop + 32);
+    ctx.quadraticCurveTo(px - 80, pierTop + 62, px - 85, pierBot - 20);
+    ctx.moveTo(px + 62, pierTop - 16);
+    ctx.quadraticCurveTo(px + 68, pierTop + 14, px + 74, pierTop + 32);
+    ctx.quadraticCurveTo(px + 80, pierTop + 62, px + 85, pierBot - 20);
+    ctx.stroke();
+
+    // Красно-белый навигационный маяк на краю пирса слева
+    const lx = px - 46;
+    const ly = pierTop;
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(lx - 8, ly - 48, 16, 48);
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(lx - 8, ly - 40, 16, 10);
+    ctx.fillRect(lx - 8, ly - 20, 16, 10);
+    ctx.fillStyle = '#0F172A'; ctx.fillRect(lx - 10, ly - 56, 20, 8);
+    ctx.fillStyle = '#FEF08A'; ctx.fillRect(lx - 6, ly - 54, 12, 5);
+    if (tod === 'night' || tod === 'sunset') {
+      const beam = ctx.createRadialGradient(lx, ly - 52, 2, lx, ly - 52, 55);
+      beam.addColorStop(0, 'rgba(254, 240, 138, 0.75)'); beam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = beam; ctx.beginPath(); ctx.arc(lx, ly - 52, 55, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Пришвартованный бело-синий прогулочный катер справа от пирса
+    const bx = px + 115;
+    const by = pierTop + 34 + Math.sin(Date.now() * 0.004) * 2;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.moveTo(bx - 38, by); ctx.lineTo(bx + 44, by); ctx.lineTo(bx + 32, by + 13); ctx.lineTo(bx - 30, by + 13); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0284C7'; ctx.fillRect(bx - 32, by + 4, 66, 4);
+    ctx.fillStyle = '#1E293B'; ctx.fillRect(bx - 16, by - 11, 30, 11);
+    ctx.fillStyle = '#38BDF8'; ctx.fillRect(bx - 12, by - 9, 22, 6);
+  },
+  // 3. Крупные детализированные фудтраки (масштаб 1.25x со столиками-зонтиками и продавцом)
+  VL_DVFU_SCENE.drawLargeFoodTruck = function(ctx, sx, groundY, ft, tod) {
+    ctx.save();
+    ctx.translate(sx, groundY);
+    ctx.scale(1.24, 1.24);
+    this.drawFoodWagon(ctx, 0, 0, ft, tod);
+
+    // Продавец в окне фудтрака
+    ctx.fillStyle = '#F3C6A5';
+    ctx.beginPath(); ctx.arc(0, -56, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = ft.roof;
+    ctx.beginPath(); ctx.arc(0, -58, 7.2, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(-9, -49, 18, 15);
+    ctx.restore();
+
+    // Уличный столик с пляжным зонтиком рядом с фудтраком
+    const tx = sx + 116;
+    ctx.fillStyle = '#475569'; ctx.fillRect(tx - 2, groundY - 62, 4, 62);
+    ctx.fillStyle = '#F8FAFC'; ctx.fillRect(tx - 22, groundY - 24, 44, 4);
+    ctx.fillStyle = ft.color;
+    ctx.beginPath(); ctx.moveTo(tx - 34, groundY - 56); ctx.lineTo(tx, groundY - 76); ctx.lineTo(tx + 34, groundY - 56); ctx.closePath(); ctx.fill();
   };
 
-  // 4. Подключаем отрисовку новых объектов ДВФУ поверх базовой набережной (чтобы вагончики и остановка не накладывались)
+  // 4. Полная пересборка декора Набережной без лишнего кампуса, с крупным фонтаном, пирсом, велодорожкой и фотозоной
   const origDrawEmb = VL_DVFU_SCENE.drawEmbankment.bind(VL_DVFU_SCENE);
   VL_DVFU_SCENE.drawEmbankment = function(ctx, w, h) {
     origDrawEmb(ctx, w, h);
+    const cam = this.cameraX;
     const parapetY = h * 0.56;
-    this.drawDvfuDetails(ctx, w, h, this.cameraX, parapetY, VL_WORLD.getTimeOfDay(), VL_WORLD.getSeason());
-    // Повторно рисуем фудтраки поверх велодорожки и клумб для правильной 2.5D-глубины
+    const tod = VL_WORLD.getTimeOfDay();
+    const season = VL_WORLD.getSeason();
+
+    // Красная велодорожка с разметкой
+    const bikeY = parapetY + 34;
+    ctx.fillStyle = season === 'winter' ? 'rgba(185, 28, 28, 0.35)' : 'rgba(220, 38, 38, 0.55)';
+    ctx.fillRect(0, bikeY, w, 20);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.setLineDash([18, 12]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0, bikeY + 10); ctx.lineTo(w, bikeY + 10); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Крупный деревянный пирс с маяком и катером (worldX = 1660)
+    const pierSx = 1660 - cam;
+    if (pierSx > -220 && pierSx < w + 220) {
+      this.drawGrandPier(ctx, pierSx, parapetY, tod);
+    }
+
+    // Огромный многоярусный гранитный фонтан (worldX = 950)
+    const fountSx = 950 - cam;
+    if (fountSx > -240 && fountSx < w + 240) {
+      this.drawGrandFountain(ctx, fountSx, parapetY + 132, tod);
+    }
+
+    // Крупные фудтраки со столиками-зонтиками поверх велодорожки
     this.foodTrucks.forEach(ft => {
-      const fx = ft.worldX - this.cameraX;
-      if (fx >= -140 && fx <= w + 140) {
-        this.drawFoodWagon(ctx, fx, parapetY + 95, ft, VL_WORLD.getTimeOfDay());
+      const fx = ft.worldX - cam;
+      if (fx >= -180 && fx <= w + 180) {
+        this.drawLargeFoodTruck(ctx, fx, parapetY + 112, ft, tod);
       }
     });
   };
