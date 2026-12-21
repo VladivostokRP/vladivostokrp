@@ -40,9 +40,9 @@
   }
   // 1. Гарантируем наличие методов VL_GOV_ORG до и после загрузки всех скриптов
   if (!window.VL_GOV_ORG) window.VL_GOV_ORG = {};
-  VL_GOV_ORG.getPlayerMember = function() {
-    return syncPlayerRecord();
-  };
+VL_GOV_ORG.getPlayerMember = function() {
+return syncPlayerRecord();
+};
   VL_GOV_ORG.getRankTitle = function(lvl) {
     syncPlayerRecord();
     const r = (VL_STATE.govOrg && VL_STATE.govOrg.ranks || []).find(x => x.level === Number(lvl));
