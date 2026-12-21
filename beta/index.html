@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Владивосток Онлайн Beta 2.0</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="chatContainer">
+    <div id="chatMessages"></div>
+    <div id="chatInputRow" class="hidden">
+      <input type="text" id="chatInput" maxlength="160" placeholder="Введите сообщение, имя жителя или команду (/me, /do, /try, /pass)...">
+      <button id="chatSendBtn" title="Отправить">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="hudTopRight">
+    <div class="vl-brand">
+      <div class="vl-title-wrap">
+        <span class="vl-title">ВЛАДИВОСТО</span><span class="vl-k-wrap">К
+          <svg class="seagull-svg" viewBox="0 0 48 26"><path fill="#ffffff" d="M2 14 C10 4, 18 6, 24 13 C30 5, 39 3, 46 11 C38 9, 31 11, 25 17 L22 19 L19 16 C14 11, 8 11, 2 14 Z"/></svg>
+        </span>
+      </div>
+      <div class="vl-sub">ОНЛАЙН • BETA 2.0</div>
+    </div>
+    <div id="hudDateTimeBar">08:00 | 01.01.2026 | ЧТ | -14°C</div>
+    <div id="wantedBox" class="hidden">
+      <svg viewBox="0 0 24 24" width="17" height="17"><path fill="currentColor" d="M7 11a4 4 0 1 0 3.87 5h2.26A4 4 0 1 0 17 11c-1.86 0-3.43 1.28-3.87 3h-2.26A4.002 4.002 0 0 0 7 11zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm10 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
+      <span>РОЗЫСК: <b id="wantedVal">1 / 10</b></span>
+    </div>
+    <div class="capsule-stats">
+      <div class="cap-row"><span id="valHp" class="cap-num">100</span><div class="cap-bar"><div id="barHp" class="cap-fill hp" style="width:100%"></div></div><div class="cap-circle hp"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_0" cx="14" cy="14" r="10.5" stroke="#ef4444" stroke-dasharray="66" stroke-dashoffset="0"/></svg></div></div>
+      <div class="cap-row"><span id="valArmor" class="cap-num">0</span><div class="cap-bar"><div id="barArmor" class="cap-fill armor" style="width:0%"></div></div><div class="cap-circle armor"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_1" cx="14" cy="14" r="10.5" stroke="#3b82f6" stroke-dasharray="66" stroke-dashoffset="0"/></svg></div></div>
+      <div class="cap-row"><span id="valHunger" class="cap-num">85</span><div class="cap-bar"><div id="barHunger" class="cap-fill hunger" style="width:85%"></div></div><div class="cap-circle hunger"><svg viewBox="0 0 24 24"><path fill="#fff" d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_2" cx="14" cy="14" r="10.5" stroke="#f59e0b" stroke-dasharray="66" stroke-dashoffset="0"/></svg></div></div>
+      <div class="cap-row"><span id="valEnergy" class="cap-num">100</span><div class="cap-bar"><div id="barEnergy" class="cap-fill energy" style="width:100%"></div></div><div class="cap-circle energy"><svg viewBox="0 0 24 24"><path fill="#fff" d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_3" cx="14" cy="14" r="10.5" stroke="#22c55e" stroke-dasharray="66" stroke-dashoffset="0"/></svg></div></div>
+      <div class="cap-row"><span id="valTemp" class="cap-num">36.6°</span><div class="cap-bar"><div id="barTemp" class="cap-fill temp" style="width:65%"></div></div><div class="cap-circle temp"><svg viewBox="0 0 24 24"><path fill="#fff" d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4z"/></svg></div><div class="ring-wrap"><svg class="ring-svg" viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="10.5"/><circle class="ring-val" id="ringCircle_4" cx="14" cy="14" r="10.5" stroke="#38bdf8" stroke-dasharray="66" stroke-dashoffset="0"/></svg></div></div>
+    </div>
+    <div class="hud-cash-pill"><span>НАЛИЧНЫЕ</span><b id="hudMoney">20 000 ₽</b></div>
+  </div>
+
+  <div id="phoneWrapper" class="phone-hidden">
+    <button id="phoneCloseBtn" title="Убрать телефон (Esc)">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      <span>ESC</span>
+    </button>
+    <div id="phoneDevice">
+      <div class="phone-notch"><span id="phoneTopTime">08:00</span><div class="phone-speaker"></div><span class="phone-net">5G • 94%</span></div>
+      <div id="phoneScreen" class="screen-off">
+        <div class="phone-widget">
+          <div id="widgetRealClock">00:00:00</div>
+          <div id="widgetRealDate">Четверг, 1 января</div>
+          <div class="widget-city">Владивосток • Номер: 77-40-12</div>
+        </div>
+        <div id="phoneCallPanel" class="hidden">
+          <div class="call-header">Разговор: <b id="callPeerName">Контакт</b></div>
+          <div id="callChatLog"></div>
+          <div class="call-input-row">
+            <input type="text" id="callInput" placeholder="Сказать в трубку...">
+            <button id="callEndBtn">Сброс</button>
+          </div>
+        </div>
+      </div>
+      <div class="phone-home-bar"></div>
+    </div>
+  </div>
+
+  <div id="incomingCallPopup" class="hidden">
+    <div class="inc-title">ВХОДЯЩИЙ ВЫЗОВ</div>
+    <div id="incCallerName" class="inc-name">Артем_Волков</div>
+    <div id="incCallerNum" class="inc-num">+7 (914) 552-18-90</div>
+    <div class="inc-actions">
+      <span class="inc-btn accept"><b>У</b> Принять</span>
+      <span class="inc-btn decline"><b>Т</b> Отклонить</span>
+    </div>
+  </div>
+
+  <div id="wantedBanner" class="hidden">
+    <div class="wb-title">ВАШ УРОВЕНЬ РОЗЫСКА ПОВЫСИЛСЯ</div>
+    <div class="wb-sub">вас заметили за нарушение порядка</div>
+    <div class="wb-timer">1 ед. розыска спадет через 20 игровых минут</div>
+  </div>
+
+  <div id="interactPrompt" class="hidden">
+    <span class="key-badge">У</span>
+    <span id="interactText">Взаимодействовать</span>
+  </div>
+
+  <div id="unconsciousOverlay" class="hidden">
+    <div class="unc-title">ВЫ ПОТЕРЯЛИ СОЗНАНИЕ</div>
+    <div class="unc-sub">Пульс критически низкий. Выберите способ спасения:</div>
+    <div class="unc-buttons">
+      <button id="btnAdrenaline" class="unc-btn adrenaline">Адреналин (Нет в инвентаре)</button>
+      <button id="btnHospital" class="unc-btn hospital">Больница (Вызвать СМП)</button>
+    </div>
+  </div>
+
+  <script src="character.js"></script>
+  <script src="world.js"></script>
+  <script src="bots.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>
