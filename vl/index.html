@@ -9,7 +9,6 @@
     body, html { width: 100%; height: 100%; overflow: hidden; background: #020617; color: #F8FAFC; }
     #vl-canvas { display: block; width: 100vw; height: 100vh; }
     #vl-temp-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 5; transition: box-shadow 0.4s ease; }
-
     #vl-hud { position: fixed; top: 14px; right: 18px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
     .hud-logo { text-align: right; position: relative; padding-top: 10px; }
     .hud-title { font-size: 23px; font-weight: 900; letter-spacing: 1px; color: #FFFFFF; text-shadow: 0 2px 10px rgba(0,0,0,0.8); line-height: 1; }
@@ -29,18 +28,15 @@
     .badge-heat { background: #DC2626; }
     #vl-interact-hint { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.88); border: 1px solid #38BDF8; color: #FFF; padding: 8px 18px; border-radius: 12px; font-size: 14px; font-weight: 700; display: none; z-index: 25; }
     #vl-toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.92); border: 1px solid rgba(56,189,248,0.5); padding: 9px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 90; }
-
     #vl-modal-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; align-items: center; justify-content: center; }
     .win-box { pointer-events: auto; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 16px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); color: #F8FAFC; }
     .win-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; }
     .win-x { background: transparent; border: none; color: #94A3B8; cursor: pointer; display: flex; }
     .win-foot { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; }
-
     .btn-green { background: #16A34A; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
     .btn-red { background: #DC2626; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
     .btn-blue { background: #2563EB; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
     .btn-gray { background: #475569; color: #FFF; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-
     .win-clothes { width: 620px; }
     .clothes-body { display: flex; gap: 16px; }
     .clothes-preview { width: 200px; height: 290px; background: #1E293B; border-radius: 12px; border: 1px solid #334155; }
@@ -57,12 +53,10 @@
     .slot-cell.sel { border: 2px solid #38BDF8; background: #0F172A; }
     .slot-cell span { font-size: 9px; color: #CBD5E1; margin-top: -4px; }
     .inv-act-bar { display: flex; gap: 8px; margin-top: 10px; }
-
     .win-anims { width: 420px; }
     .anim-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 310px; overflow-y: auto; }
     .anim-btn { background: #1E293B; color: #E2E8F0; border: 1px solid #334155; padding: 7px; border-radius: 8px; text-align: left; cursor: pointer; font-size: 12px; }
     .anim-btn.act { border-color: #38BDF8; background: #0284C7; color: #FFF; font-weight: 700; }
-
     .radial-wrap { pointer-events: auto; position: fixed; inset: 0; background: rgba(2,6,23,0.45); display: flex; align-items: center; justify-content: center; }
     .radial-ring { position: relative; width: 280px; height: 280px; border-radius: 50%; background: rgba(15,23,42,0.88); border: 2px solid rgba(56,189,248,0.45); }
     .rad-sec { position: absolute; width: 86px; height: 64px; border-radius: 14px; background: #1E293B; border: 1px solid #475569; color: #FFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -82,7 +76,6 @@
     .shop-qty { display: flex; align-items: center; gap: 10px; }
     .shop-qty button { width: 24px; height: 24px; border-radius: 6px; border: none; background: #334155; color: #FFF; font-weight: 800; cursor: pointer; }
     .shop-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid #334155; }
-
     #vl-doc-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.78); z-index: 60; display: none; align-items: center; justify-content: center; gap: 16px; perspective: 1400px; }
     .pp-book-wrapper { position: relative; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(.2,.8,.2,1), opacity 0.4s; }
     #vl-passport-book.pp-state-closed .pp-book-wrapper, #vl-passport-book.pp-state-closing .pp-book-wrapper { transform: scale(0.7) rotateY(-65deg); opacity: 0; }
@@ -245,81 +238,80 @@
     </div>
   </div>
 
-  <script src="items_db.js?v=9"></script>
-  <script src="svg_icons.js?v=9"></script>
-  <script src="state.js?v=9"></script>
-  <script src="world_engine.js?v=9"></script>
-  <script src="station.js?v=9"></script>
-  <script src="hospital.js?v=9"></script>
-  <script src="umvd.js?v=9"></script>
-  <script src="taxi_system.js?v=9"></script>
-  <script src="bank_street.js?v=9"></script>
-  <script src="plaza_interiors.js?v=9"></script>
-  <script src="business_pc.js?v=9"></script>
-  <script src="character_render.js?v=9"></script>
-  <script src="documents_ui.js?v=9"></script>
-  <script src="phone_system.js?v=9"></script>
-  <script src="ui_systems.js?v=14"></script>
-  <script src="biz_patch.js?v=4"></script>
-  <script src="wb_catalog.js?v=2"></script>
-  <script src="residential_street.js?v=2"></script>
-  <script src="apartment_interior.js?v=2"></script>
-  <script src="wb_apt_logic.js?v=2"></script>
-  <script src="wb_indoors_fix.js?v=8"></script>
-  <script src="autoschool_scene.js?v=2"></script>
-  <script src="pdd_exam.js?v=2"></script>
-  <script src="autoschool_logic.js?v=2"></script>
-  <script src="jak_cars_db.js?v=2"></script>
-  <script src="jak_autosalon_scene.js?v=2"></script>
-  <script src="jak_autosalon_logic.js?v=2"></script>
-  <script src="lts_physics_fx.js?v=2"></script>
-  <script src="lts_highway_drive.js?v=2"></script>
-  <script src="lts_manager_ui.js?v=2"></script>
-  <script src="lts_drive_fix.js?v=2"></script>
-  <script src="sto_scene.js?v=2"></script>
-  <script src="sto_tuning_fx.js?v=2"></script>
-  <script src="mp3_player_app.js?v=2"></script>
-  <script src="sto_logic.js?v=2"></script>
-  <script src="mp3_150_patch.js?v=2"></script>
-  <script src="tow_truck_service.js?v=2"></script>
-  <script src="highway_mp3_patch.js?v=2"></script>
-  <script src="mp3_github_autofix.js?v=2"></script>
-  <script src="mp3_abort_fix.js?v=2"></script>
-  <script src="subwoofer_bass_fx.js?v=2"></script>
-  <script src="climate_cruise_car.js?v=2"></script>
-  <script src="azs_carwash_dirt.js?v=2"></script>
-  <script src="autorynok_drom.js?v=2"></script>
-  <script src="impound_lot_scene.js?v=2"></script>
-  <script src="dps_highway_patrol.js?v=2"></script>
-  <script src="dps_stop_dialog_ui.js?v=2"></script>
-  <script src="autosave_system.js?v=2"></script>
-  <script src="admin_new_game_btn.js?v=2"></script>
-  <script src="artem_bus_station.js?v=2"></script>
-  <script src="bus_stops_world.js?v=2"></script>
-  <script src="bus_passenger_cabin.js?v=2"></script>
-  <script src="bus_driver_job.js?v=2"></script>
-  <script src="world_horizon_upgrade.js?v=2"></script>
-  <script src="bus_system_polish.js?v=2"></script>
-  <script src="azs_wash_upgrade.js?v=2"></script>
-  <script src="movement_25d_collisions.js?v=2"></script>
-  <script src="inventory_stacks_dnd.js?v=2"></script>
-  <script src="dvfu_embankment_scene.js?v=2"></script>
-  <script src="dvfu_embankment_logic.js?v=2"></script>
-  <script src="dvfu_embankment_upgrade.js?v=3"></script>
-  <script src="depth_sorting_and_collisions.js?v=3"></script>
-  <script src="clean_walk_and_depth_fix.js?v=3"></script>
-  <script src="gov_street_scene.js?v=2"></script>
-  <script src="gov_interiors_scene.js?v=2"></script>
-  <script src="gov_outfits_and_npcs.js?v=2"></script>
-  <script src="gov_org_and_pc.js?v=2"></script>
-  <script src="gov_polish_fix.js?v=3"></script>
-  <script src="gov_master_patch.js?v=4"></script>
-  <script src="gov_total_fix.js?v=2"></script>
-  <script src="gov_ai_and_pc_patch.js?v=2"></script>
-  <script src="gov_realtime_sync.js?v=2"></script>
-  <script src="crmp_chat_system.js?v=2"></script>
-  <script src="gov_npc_reaction_patch.js?v=1"></script>
-  <script src="gov_smart_ai.js?v=1"></script>
+  <script src="items_db.js?v=10"></script>
+  <script src="svg_icons.js?v=10"></script>
+  <script src="state.js?v=10"></script>
+  <script src="world_engine.js?v=10"></script>
+  <script src="station.js?v=10"></script>
+  <script src="hospital.js?v=10"></script>
+  <script src="umvd.js?v=10"></script>
+  <script src="taxi_system.js?v=10"></script>
+  <script src="bank_street.js?v=10"></script>
+  <script src="plaza_interiors.js?v=10"></script>
+  <script src="business_pc.js?v=10"></script>
+  <script src="character_render.js?v=10"></script>
+  <script src="documents_ui.js?v=10"></script>
+  <script src="phone_system.js?v=10"></script>
+  <script src="ui_systems.js?v=15"></script>
+  <script src="biz_patch.js?v=5"></script>
+  <script src="wb_catalog.js?v=3"></script>
+  <script src="residential_street.js?v=3"></script>
+  <script src="apartment_interior.js?v=3"></script>
+  <script src="wb_apt_logic.js?v=3"></script>
+  <script src="wb_indoors_fix.js?v=9"></script>
+  <script src="autoschool_scene.js?v=3"></script>
+  <script src="pdd_exam.js?v=3"></script>
+  <script src="autoschool_logic.js?v=3"></script>
+  <script src="jak_cars_db.js?v=3"></script>
+  <script src="jak_autosalon_scene.js?v=3"></script>
+  <script src="jak_autosalon_logic.js?v=3"></script>
+  <script src="lts_physics_fx.js?v=3"></script>
+  <script src="lts_highway_drive.js?v=3"></script>
+  <script src="lts_manager_ui.js?v=3"></script>
+  <script src="lts_drive_fix.js?v=3"></script>
+  <script src="sto_scene.js?v=3"></script>
+  <script src="sto_tuning_fx.js?v=3"></script>
+  <script src="mp3_player_app.js?v=3"></script>
+  <script src="sto_logic.js?v=3"></script>
+  <script src="mp3_150_patch.js?v=3"></script>
+  <script src="tow_truck_service.js?v=3"></script>
+  <script src="highway_mp3_patch.js?v=3"></script>
+  <script src="mp3_github_autofix.js?v=3"></script>
+  <script src="mp3_abort_fix.js?v=3"></script>
+  <script src="subwoofer_bass_fx.js?v=3"></script>
+  <script src="climate_cruise_car.js?v=3"></script>
+  <script src="azs_carwash_dirt.js?v=3"></script>
+  <script src="autorynok_drom.js?v=3"></script>
+  <script src="impound_lot_scene.js?v=3"></script>
+  <script src="dps_highway_patrol.js?v=3"></script>
+  <script src="dps_stop_dialog_ui.js?v=3"></script>
+  <script src="autosave_system.js?v=3"></script>
+  <script src="admin_new_game_btn.js?v=3"></script>
+  <script src="artem_bus_station.js?v=3"></script>
+  <script src="bus_stops_world.js?v=3"></script>
+  <script src="bus_passenger_cabin.js?v=3"></script>
+  <script src="bus_driver_job.js?v=3"></script>
+  <script src="world_horizon_upgrade.js?v=3"></script>
+  <script src="bus_system_polish.js?v=3"></script>
+  <script src="azs_wash_upgrade.js?v=3"></script>
+  <script src="movement_25d_collisions.js?v=3"></script>
+  <script src="inventory_stacks_dnd.js?v=3"></script>
+  <script src="dvfu_embankment_scene.js?v=3"></script>
+  <script src="dvfu_embankment_logic.js?v=3"></script>
+  <script src="dvfu_embankment_upgrade.js?v=4"></script>
+  <script src="depth_sorting_and_collisions.js?v=4"></script>
+  <script src="clean_walk_and_depth_fix.js?v=4"></script>
+  <script src="gov_street_scene.js?v=3"></script>
+  <script src="gov_interiors_scene.js?v=3"></script>
+  <script src="gov_outfits_and_npcs.js?v=3"></script>
+  <script src="gov_org_and_pc.js?v=3"></script>
+  <script src="gov_polish_fix.js?v=4"></script>
+  <script src="gov_master_patch.js?v=5"></script>
+  <script src="gov_total_fix.js?v=3"></script>
+  <script src="gov_ai_and_pc_patch.js?v=3"></script>
+  <script src="gov_realtime_sync.js?v=3"></script>
+  <script src="crmp_chat_system.js?v=3"></script>
+
   <script>
     document.getElementById('hud-seagull-slot').innerHTML = VL_ICONS.seagull;
     document.getElementById('hud-ico-burger').innerHTML = VL_ICONS.burger;
@@ -435,307 +427,117 @@
 
   <script>
   /* ============================================================
-     VL_GOV_COMPAT — склейка двух систем рангов/прав + гарант API.
-     Чинит: getPlayerMember is not a function, закрытые каналы чата,
-     сломанные права в меню фракций.
+     ФИНАЛЬНЫЙ ПАТЧ: единая система NPC, радиальное колесо Amazing RP,
+     живое меню ОРГ/ЛИДЕРА/ПК, приказы по рации.
      ============================================================ */
-  (function () {
-    'use strict';
-    if (!window.VL_GOV_ORG) window.VL_GOV_ORG = {};
-    if (!window.VL_STATE) window.VL_STATE = {};
+  (function(){
+  'use strict';
 
-    var PERM_ALIASES = {
-      cuffs: ['cuffs', 'cuff'],
-      wanted: ['wanted'],
-      warn: ['warn'],
-      rank: ['rank', 'rankChange'],
-      outfit: ['outfit', 'outfitChange'],
-      hire: ['hire', 'hireFire'],
-      tagDept: ['tagDept'],
-      deptChat: ['deptChat'],
-      govWave: ['govWave', 'govNews'],
-      spawnAll: ['spawnAll']
-    };
+  /* ---------- 1. Гарант API фракций (склейка lvl/level, cuffs/cuff) ---------- */
+  if(!window.VL_GOV_ORG) window.VL_GOV_ORG={};
+  var AL={cuffs:['cuffs','cuff'],wanted:['wanted'],warn:['warn'],rank:['rank','rankChange'],outfit:['outfit','outfitChange'],hire:['hire','hireFire'],tagDept:['tagDept'],deptChat:['deptChat','dept'],govWave:['govWave','govNews'],spawnAll:['spawnAll','spawnAllCars']};
+  function rObj(l){var o=VL_STATE.govOrg;if(!o)return null;var n=Number(l||0),a=o.ranks||[];for(var i=0;i<a.length;i++)if(Number(a[i].lvl||a[i].level)===n)return a[i];return null;}
+  function isLeader(l){var o=VL_STATE.govOrg;if(!o)return false;var n=Number(l||0);return n>0&&n>=(o.ranks||[]).length;}
+  function hasPerm(l,k){var n=Number(l||0);if(n<=0)return false;if(isLeader(n))return true;var r=rObj(n);if(!r)return false;var p=r.perms||{},ks=AL[k]||[k];for(var i=0;i<ks.length;i++)if(p[ks[i]])return true;return false;}
+  function getPl(){var o=VL_STATE.govOrg;if(!o)return null;var l=o.members||[];for(var i=0;i<l.length;i++)if(l[i]&&l[i].isPlayer)return l[i].rank>0?l[i]:null;var lr=Number(o.rank||VL_STATE.govRank||0);if(lr<=0)return null;var p=VL_STATE.player||{};var pl={uid:'player_gov_uid',isPlayer:true,name:(p.firstName||'Денис')+' '+(p.lastName||'Вишневский'),rank:lr,warns:0,tag:o.playerTag||'',dept:o.playerDept||'Аппарат Правительства',outfit:Number(o.activeOutfitId||VL_STATE.govOutfitId||5),onDuty:!!(o.onDuty||VL_STATE.govOnDuty),loc:VL_STATE.location||'government_floor_1',x:p.x||460,y:360,facing:p.facing||1};o.members=o.members||[];o.members.unshift(pl);return pl;}
+  VL_GOV_ORG.getPlayerMember=getPl;
+  VL_GOV_ORG.getRankTitle=function(l){var r=rObj(l);return r?(r.name||r.title):('Ранг '+l);};
+  VL_GOV_ORG.hasPerm=perm;
+  function perm(l,k){return hasPerm(l,k);}
 
-    var COMPAT = {
-      getRankObj: function (lvl) {
-        var org = VL_STATE.govOrg; if (!org) return null;
-        var n = Number(lvl || 0);
-        var arr = org.ranks || [];
-        for (var i = 0; i < arr.length; i++) {
-          var r = arr[i];
-          if (Number(r.lvl || r.level) === n) return r;
-        }
-        return null;
-      },
-      isLeader: function (lvl) {
-        var org = VL_STATE.govOrg; if (!org) return false;
-        var n = Number(lvl || 0);
-        return n > 0 && n >= (org.ranks || []).length;
-      },
-      hasPerm: function (lvl, permKey) {
-        var n = Number(lvl || 0);
-        if (n <= 0) return false;
-        if (COMPAT.isLeader(n)) return true;
-        var r = COMPAT.getRankObj(n); if (!r) return false;
-        var p = r.perms || {};
-        var keys = PERM_ALIASES[permKey] || [permKey];
-        for (var i = 0; i < keys.length; i++) if (p[keys[i]]) return true;
-        return false;
-      },
-      getPlayer: function () {
-        var org = VL_STATE.govOrg; if (!org) return null;
-        var list = org.members || [];
-        var pl = null;
-        for (var i = 0; i < list.length; i++) if (list[i] && list[i].isPlayer) { pl = list[i]; break; }
-        var legacyRank = Number(org.rank || VL_STATE.govRank || 0);
-        if (!pl && legacyRank > 0) {
-          var p = VL_STATE.player || {};
-          pl = {
-            uid: 'player_gov_uid', isPlayer: true,
-            name: (p.firstName || 'Денис') + ' ' + (p.lastName || 'Вишневский'),
-            firstName: p.firstName || 'Денис', lastName: p.lastName || 'Вишневский',
-            gender: 'male', rank: legacyRank, warns: Number(org.warns || 0),
-            tag: org.playerTag || (legacyRank >= 10 ? 'ГУБЕРНАТОР' : ''),
-            dept: org.playerDept || 'Аппарат Правительства',
-            outfit: Number(org.activeOutfitId || VL_STATE.govOutfitId || 5),
-            onDuty: !!(org.onDuty || VL_STATE.govOnDuty),
-            loc: VL_STATE.location || 'government_floor_1',
-            x: p.x || 460, y: 360, facing: p.facing || 1
-          };
-          org.members = org.members || [];
-          org.members.unshift(pl);
-        }
-        if (pl && pl.rank <= 0) return null;
-        return pl || null;
-      }
-    };
-    window.VL_GOV_COMPAT = COMPAT;
+  /* ---------- 2. VL_GOV_NPCS — приказы по рации ---------- */
+  window.VL_GOV_NPCS={
+    summonEmployee:function(uid){var m=(VL_STATE.govOrg.members||[]).find(function(x){return x.uid===uid;});if(!m)return;var p=VL_STATE.player;m.loc=VL_STATE.location;m.room=(VL_GOV_INTERIORS&&VL_GOV_INTERIORS.activeRoom)||null;m.x=Math.min(innerWidth-80,(p.x||460)+58);if(m.loc==='government_floor_1'&&VL_GOV_INTERIORS)m.y=VL_GOV_INTERIORS.hallPlayerY;m.following=true;},
+    detainNearestViolator:function(){var t=(VL_STATE.liveCitizens||[]).find(function(c){return c.loc===VL_STATE.location&&!c.cuffed;});if(t)t.cuffed=true;},
+    onPlayerSay:function(){}
+  };
 
-    // Жёстко переопределяем API — не важно, упал ли gov_master_patch на опечатке.
-    VL_GOV_ORG.getPlayerMember = function () { return COMPAT.getPlayer(); };
-    VL_GOV_ORG.getRankTitle = function (lvl) {
-      var r = COMPAT.getRankObj(lvl);
-      return r ? (r.name || r.title) : ('Ранг ' + lvl);
-    };
-    VL_GOV_ORG.hasPerm = function (lvl, permKey) { return COMPAT.hasPerm(lvl, permKey); };
+  /* ---------- 3. Синхронизация B→A (чтобы действия из меню было видно на экране) ---------- */
+  function toA(x){return{id:x.uid,name:x.name,gender:(x.gender==='female'?'F':'M'),role:(x.rank>0?'gov':'civil'),rank:x.rank||0,outfitId:x.outfit||0,tag:x.tag||'',dept:x.dept||'Отсутствует',trait:x.rank>0?'исполнительный':'вежливая',loc:x.loc,room:x.room||null,x:x.x||460,y:x.y||360,dir:x.facing||1,onDuty:!!x.onDuty,warns:x.warns||0,cuffed:!!x.cuffed,escorted:!!x.following,followPlayer:!!x.followPlayer,walkFrame:x.walkFrame||0,wanted:x.wanted||0,wantedReason:x.wantedReason||'',coat:x.coat||'#334155',hairStyle:x.hairStyle,hairColor:x.hairColor};}
+  function rebuildLive(){var o=VL_STATE.govOrg;if(!o)return;if(!window.VL_LIVE_PLAYERS)VL_LIVE_PLAYERS={citizens:[]};var old={};(VL_LIVE_PLAYERS.citizens||[]).forEach(function(c){old[c.id]=c;});var src=[];(o.members||[]).forEach(function(m){if(m&&!m.isPlayer){var a=toA(m);if(old[m.uid])a.walkFrame=old[m.uid].walkFrame;src.push(a);}});(VL_STATE.liveCitizens||[]).forEach(function(c){if(c){var a=toA(c);if(old[c.uid])a.walkFrame=old[c.uid].walkFrame;src.push(a);}});VL_LIVE_PLAYERS.citizens=src;}
+  function drift(){var loc=VL_STATE.location||'',w=innerWidth||1000;(VL_STATE.liveCitizens||[]).forEach(function(c){if(c.loc!==loc||c.cuffed||c.following)return;if(!c._tx){c._tx=Math.max(80,Math.min(w-80,c.x+(Math.random()-0.5)*220));c._t=0;}c._t++;var dx=c._tx-c.x;if(Math.abs(dx)>6){c.x+=Math.sign(dx)*0.6;c.facing=Math.sign(dx);c.walkFrame=(c.walkFrame||0)+0.1;}else if(c._t>140){c._tx=Math.max(80,Math.min(w-80,c.x+(Math.random()-0.5)*240));c._t=0;}});}
+  setInterval(function(){rebuildLive();drift();},60);rebuildLive();
 
-    console.log('%c[VL_GOV_COMPAT] ✓ API фракций склеен и гарантирован', 'color:#4ADE80;font-weight:bold');
-  })();
-  </script>
+  /* ---------- 4. Переопределяем отрисовку A: без автономного дрейфа, только конвой/приказ ---------- */
+  if(window.VL_LIVE_PLAYERS&&typeof VL_LIVE_PLAYERS.updateAndDrawLivePlayers==='function'){
+  VL_LIVE_PLAYERS.updateAndDrawLivePlayers=function(ctx,w,h){var loc=VL_STATE.location||'',px=VL_STATE.player.x,room=(VL_GOV_INTERIORS&&VL_GOV_INTERIORS.activeRoom)||null;
+  (this.citizens||[]).forEach(function(c){if(c.loc!==loc)return;if(loc.indexOf('government_floor_')===0&&room&&(c.room||null)!==room)return;
+  if(c.escorted||c.followPlayer){var tx=px-(VL_STATE.player.facing||1)*34,dx=tx-c.x;if(Math.abs(dx)>12){c.x+=Math.sign(dx)*2.1;c.dir=Math.sign(dx);c.walkFrame+=0.16;}else{c.walkFrame=0;if(c.followPlayer)c.followPlayer=false;}if(loc==='government_street'&&VL_GOV_STREET)c.y+=(VL_GOV_STREET.worldPlayerY-c.y)*0.12;else if(loc==='government_floor_1'&&VL_GOV_INTERIORS)c.y+=(VL_GOV_INTERIORS.hallPlayerY-c.y)*0.12;}else if(!c.cuffed){c.walkFrame=0;}
+  var dy=h*0.74+16;if(loc==='government_street'&&VL_GOV_STREET)dy=(c.y||390)-VL_GOV_STREET.cameraY;else if(loc==='government_floor_1'&&VL_GOV_INTERIORS&&!room)dy=(c.y||950)-VL_GOV_INTERIORS.hallCameraY;else if(loc==='station_square')dy=h*0.64+14;
+  if(c.role==='gov'&&c.onDuty&&c.outfitId>0){VL_GOV_OUTFITS.drawOutfitPerson(ctx,c.x,dy,1.02,{outfitId:c.outfitId,gender:c.gender,hairStyle:c.hairStyle,hairColor:c.hairColor,facing:c.dir,walkFrame:c.walkFrame});}else{if(VL_SCENE&&VL_SCENE.drawNpcPed)VL_SCENE.drawNpcPed(ctx,{x:c.x,coat:c.coat,pants:'#0F172A',hair:c.hairColor||'#1C1917'},dy);if(c.gender==='F'&&VL_GOV_OUTFITS.drawFemaleHairAndBust)VL_GOV_OUTFITS.drawFemaleHairAndBust(ctx,dy-89,dy-78,c.dir,c.hairStyle||'wavy',c.hairColor||'#78350F');}
+  var tag=c.cuffed?'В НАРУЧНИКАХ':(c.wanted>0?('РОЗЫСК '+c.wanted+'★'):c.tag);var col=c.cuffed?'#F87171':(c.role==='gov'?'#4ADE80':'#F8FAFC');VL_GOV_OUTFITS.drawNameTag(ctx,c.x,dy-114,c.name,col,tag);});};
+  }
 
-  <script>
-  /* ============================================================
-     VL_RADIAL — радиальное меню в стиле Amazing RP (клавиша Y)
-     Права читаются через VL_GOV_COMPAT.hasPerm (настраиваются
-     лидером в МЕНЮ ЛИДЕРА чекбоксами perms).
-     ============================================================ */
-  (function () {
-    'use strict';
-    var ICO = {
-      phone: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
-      org: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>',
-      anim: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>',
-      car: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg>',
-      hand: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 21v-2a6 6 0 0 1 6-6h0a6 6 0 0 1 6 6v2"/><circle cx="17" cy="9" r="2.5"/><path d="M21 21v-1.5a4 4 0 0 0-3-3.87"/></svg>',
-      dot: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><circle cx="12" cy="12" r="7" stroke-dasharray="3 3"/></svg>',
-      x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-      walk: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
-      cuff: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M10 12h4"/></svg>',
-      warn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/></svg>',
-      star: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>',
-      shirt: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M8 3l4 2 4-2 4 4-3 3-1-1v11H8V10L7 11l-3-3z"/></svg>',
-      arrow: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 9l6 6 6-6"/><path d="M6 15l6 6 6-6"/></svg>',
-      plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="10" cy="8" r="3.5"/><path d="M4 20a6 6 0 0 1 12 0"/><path d="M18 8v6M15 11h6"/></svg>'
-    };
+  /* ---------- 5. Радиальное колесо Amazing RP (Y) — читает/мутирует B ---------- */
+  var IC={phone:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',org:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>',anim:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>',car:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg>',hand:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 21v-2a6 6 0 0 1 6-6 6 6 0 0 1 6 6v2"/><circle cx="17" cy="9" r="2.5"/></svg>',dot:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><circle cx="12" cy="12" r="7" stroke-dasharray="3 3"/></svg>',x:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>',walk:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',cuff:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M10 12h4"/></svg>',warn:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/></svg>',star:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>',shirt:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M8 3l4 2 4-2 4 4-3 3-1-1v11H8V10L7 11l-3-3z"/></svg>',arr:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 9l6 6 6-6"/><path d="M6 15l6 6 6-6"/></svg>',plus:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="10" cy="8" r="3.5"/><path d="M4 20a6 6 0 0 1 12 0"/><path d="M18 8v6M15 11h6"/></svg>',crown:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FACC15" stroke-width="2"><path d="M3 18h18M4 18l1-9 4 4 3-7 3 7 4-4 1 9z"/></svg>'};
+  var RD={open:false,mode:'main',sel:0,npc:null,items:[],
+   buildMain:function(){var o=VL_STATE.govOrg,inO=o&&o.inOrg&&o.rank>0,pl=getPl(),ld=pl&&isLeader(pl.rank);this.items=[{t:'Телефон',i:IC.phone,fn:function(){if(VL_PHONE)VL_PHONE.open();}},{t:inO?'Меню орг':'Организация',i:IC.org,dis:!inO,fn:function(){VL_STATE.ui.activeModal='gov_org_menu';VL_UI.renderModals();}},{t:'Анимации',i:IC.anim,fn:function(){VL_UI.toggleModal('anims');}},{t:'Гараж',i:IC.car,fn:function(){VL_UI.toggleModal('lts_garage');}},{t:'Взаимодействия',i:IC.hand,fn:function(){RD.mode='npc';RD.open=true;VL_STATE.ui.activeModal='radial2';VL_UI.renderModals();}},{t:ld?'МЕНЮ ЛИДЕРА':'Лидер (нет)',i:IC.crown,dis:!ld,fn:function(){VL_GOV_ORG.leaderView=true;VL_STATE.ui.activeModal='gov_org_menu';VL_UI.renderModals();}},{t:'Пусто',i:IC.dot,dis:true},{t:'Пусто',i:IC.dot,dis:true}];},
+   buildAct:function(n){var pl=getPl(),mr=pl?pl.rank:0,emp=n&&n.rank>0;this.items=[{t:'Вести за собой',i:IC.walk,fn:function(){RD.act('follow',n);}},{t:'Наручники',i:IC.cuff,dis:!perm(mr,'cuffs'),fn:function(){RD.act('cuff',n);}},{t:'Выговор',i:IC.warn,dis:!perm(mr,'warn')||!emp,fn:function(){RD.act('warn',n);}},{t:'Розыск',i:IC.star,dis:!perm(mr,'wanted'),fn:function(){RD.act('wanted',n);}},{t:'Сменить форму',i:IC.shirt,dis:!perm(mr,'outfit')||!emp,fn:function(){RD.act('outfit',n);}},{t:'Повысить/Понизить',i:IC.arr,dis:!perm(mr,'rank')||!emp,fn:function(){RD.act('rank',n);}},{t:emp?'Уволить из орг.':'Принять в орг.',i:IC.plus,dis:!perm(mr,'hire'),fn:function(){RD.act('hirefire',n);}},{t:'Отмена',i:IC.x,fn:function(){RD.mode='main';RD.buildMain();VL_UI.renderModals();}}];},
+   act:function(t,n){var o=VL_STATE.govOrg,m=(o.members||[]).find(function(x){return x.uid===n.uid;})||(VL_STATE.liveCitizens||[]).find(function(x){return x.uid===n.uid;})||n;if(t==='follow'){m.following=!m.following;if(m.following&&!m.cuffed)m.cuffed=true;VL_UI.showToast(m.following?'Ведёшь '+m.name:'Отпустил '+m.name);}else if(t==='cuff'){m.cuffed=!m.cuffed;if(!m.cuffed)m.following=false;VL_UI.showToast(m.cuffed?'Наручники на '+m.name:'Снял с '+m.name);}else if(t==='warn'){var a=confirm('Выдать выговор '+m.name+'?');if(VL_GOV_FIX)VL_GOV_FIX.giveOrRemoveWarn(m.uid,a?1:-1);}else if(t==='wanted'){var s=prompt('Розыск (0-5):',String(m.wanted||2));if(s!==null){m.wanted=Math.max(0,Math.min(5,Number(s)||0));m.wantedReason=m.wanted>0?(prompt('Причина:','Нарушение')||''):'';VL_UI.showToast(m.name+': розыск '+m.wanted+'★');}}else if(t==='outfit'){var ou=prompt('Форма (1-9):',String(m.outfit||1));if(ou&&VL_GOV_TOTAL)VL_GOV_TOTAL.setMemberOutfit(m.uid,ou);}else if(t==='rank'){var c=prompt(m.name+': 1=повысить, 2=понизить','1');if(c==='1'&&VL_GOV_FIX)VL_GOV_FIX.changeMemberRank(m.uid,1);else if(c==='2'&&VL_GOV_FIX)VL_GOV_FIX.changeMemberRank(m.uid,-1);}else if(t==='hirefire'){if(VL_GOV_FIX){if(m.rank>0)VL_GOV_FIX.fireMemberInstant(m.uid,'уволен через меню');else VL_GOV_FIX.hireCitizenInstant(m.uid);}}rebuildLive();RD.close();},
+   npcs:function(){var loc=VL_STATE.location||'',room=(VL_GOV_INTERIORS&&VL_GOV_INTERIORS.activeRoom)||null,out=[],o=VL_STATE.govOrg;if(o&&o.members)o.members.forEach(function(m){if(m.isPlayer||m.loc!==loc)return;if(room&&(m.room||null)!==room)return;out.push({uid:m.uid,name:m.name,rank:m.rank,outfit:m.outfit,wanted:m.wanted||0,cuffed:!!m.cuffed});});if(VL_STATE.liveCitizens)VL_STATE.liveCitizens.forEach(function(c){if(c.loc!==loc)return;if(room&&(c.room||null)!==room)return;if(out.some(function(x){return x.uid===c.uid;}))return;out.push({uid:c.uid,name:c.name,rank:0,outfit:0,wanted:c.wanted||0,cuffed:!!c.cuffed});});return out;},
+   open:function(){RD.open=true;RD.mode='main';RD.sel=0;RD.npc=null;RD.buildMain();VL_STATE.ui.activeModal='radial2';VL_UI.renderModals();},
+   close:function(){RD.open=false;RD.mode='main';RD.npc=null;VL_STATE.ui.activeModal=null;VL_UI.renderModals();},
+   next:function(){RD.sel=(RD.sel+1)%RD.items.length;VL_UI.renderModals();},
+   prev:function(){RD.sel=(RD.sel-1+RD.items.length)%RD.items.length;VL_UI.renderModals();},
+   fire:function(){var it=RD.items[RD.sel];if(!it)return;if(it.dis){VL_UI.showToast('🔒 Нет доступа! Настрой права в МЕНЮ ЛИДЕРА.');return;}if(it.fn)it.fn();},
+   pick:function(uid){var n=RD.npcs().find(function(x){return x.uid===uid;});if(!n)return;RD.npc=n;RD.mode='act';RD.sel=0;RD.buildAct(n);VL_UI.renderModals();},
+   backMain:function(){RD.mode='main';RD.buildMain();VL_UI.renderModals();},
+   html:function(){if(!RD.open)return'';if(RD.mode==='npc'){var list=RD.npcs();var rows=list.length===0?'<div style="text-align:center;color:#94A3B8;padding:24px">Никого рядом нет</div>':list.map(function(n){var b=n.rank>0?'<span style="color:#4ADE80;font-weight:800">'+n.rank+' ранг</span>':'<span style="color:#94A3B8">Гражданин</span>';var s=n.cuffed?' • <span style="color:#EF4444">наручники</span>':'';var w=n.wanted>0?' • <span style="color:#FACC15">'+n.wanted+'★</span>':'';return '<div onclick="VL_RADIAL.pick(\''+n.uid+'\')" style="background:#1E293B;border:1px solid #334155;border-radius:10px;padding:9px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><span><b>'+n.name+'</b> '+b+s+w+'</span><span style="color:#38BDF8;font-weight:800;font-size:11px">ВЫБРАТЬ ▸</span></div>';}).join('');return '<div class="radial-wrap" onclick="VL_RADIAL.close()"><div class="win-box" style="width:440px;max-height:540px" onclick="event.stopPropagation()"><div class="win-head"><span>🎯 Цель взаимодействия</span><button class="win-x" onclick="VL_RADIAL.backMain()">'+IC.x+'</button></div><div style="overflow-y:auto;max-height:440px">'+rows+'</div></div></div>';}
+   var cur=RD.items[RD.sel]||{};var s='<div class="radial-wrap" onclick="VL_RADIAL.close()"><div style="position:relative;width:440px;height:440px" onclick="event.stopPropagation()">';s+='<div style="position:absolute;top:170px;left:170px;width:100px;height:100px;border-radius:50%;background:#0F172A;border:2px solid #38BDF8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;text-align:center;z-index:5"><div style="font-size:11px;font-weight:800;color:#FACC15">'+(cur.t||'')+'</div>'+(cur.dis?'<div style="font-size:9px;color:#94A3B8;margin-top:3px">🔒 нет доступа</div>':'')+'</div>';RD.items.forEach(function(it,i){var a=(i*45-90)*Math.PI/180,x=220+Math.cos(a)*150-55,y=220+Math.sin(a)*150-34,sel=i===RD.sel,dis=!!it.dis,bg=dis?'#1E293B':(sel?'#EAB308':'#0F172A'),bd=dis?'#475569':(sel?'#F59E0B':'#334155'),cl=dis?'#64748B':(sel?'#0F172A':'#F8FAFC');s+='<button onclick="VL_RADIAL.sel='+i+';VL_RADIAL.fire()" style="position:absolute;top:'+y+'px;left:'+x+'px;width:110px;height:68px;border-radius:14px;background:'+bg+';border:1.5px solid '+bd+';color:'+cl+';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-weight:700;'+(sel?'transform:scale(1.08);box-shadow:0 0 20px rgba(234,179,8,0.55);':'')+'">'+it.i+'<div style="font-size:10px">'+it.t+'</div></button>';});s+='</div></div>';return s;}};
+  window.VL_RADIAL=RD;
 
-    var R = {
-      isOpen: false, mode: 'main', sel: 0, npc: null, items: [],
+  /* ---------- 6. Перехват renderModals — ПЕРВЫЙ (до gov_total_fix и gov_master_patch) ---------- */
+  var hooked=false;
+  function hook(){if(hooked)return;if(!window.VL_UI||typeof VL_UI.renderModals!=='function')return;
+   var base=VL_UI.renderModals.bind(VL_UI);
+   VL_UI.renderModals=function(){var m=VL_STATE.ui.activeModal;
+    if(m==='radial2'){document.getElementById('vl-modal-layer').innerHTML=RD.html();return;}
+    if(m==='radial'){document.getElementById('vl-modal-layer').innerHTML=RD.html();return;}
+    base();};
+   hooked=true;console.log('%c[ФИКС] ✓ NPC+приказы+колесо готовы','color:#4ADE80;font-weight:bold');}
+  setInterval(function(){if(!hooked){hook();return;}if(VL_UI.renderModals.toString().indexOf('radial2')===-1&&VL_UI.renderModals.toString().indexOf("m==='radial'")===-1){hooked=false;hook();}},800);
+  hook();
 
-      buildMain: function () {
-        var org = VL_STATE.govOrg;
-        var inOrg = org && org.inOrg && org.rank > 0;
-        var pl = VL_GOV_COMPAT.getPlayer();
-        var isLeader = pl && VL_GOV_COMPAT.isLeader(pl.rank);
-        this.items = [
-          { t: 'Телефон', i: ICO.phone, fn: function () { if (window.VL_PHONE) VL_PHONE.open(); } },
-          { t: inOrg ? 'Меню орг' : 'Организация', i: ICO.org, dis: !inOrg, fn: function () { VL_STATE.ui.activeModal = 'gov_org_menu'; VL_UI.renderModals(); } },
-          { t: 'Анимации', i: ICO.anim, fn: function () { VL_UI.toggleModal('anims'); } },
-          { t: 'Гараж', i: ICO.car, fn: function () { VL_UI.toggleModal('lts_garage'); } },
-          { t: 'Взаимодействия', i: ICO.hand, fn: function () { R.mode = 'npc'; R.isOpen = true; VL_STATE.ui.activeModal = 'radial2'; VL_UI.renderModals(); } },
-          { t: isLeader ? 'МЕНЮ ЛИДЕРА' : 'Лидер (нет прав)', i: ICO.star, dis: !isLeader, fn: function () { VL_STATE.ui.activeModal = 'gov_org_menu'; if (window.VL_GOV_ORG) VL_GOV_ORG.leaderView = true; VL_UI.renderModals(); } },
-          { t: 'Пусто', i: ICO.dot, dis: true },
-          { t: 'Пусто', i: ICO.dot, dis: true }
-        ];
-      },
+  /* ---------- 7. Клавиши Y и Q ---------- */
+  window.addEventListener('keydown',function(e){var tg=(document.activeElement||{}).tagName;if(['INPUT','SELECT','TEXTAREA'].indexOf(tg)!==-1)return;if(e.code==='KeyY'){e.preventDefault();e.stopImmediatePropagation();if(RD.open)RD.close();else RD.open();return;}if(e.code==='KeyQ'){e.preventDefault();e.stopImmediatePropagation();if(RD.open)RD.close();else RD.open();return;}if(!RD.open)return;if(e.code==='KeyW'||e.code==='ArrowUp'||e.code==='KeyA'||e.code==='ArrowLeft'){e.preventDefault();RD.prev();}else if(e.code==='KeyS'||e.code==='ArrowDown'||e.code==='KeyD'||e.code==='ArrowRight'){e.preventDefault();RD.next();}else if(e.code==='Enter'||e.code==='Space'){e.preventDefault();RD.fire();}else if(e.code==='Escape'){e.preventDefault();RD.close();}},true);
 
-      buildActions: function (n) {
-        var pl = VL_GOV_COMPAT.getPlayer();
-        var myRank = pl ? pl.rank : 0;
-        var emp = n && n.rank > 0;
-        var P = VL_GOV_COMPAT.hasPerm;
-        this.items = [
-          { t: 'Вести за собой', i: ICO.walk, fn: function () { R.act('follow', n); } },
-          { t: 'Наручники', i: ICO.cuff, dis: !P(myRank, 'cuffs'), fn: function () { R.act('cuff', n); } },
-          { t: 'Выговор', i: ICO.warn, dis: !P(myRank, 'warn') || !emp, fn: function () { R.act('warn', n); } },
-          { t: 'Розыск', i: ICO.star, dis: !P(myRank, 'wanted'), fn: function () { R.act('wanted', n); } },
-          { t: 'Сменить форму', i: ICO.shirt, dis: !P(myRank, 'outfit') || !emp, fn: function () { R.act('outfit', n); } },
-          { t: 'Повысить/Понизить', i: ICO.arrow, dis: !P(myRank, 'rank') || !emp, fn: function () { R.act('rank', n); } },
-          { t: emp ? 'Уволить из орг.' : 'Принять в орг.', i: ICO.plus, dis: !P(myRank, 'hire'), fn: function () { R.act('hirefire', n); } },
-          { t: 'Отмена', i: ICO.x, fn: function () { R.mode = 'main'; R.buildMain(); VL_UI.renderModals(); } }
-        ];
-      },
+  /* ---------- 8. Тестовая кнопка ---------- */
+  setTimeout(function(){var hud=document.getElementById('vl-hud');if(!hud||document.getElementById('test-radial-btn'))return;var b=document.createElement('button');b.id='test-radial-btn';b.textContent='☰ МЕНЮ [Y]';b.style.cssText='pointer-events:auto;background:#EAB308;color:#0F172A;border:none;padding:6px 12px;border-radius:8px;font-weight:900;cursor:pointer;font-size:11px';b.onclick=function(){RD.open();};hud.appendChild(b);},1000);
 
-      act: function (type, n) {
-        if (!n) return;
-        if (type === 'follow') { n.following = !n.following; if (n.following && !n.cuffed) n.cuffed = true; VL_UI.showToast(n.following ? 'Ведёшь ' + n.name : 'Отпустил ' + n.name); }
-        else if (type === 'cuff') { n.cuffed = !n.cuffed; if (!n.cuffed) n.following = false; VL_UI.showToast(n.cuffed ? 'Наручники на ' + n.name : 'Снял наручники с ' + n.name); }
-        else if (type === 'warn') { var add = confirm('Выдать выговор ' + n.name + '?'); if (window.VL_GOV_FIX) VL_GOV_FIX.giveOrRemoveWarn(n.uid, add ? 1 : -1); }
-        else if (type === 'wanted') { var s = prompt('Розыск (0-5):', String(n.wanted || 2)); if (s !== null) { n.wanted = Math.max(0, Math.min(5, Number(s) || 0)); n.wantedReason = n.wanted > 0 ? (prompt('Причина:', 'Нарушение') || '') : ''; VL_UI.showToast(n.name + ': розыск ' + n.wanted + '★'); } }
-        else if (type === 'outfit') { var o = prompt('Форма (1-9):', String(n.outfit || 1)); if (o && window.VL_GOV_TOTAL) VL_GOV_TOTAL.setMemberOutfit(n.uid, o); }
-        else if (type === 'rank') { var c = prompt(n.name + ': 1=повысить, 2=понизить', '1'); if (c === '1' && window.VL_GOV_FIX) VL_GOV_FIX.changeMemberRank(n.uid, 1); else if (c === '2' && window.VL_GOV_FIX) VL_GOV_FIX.changeMemberRank(n.uid, -1); }
-        else if (type === 'hirefire') { if (window.VL_GOV_FIX) { if (n.rank > 0) VL_GOV_FIX.fireMemberInstant(n.uid, 'уволен через меню'); else VL_GOV_FIX.hireCitizenInstant(n.uid); } }
-        R.closeMenu();
-      },
+  /* ---------- 9. Живой AI-ответчик в рации и РП ---------- */
+  if(window.VL_CRMP_CHAT&&typeof VL_CRMP_CHAT.sendPlayerMessage==='function'){
+   var prevSend=VL_CRMP_CHAT.sendPlayerMessage.bind(VL_CRMP_CHAT);
+   VL_CRMP_CHAT.sendPlayerMessage=function(rawText){prevSend(rawText);
+    var text=String(rawText||'').trim();if(!text)return;var ch=this.activeChannel;if(ch!=='rp'&&ch!=='radio')return;
+    var low=text.toLowerCase;
+    var members=(VL_STATE.govOrg&&VL_STATE.govOrg.members)||[];
+    var aliases=[{k:/вик|белов/i,n:'Виктория Белова'},{k:/елен|лен|морозов/i,n:'Елена Морозова'},{k:/соколов/i,n:'Елена Соколова'},{k:/арт[её]м|архип/i,n:'Артём Архипов'},{k:/сидор|игор/i,n:'Игорь Сидоров'},{k:/макс|громов/i,n:'Максим Громов'},{k:/дмитр/i,n:'Дмитрий Архипов'}];
+    var target=null;for(var i=0;i<aliases.length;i++){if(aliases[i].k.test(low)){target=members.find(function(m){return !m.isPlayer&&m.name===aliases[i].n;});if(target)break;}}
+    if(!target&&/кто[- ]?нибудь|сотрудник|коллег|срочно|кабинет|сюда|приём/i.test(low)){var loc=VL_STATE.location||'';target=members.find(function(m){return !m.isPlayer&&m.loc===loc;})||members.find(function(m){return !m.isPlayer;});}
+    if(!target)return;
+    var isSummon=/ко мне|кабинет|сюда|подойд|явит|срочно|строй|постро/i.test(low);
+    var isDetain=/задерж|арест|наручник|вывед|отвед/i.test(low);
+    var isReport=/доклад|отчёт|статус|обстановк|рапорт|что у вас/i.test(low);
+    var isQuestion=/вопрос|помоги|подскаж|нужн|помощ|скажи|расскаж|почему|зачем|как/i.test(low);
+    var isGreet=/привет|здравствуй|добрый/i.test(low);
+    var isDismiss=/свободен|отбой|отставить|уходи/i.test(low);
+    setTimeout(function(){
+     var rTitle=VL_GOV_ORG.getRankTitle(target.rank);var dept=target.dept||'Отсутствует';var tagHtml=target.tag?' <span style="color:#38BDF8;border:1px solid #38BDF8;padding:0 4px;border-radius:4px">['+target.tag+']</span>':'';
+     var ans='';
+     if(isSummon){target.loc=VL_STATE.location;target.room=(VL_GOV_INTERIORS&&VL_GOV_INTERIORS.activeRoom)||null;target.x=Math.min(innerWidth-80,(VL_STATE.player.x||460)+58);if(target.loc==='government_floor_1'&&VL_GOV_INTERIORS)target.y=VL_GOV_INTERIORS.hallPlayerY;target.following=true;ans='Так точно! Уже на месте, слушаю ваши распоряжения.';}
+     else if(isDetain){var t=(VL_STATE.liveCitizens||[]).find(function(c){return c.loc===VL_STATE.location&&!c.cuffed;});if(t){t.cuffed=true;t.following=true;}ans=t?'Принял приказ! Нарушитель '+t.name+' задержан.':'Нарушителей рядом не обнаружено.';}
+     else if(isReport){ans='Докладываю: обстановка спокойная, нарушений не зафиксировано. Жду дальнейших указаний.';}
+     else if(isQuestion){var ql=low;if(/время|час/i.test(ql))ans='Сейчас '+VL_WORLD.formatTime()+', '+VL_WORLD.formatDate()+'.';else if(/погод|температур|холод|жар/i.test(ql))ans='На улице '+VL_WORLD.getDisplayTemp()+'°C, сезон '+VL_WORLD.getSeason()+'.';else if(/зарплат|деньг|бюджет/i.test(ql))ans='Вопросы по зарплате — в отдел кадров, 3 этаж.';else if(/закон|правил|стать|коап/i.test(ql))ans='Актуальное законодательство на рабочем ПК в разделе «Законодательство».';else if(/губернатор|начальств|руковод/i.test(ql))ans='Руководство на 4 этаже, приём по записи.';else if(/документ|паспорт|справк/i.test(ql))ans='Документы оформляются в общественной приёмной на 2 этаже.';else ans='Слушаю вас внимательно! Уточните детали по данному вопросу.';}
+     else if(isGreet){ans='Здравия желаю! Готов к выполнению задач!';}
+     else if(isDismiss){target.following=false;ans='Есть! Свободен!';}
+     else{ans='Слушаю вас внимательно! Жду дальнейших указаний!';}
+     var html=ch==='radio'?'<span style="color:#22C55E;font-weight:700">[R] '+target.name+' | '+rTitle+' | '+dept+tagHtml+': '+ans+'</span>':'<span style="color:#FFFFFF">Сотрудник '+target.name+': '+ans+'</span>';
+     VL_CRMP_CHAT.addMessage(ch,html);
+    },500+Math.random()*300);
+   };
+   console.log('%c[SMART_AI] ✓ готов (радио+РП)','color:#4ADE80;font-weight:bold');
+  }
 
-      npcs: function () {
-        var loc = VL_STATE.location || '', out = [];
-        var org = VL_STATE.govOrg;
-        if (org && org.members) org.members.forEach(function (m) {
-          if (m.isPlayer || m.loc !== loc) return;
-          out.push({ uid: m.uid, name: m.name, rank: m.rank, outfit: m.outfit, wanted: m.wanted || 0, cuffed: !!m.cuffed });
-        });
-        if (VL_STATE.liveCitizens) VL_STATE.liveCitizens.forEach(function (c) {
-          if (c.loc !== loc) return;
-          if (out.some(function (x) { return x.uid === c.uid; })) return;
-          out.push({ uid: c.uid, name: c.name, rank: 0, outfit: 0, wanted: c.wanted || 0, cuffed: !!c.cuffed });
-        });
-        return out;
-      },
-
-      openMenu: function () { R.isOpen = true; R.mode = 'main'; R.sel = 0; R.buildMain(); VL_STATE.ui.activeModal = 'radial2'; VL_UI.renderModals(); },
-      closeMenu: function () { R.isOpen = false; R.mode = 'main'; R.npc = null; VL_STATE.ui.activeModal = null; VL_UI.renderModals(); },
-      next: function () { R.sel = (R.sel + 1) % R.items.length; VL_UI.renderModals(); },
-      prev: function () { R.sel = (R.sel - 1 + R.items.length) % R.items.length; VL_UI.renderModals(); },
-      fire: function () { var it = R.items[R.sel]; if (!it) return; if (it.dis) { VL_UI.showToast('🔒 Нет доступа! Настрой права в Меню Лидера.'); return; } if (it.fn) it.fn(); },
-
-      html: function () {
-        if (!R.isOpen) return '';
-        if (R.mode === 'npc') {
-          var list = R.npcs();
-          var rows = list.length === 0 ? '<div style="text-align:center;color:#94A3B8;padding:24px">Никого рядом нет</div>' :
-            list.map(function (n) {
-              var b = n.rank > 0 ? '<span style="color:#4ADE80;font-weight:800">' + n.rank + ' ранг</span>' : '<span style="color:#94A3B8">Гражданин</span>';
-              var s = n.cuffed ? ' • <span style="color:#EF4444">наручники</span>' : '';
-              var w = n.wanted > 0 ? ' • <span style="color:#FACC15">' + n.wanted + '★</span>' : '';
-              return '<div onclick="VL_RADIAL.pick(\'' + n.uid + '\')" style="background:#1E293B;border:1px solid #334155;border-radius:10px;padding:9px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><span><b>' + n.name + '</b> ' + b + s + w + '</span><span style="color:#38BDF8;font-weight:800;font-size:11px">ВЫБРАТЬ ▸</span></div>';
-            }).join('');
-          return '<div class="radial-wrap" onclick="VL_RADIAL.closeMenu()"><div class="win-box" style="width:440px;max-height:540px" onclick="event.stopPropagation()"><div class="win-head"><span>🎯 Цель взаимодействия</span><button class="win-x" onclick="VL_RADIAL.backMain()">' + ICO.x + '</button></div><div style="overflow-y:auto;max-height:440px">' + rows + '</div></div></div>';
-        }
-        var cur = R.items[R.sel] || {};
-        var s = '<div class="radial-wrap" onclick="VL_RADIAL.closeMenu()"><div style="position:relative;width:440px;height:440px" onclick="event.stopPropagation()">';
-        s += '<div style="position:absolute;top:170px;left:170px;width:100px;height:100px;border-radius:50%;background:#0F172A;border:2px solid #38BDF8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;text-align:center;z-index:5"><div style="font-size:11px;font-weight:800;color:#FACC15">' + (cur.t || '') + '</div>' + (cur.dis ? '<div style="font-size:9px;color:#94A3B8;margin-top:3px">🔒 нет доступа</div>' : '') + '</div>';
-        R.items.forEach(function (it, i) {
-          var a = (i * 45 - 90) * Math.PI / 180;
-          var x = 220 + Math.cos(a) * 150 - 55, y = 220 + Math.sin(a) * 150 - 34;
-          var sel = i === R.sel, dis = !!it.dis;
-          var bg = dis ? '#1E293B' : (sel ? '#EAB308' : '#0F172A');
-          var bd = dis ? '#475569' : (sel ? '#F59E0B' : '#334155');
-          var cl = dis ? '#64748B' : (sel ? '#0F172A' : '#F8FAFC');
-          s += '<button onclick="VL_RADIAL.sel=' + i + ';VL_RADIAL.fire()" style="position:absolute;top:' + y + 'px;left:' + x + 'px;width:110px;height:68px;border-radius:14px;background:' + bg + ';border:1.5px solid ' + bd + ';color:' + cl + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-weight:700;' + (sel ? 'transform:scale(1.08);box-shadow:0 0 20px rgba(234,179,8,0.55);' : '') + '">' + it.i + '<div style="font-size:10px">' + it.t + '</div></button>';
-        });
-        s += '</div></div>';
-        return s;
-      },
-
-      pick: function (uid) {
-        var n = R.npcs().find(function (x) { return x.uid === uid; });
-        if (!n) return;
-        R.npc = n; R.mode = 'act'; R.sel = 0; R.buildActions(n); VL_UI.renderModals();
-      },
-      backMain: function () { R.mode = 'main'; R.buildMain(); VL_UI.renderModals(); }
-    };
-    window.VL_RADIAL = R;
-
-    var hooked = false;
-    function hook() {
-      if (hooked) return;
-      if (!window.VL_UI || typeof VL_UI.renderModals !== 'function') return;
-      var base = VL_UI.renderModals.bind(VL_UI);
-      VL_UI.renderModals = function () {
-        var m = VL_STATE.ui.activeModal;
-        if (m === 'radial2') { document.getElementById('vl-modal-layer').innerHTML = R.html(); return; }
-        base();
-      };
-      hooked = true;
-      console.log('%c[VL_RADIAL] ✓ Колесо Amazing RP подключено. Нажми Y','color:#4ADE80;font-weight:bold');
-    }
-    setInterval(function () { if (!hooked) { hook(); return; } if (VL_UI.renderModals.toString().indexOf('radial2') === -1) { hooked = false; hook(); } }, 800);
-    hook();
-
-    window.addEventListener('keydown', function (e) {
-      var tag = (document.activeElement || {}).tagName;
-      if (['INPUT', 'SELECT', 'TEXTAREA'].indexOf(tag) !== -1) return;
-      if (e.code === 'KeyY') { e.preventDefault(); e.stopImmediatePropagation(); if (R.isOpen) R.closeMenu(); else R.openMenu(); return; }
-      if (!R.isOpen) return;
-      if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); R.prev(); }
-      else if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); R.next(); }
-      else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); R.fire(); }
-      else if (e.code === 'Escape') { e.preventDefault(); R.closeMenu(); }
-    }, true);
-
-    setTimeout(function () {
-      var hud = document.getElementById('vl-hud');
-      if (!hud || document.getElementById('test-radial-btn')) return;
-      var b = document.createElement('button');
-      b.id = 'test-radial-btn';
-      b.textContent = '☰ МЕНЮ [Y]';
-      b.style.cssText = 'pointer-events:auto;background:#EAB308;color:#0F172A;border:none;padding:6px 12px;border-radius:8px;font-weight:900;cursor:pointer;font-size:11px';
-      b.onclick = function () { R.openMenu(); };
-      hud.appendChild(b);
-    }, 1000);
-  })();
-  </script>
-
-  <script>
-  /* ============================================================
-     VL_CITIZEN_AI — живой ИИ граждан (VL_STATE.liveCitizens),
-     которые раньше вообще не двигались.
-     ============================================================ */
-  (function () {
-    'use strict';
-    var BEH = ['walk', 'stand', 'shop', 'rest'];
-    window.VL_CITIZEN_AI = {
-      update: function () {
-        if (!window.VL_STATE || !Array.isArray(VL_STATE.liveCitizens)) return;
-        var loc = VL_STATE.location || '';
-        var w = window.innerWidth || 1000;
-        VL_STATE.liveCitizens.forEach(function (c) {
-          if (c.loc !== loc) return;
-          if (c.cuffed || c.following) return;
-          if (!c.aiState) {
-            c.aiState = { behavior: BEH[Math.floor(Math.random() * BEH.length)], timer: 0, targetX: c.x };
-          }
-          c.aiState.timer++;
-          if (c.aiState.behavior === 'walk') {
-            var dx = c.aiState.targetX - c.x;
-            if (Math.abs(dx) > 5) { c.x += Math.sign(dx) * 0.6; c.facing = Math.sign(dx); c.walkFrame = (c.walkFrame || 0) + 0.1; }
-            else { c.aiState.behavior = 'stand'; c.aiState.timer = 0; }
-          } else if (c.aiState.behavior === 'stand') {
-            c.walkFrame = 0;
-            if (c.aiState.timer > 120) { c.aiState.behavior = 'walk'; c.aiState.targetX = Math.max(80, Math.min(w - 80, c.x + (Math.random() - 0.5) * 220)); c.aiState.timer = 0; }
-          } else if (c.aiState.behavior === 'shop') {
-            c.walkFrame = 0;
-            if (c.aiState.timer > 180) { c.aiState.behavior = 'walk'; c.aiState.targetX = Math.max(80, Math.min(w - 80, c.x + (Math.random() - 0.5) * 160)); c.aiState.timer = 0; }
-          } else if (c.aiState.behavior === 'rest') {
-            c.walkFrame = 0;
-            if (c.aiState.timer > 240) { c.aiState.behavior = 'walk'; c.aiState.targetX = Math.max(80, Math.min(w - 80, c.x + (Math.random() - 0.5) * 180)); c.aiState.timer = 0; }
-          }
-        });
-      }
-    };
-    setInterval(function () { if (window.VL_CITIZEN_AI) VL_CITIZEN_AI.update(); }, 40);
-    console.log('%c[VL_CITIZEN_AI] ✓ ИИ граждан запущен','color:#4ADE80;font-weight:bold');
   })();
   </script>
 </body>
