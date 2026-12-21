@@ -1,53 +1,58 @@
 /* ============================================================
-   RADIAL MENU — стиль Amazing RP (8 секторов)
-   Клавиша Й (KeyY) — открыть/закрыть
-   Стрелки / WASD — навигация
-   Enter — подтвердить, Esc — закрыть
+   RADIAL MENU v3 — Amazing RP Style
+   Права действий читаются из VL_STATE.govOrg.ranks[].perms
+   Лидер настраивает права в МЕНЮ ЛИДЕРА (чекбоксы)
    ============================================================ */
 (function () {
   'use strict';
 
-  const RO = 150; // радиус секторов
-  const RI = 75;  // внутренний радиус
-  const SEC_W = 110; // ширина сектора
-  const SEC_H = 68;  // высота сектора
-
-  /* ---------- Иконки (SVG-строки, монохром) ---------- */
+  /* ---------- SVG-иконки ---------- */
   const ICO = {
     phone: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
-    org:   '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>',
-    anim:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>',
-    car:   '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg>',
-    interact:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 21v-2a6 6 0 0 1 6-6h0a6 6 0 0 1 6 6v2"/><circle cx="17" cy="9" r="2.5"/><path d="M21 21v-1.5a4 4 0 0 0-3-3.87"/></svg>',
-    follow:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
-    cuff:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M10 12h4"/></svg>',
-    warn:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/></svg>',
-    wanted:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>',
-    outfit:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M8 3l4 2 4-2 4 4-3 3-1-1v11H8V10L7 11l-3-3z"/></svg>',
-    rank:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 9l6 6 6-6"/><path d="M6 15l6 6 6-6"/></svg>',
-    hire:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="10" cy="8" r="3.5"/><path d="M4 20a6 6 0 0 1 12 0"/><path d="M18 8v6M15 11h6"/></svg>',
+    org: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>',
+    anim: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>',
+    car: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg>',
+    interact: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 21v-2a6 6 0 0 1 6-6h0a6 6 0 0 1 6 6v2"/><circle cx="17" cy="9" r="2.5"/><path d="M21 21v-1.5a4 4 0 0 0-3-3.87"/></svg>',
     empty: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>',
-    close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+    close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    follow: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
+    cuff: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M10 12h4"/></svg>',
+    warn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/></svg>',
+    wanted: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>',
+    outfit: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M8 3l4 2 4-2 4 4-3 3-1-1v11H8V10L7 11l-3-3z"/></svg>',
+    rank: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 9l6 6 6-6"/><path d="M6 15l6 6 6-6"/></svg>',
+    hire: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="10" cy="8" r="3.5"/><path d="M4 20a6 6 0 0 1 12 0"/><path d="M18 8v6M15 11h6"/></svg>'
   };
 
   /* ---------- Состояние меню ---------- */
   const RADIAL = {
     isOpen: false,
-    mode: 'main',          // 'main' | 'select_npc' | 'actions'
+    mode: 'main', // 'main' | 'select_npc' | 'actions'
     selectedIndex: 0,
     selectedNpc: null,
     items: [],
     mainItems: [],
     actionItems: [],
 
-    /* ---------- Формирование главного меню ---------- */
+    /* ---------- Получить ранг и права игрока ---------- */
+    getPlayerRankData: function () {
+      const g = VL_STATE.govOrg;
+      if (!g || !g.inOrg || g.rank <= 0) return null;
+      const r = g.ranks.find(x => x.lvl === g.rank);
+      return {
+        rank: g.rank,
+        rankName: r ? r.name : 'Ранг ' + g.rank,
+        perms: r ? r.perms : {}
+      };
+    },
+
+    /* ---------- Главное меню (Й) ---------- */
     buildMainItems: function () {
       const g = VL_STATE.govOrg;
       const inOrg = g && g.inOrg && g.rank > 0;
-      const pl = g ? g.members.find(m => m.isPlayer) : null;
 
       this.mainItems = [
-        { label: 'Телефон',   icon: ICO.phone,    action: () => { if (window.VL_PHONE) VL_PHONE.open(); } },
+        { label: 'Телефон', icon: ICO.phone, action: () => { if (window.VL_PHONE) VL_PHONE.open(); } },
         { label: inOrg ? 'Меню орг' : 'Организация', icon: ICO.org,
           action: () => {
             if (!inOrg) { VL_UI.showToast('Вы не состоите в организации!'); return; }
@@ -55,56 +60,72 @@
             VL_UI.renderModals();
           },
           disabled: !inOrg },
-        { label: 'Анимации',  icon: ICO.anim,     action: () => VL_UI.toggleModal('anims') },
-        { label: 'Гараж',     icon: ICO.car,      action: () => VL_UI.toggleModal('lts_garage') },
-        { label: 'Взаимодействия', icon: ICO.interact,
-          action: () => RADIAL.openSelectNpc() },
-        { label: 'Пусто',     icon: ICO.empty,    action: null, disabled: true },
-        { label: 'Пусто',     icon: ICO.empty,    action: null, disabled: true },
-        { label: 'Пусто',     icon: ICO.empty,    action: null, disabled: true }
+        { label: 'Анимации', icon: ICO.anim, action: () => VL_UI.toggleModal('anims') },
+        { label: 'Гараж', icon: ICO.car, action: () => VL_UI.toggleModal('lts_garage') },
+        { label: 'Взаимодействия', icon: ICO.interact, action: () => RADIAL.openSelectNpc() },
+        { label: 'Пусто', icon: ICO.empty, action: null, disabled: true },
+        { label: 'Пусто', icon: ICO.empty, action: null, disabled: true },
+        { label: 'Пусто', icon: ICO.empty, action: null, disabled: true }
       ];
     },
 
-    /* ---------- Формирование меню действий над НПС ---------- */
+    /* ---------- Меню действий над НПС (читает права из ранга!) ---------- */
     buildActionItems: function (npc) {
-      const g = VL_STATE.govOrg;
-      const pl = g ? g.members.find(m => m.isPlayer) : null;
-      const myRank = pl ? pl.rank : 0;
-      const isEmp = npc && npc.rank > 0; // сотрудник фракции
-      const isCivil = npc && (npc.rank === 0 || !isEmp);
+      const rankData = this.getPlayerRankData();
+      const perms = rankData ? rankData.perms : {};
+      const isEmp = npc && npc.rank > 0; // это сотрудник фракции
+      const isCivil = !isEmp;
 
-      // Права по рангу (берём из VL_GOV_ORG.ranks)
-      const hasCuff    = myRank >= 2;
-      const hasWarn    = myRank >= 6;
-      const hasWanted  = myRank >= 9;
-      const hasOutfit  = myRank >= 7;
-      const hasRank    = myRank >= 7;
-      const hasHire    = myRank >= 7;
-
+      // ВСЕ действия читают права из perms текущего ранга игрока!
+      // Лидер настраивает эти права в МЕНЮ ЛИДЕРА через чекбоксы
       this.actionItems = [
-        { label: 'Вести за собой', icon: ICO.follow,
+        {
+          label: 'Вести за собой',
+          icon: ICO.follow,
           action: () => RADIAL.doFollow(npc),
-          disabled: false },
-        { label: 'Наручники', icon: ICO.cuff,
+          disabled: false // всегда доступно
+        },
+        {
+          label: 'Наручники',
+          icon: ICO.cuff,
           action: () => RADIAL.doCuff(npc),
-          disabled: !hasCuff },
-        { label: isEmp ? 'Выговор' : 'Выговор', icon: ICO.warn,
+          disabled: !perms.cuffs // право настраивается лидером!
+        },
+        {
+          label: 'Выговор',
+          icon: ICO.warn,
           action: () => RADIAL.doWarn(npc),
-          disabled: !hasWarn },
-        { label: 'Розыск', icon: ICO.wanted,
+          disabled: !perms.warn || !isEmp // только для сотрудников + право
+        },
+        {
+          label: 'Розыск',
+          icon: ICO.wanted,
           action: () => RADIAL.doWanted(npc),
-          disabled: !hasWanted },
-        { label: 'Сменить форму', icon: ICO.outfit,
+          disabled: !perms.wanted // право настраивается лидером!
+        },
+        {
+          label: 'Сменить форму',
+          icon: ICO.outfit,
           action: () => RADIAL.doOutfit(npc),
-          disabled: !hasOutfit || !isEmp },
-        { label: 'Повысить/Понизить', icon: ICO.rank,
+          disabled: !perms.outfit || !isEmp // только сотрудники + право
+        },
+        {
+          label: 'Повысить/Понизить',
+          icon: ICO.rank,
           action: () => RADIAL.doRank(npc),
-          disabled: !hasRank || !isEmp },
-        { label: isEmp ? 'Уволить из орг.' : 'Принять в орг.', icon: ICO.hire,
+          disabled: !perms.rank || !isEmp // только сотрудники + право
+        },
+        {
+          label: isEmp ? 'Уволить из орг.' : 'Принять в орг.',
+          icon: ICO.hire,
           action: () => RADIAL.doHireFire(npc),
-          disabled: !hasHire },
-        { label: 'Отмена', icon: ICO.close,
-          action: () => RADIAL.open('main') }
+          disabled: !perms.hire // право настраивается лидером!
+        },
+        {
+          label: 'Отмена',
+          icon: ICO.close,
+          action: () => RADIAL.open('main')
+        }
       ];
     },
 
@@ -156,7 +177,7 @@
       const item = this.items[this.selectedIndex];
       if (!item) return;
       if (item.disabled) {
-        VL_UI.showToast('Недоступно');
+        VL_UI.showToast('🔒 Нет доступа! Права настраиваются в Меню Лидера.');
         return;
       }
       if (item.action) item.action();
@@ -164,26 +185,16 @@
 
     /* ---------- Действия над НПС ---------- */
     doFollow: function (npc) {
-      if (window.VL_GOV_TOTAL) {
-        VL_GOV_TOTAL.selectedRadialTargetUid = npc.uid;
-        VL_GOV_TOTAL.radialAction('follow');
-      } else {
-        npc.following = !npc.following;
-        if (npc.following && !npc.cuffed) npc.cuffed = true;
-        VL_UI.showToast(npc.following ? `Вы ведёте ${npc.name}` : `Вы отпустили ${npc.name}`);
-      }
+      npc.following = !npc.following;
+      if (npc.following && !npc.cuffed) npc.cuffed = true;
+      VL_UI.showToast(npc.following ? `Вы ведёте ${npc.name}` : `Вы отпустили ${npc.name}`);
       this.close();
     },
 
     doCuff: function (npc) {
-      if (window.VL_GOV_TOTAL) {
-        VL_GOV_TOTAL.selectedRadialTargetUid = npc.uid;
-        VL_GOV_TOTAL.radialAction('cuff');
-      } else {
-        npc.cuffed = !npc.cuffed;
-        if (!npc.cuffed) npc.following = false;
-        VL_UI.showToast(npc.cuffed ? `Наручники надеты на ${npc.name}` : `Наручники сняты с ${npc.name}`);
-      }
+      npc.cuffed = !npc.cuffed;
+      if (!npc.cuffed) npc.following = false;
+      VL_UI.showToast(npc.cuffed ? `Наручники надеты на ${npc.name}` : `Наручники сняты с ${npc.name}`);
       this.close();
     },
 
@@ -201,10 +212,6 @@
       const reason = n > 0 ? (prompt('Причина розыска:', 'Нарушение общественного порядка') || '') : '';
       npc.wanted = n;
       npc.wantedReason = reason;
-      if (window.VL_CRMP_CHAT) {
-        VL_CRMP_CHAT.addMessage('dept',
-          `<span style="color:#38BDF8;font-weight:800">[D] Правительство: ${npc.name} — розыск ${n}★ ${reason ? '(' + reason + ')' : ''}.</span>`);
-      }
       VL_UI.showToast(`${npc.name}: розыск ${n}★`);
       this.close();
     },
@@ -237,45 +244,43 @@
     /* ---------- Получение НПС на локации ---------- */
     getNearbyNpcs: function () {
       const loc = VL_STATE.location || '';
-      const room = (window.VL_GOV_INTERIORS && VL_GOV_INTERIORS.activeRoom) || null;
       const list = [];
 
-      // Из VL_STATE.govOrg.members
+      // Сотрудники из VL_STATE.govOrg.members
       if (VL_STATE.govOrg && Array.isArray(VL_STATE.govOrg.members)) {
         VL_STATE.govOrg.members.forEach(m => {
           if (m.isPlayer) return;
           if (m.loc !== loc) return;
-          if (room && (m.room || null) !== room) return;
-          list.push({ uid: m.uid, name: m.name, rank: m.rank, outfit: m.outfit,
-                      wanted: m.wanted || 0, cuffed: m.cuffed || false,
-                      following: m.following || false, isEmployee: true });
+          list.push({
+            uid: m.uid, name: m.name, rank: m.rank, outfit: m.outfit,
+            wanted: m.wanted || 0, cuffed: m.cuffed || false,
+            following: m.following || false, isEmployee: true
+          });
         });
       }
-      // Из VL_STATE.liveCitizens
+      // Граждане из VL_STATE.liveCitizens
       if (Array.isArray(VL_STATE.liveCitizens)) {
         VL_STATE.liveCitizens.forEach(c => {
           if (c.loc !== loc) return;
-          if (room && (c.room || null) !== room) return;
           if (list.some(x => x.uid === c.uid)) return;
-          list.push({ uid: c.uid, name: c.name, rank: 0, outfit: 0,
-                      wanted: c.wanted || 0, cuffed: c.cuffed || false,
-                      following: c.following || false, isEmployee: false });
+          list.push({
+            uid: c.uid, name: c.name, rank: 0, outfit: 0,
+            wanted: c.wanted || 0, cuffed: c.cuffed || false,
+            following: c.following || false, isEmployee: false
+          });
         });
       }
       return list;
     },
 
-    /* ---------- Рендер ---------- */
+    /* ---------- Рендер радиального меню ---------- */
     render: function () {
       if (!this.isOpen) return '';
-
-      if (this.mode === 'select_npc') {
-        return this.renderNpcPicker();
-      }
+      if (this.mode === 'select_npc') return this.renderNpcPicker();
 
       const cx = 210, cy = 210;
       const R = 140;
-      const N = this.items.length;
+      const SEC_W = 110, SEC_H = 68;
 
       let html = `<div class="radial-wrap" onclick="VL_RADIAL.close()">`;
       html += `<div class="radial-ring" style="width:420px;height:420px" onclick="event.stopPropagation()">`;
@@ -285,7 +290,7 @@
       html += `<div class="rad-center" style="top:160px;left:160px;width:100px;height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center">`;
       if (cur) {
         html += `<div style="font-size:11px;font-weight:800;text-align:center;color:#FACC15">${cur.label}</div>`;
-        if (cur.disabled) html += `<div style="font-size:9px;color:#94A3B8;margin-top:4px">недоступно</div>`;
+        if (cur.disabled) html += `<div style="font-size:9px;color:#94A3B8;margin-top:4px">🔒 нет доступа</div>`;
       } else {
         html += `<div style="font-size:11px;color:#94A3B8">Выберите</div>`;
       }
@@ -313,6 +318,7 @@
       return html;
     },
 
+    /* ---------- Рендер выбора НПС ---------- */
     renderNpcPicker: function () {
       const npcs = this.getNearbyNpcs();
       let html = `<div class="radial-wrap" onclick="VL_RADIAL.close()">`;
@@ -347,22 +353,18 @@
   window.addEventListener('keydown', function (e) {
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
-    // Й — открыть/закрыть
     if (e.code === 'KeyY') {
       e.preventDefault();
-      if (RADIAL.isOpen) {
-        RADIAL.close();
-      } else {
-        RADIAL.open('main');
-      }
+      if (RADIAL.isOpen) RADIAL.close();
+      else RADIAL.open('main');
       return;
     }
 
     if (!RADIAL.isOpen) return;
 
-    if (e.code === 'KeyW' || e.code === 'ArrowUp')    { e.preventDefault(); RADIAL.selectPrev(); }
-    else if (e.code === 'KeyS' || e.code === 'ArrowDown')  { e.preventDefault(); RADIAL.selectNext(); }
-    else if (e.code === 'KeyA' || e.code === 'ArrowLeft')  { e.preventDefault(); RADIAL.selectPrev(); }
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') { e.preventDefault(); RADIAL.selectPrev(); }
+    else if (e.code === 'KeyS' || e.code === 'ArrowDown') { e.preventDefault(); RADIAL.selectNext(); }
+    else if (e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); RADIAL.selectPrev(); }
     else if (e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); RADIAL.selectNext(); }
     else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); RADIAL.activate(); }
     else if (e.code === 'Escape') { e.preventDefault(); RADIAL.close(); }
@@ -372,20 +374,14 @@
   const origRenderModals = VL_UI.renderModals.bind(VL_UI);
   VL_UI.renderModals = function () {
     const m = VL_STATE.ui.activeModal;
-    if (m === 'radial_menu') {
-      document.getElementById('vl-modal-layer').innerHTML = RADIAL.render();
-      return;
-    }
-    if (m === 'radial_select_npc') {
+    if (m === 'radial_menu' || m === 'radial_select_npc') {
       document.getElementById('vl-modal-layer').innerHTML = RADIAL.render();
       return;
     }
     origRenderModals();
   };
 
-  /* ---------- Инициализация ---------- */
   setTimeout(() => {
     if (window.VL_STATE && VL_STATE.govOrg) RADIAL.buildMainItems();
   }, 300);
-
 })();
