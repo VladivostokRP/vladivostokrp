@@ -1,8 +1,8 @@
+// engine.js — Движок, состояние, ввод, команды
 const ENGINE = {
   keys: {},
   player: { x: 460, y: 0, facing: 1, isCrouching: false, isRunning: false, isJumping: false, vy: 0, walkFrame: 0, firstName: 'Денис', lastName: 'Вишневский' },
   stats: { hp: 100, energy: 95, satiety: 85, tempEffect: 0 },
-  location: 'government_floor_1',
   ui: { activeModal: null },
   time: { hour: 11, minute: 0, day: 1, month: 1, year: 2026 },
 
@@ -13,17 +13,47 @@ const ENGINE = {
   },
   formatTime: function() { return `${String(this.time.hour).padStart(2,'0')}:${String(this.time.minute).padStart(2,'0')}`; },
   formatDate: function() { return `${String(this.time.day).padStart(2,'0')}.${String(this.time.month).padStart(2,'0')}.${this.time.year}`; },
-  getWeekDay: function() { return 'ЧТ'; },
+  getWeekDay: function() { const d = ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ']; return d[this.time.day % 7]; },
   getTemp: function() { return -9; },
-  getNearbyInteractable: function(w) { return null; },
+
+  getNearbyInteractable: function(w) {
+    const loc = WORLD.current;
+    const L = WORLD.locations[loc];
+    if (L && L.getInteractable) return L.getInteractable(w);
+    return null;
+  },
+
   closeModal: function() { this.ui.activeModal = null; },
+
   showToast: function(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.style.opacity = '1';
-    setTimeout(() => { t.style.opacity = '0'; }, 2000);
+    setTimeout(() => { t.style.opacity = '0'; }, 2200);
+  },
+
+  // Обработка команд (вызывается из CHAT)
+  handleCommand: function(cmd, args) {
+    if (cmd === 'tp') {
+      if (window.CHAT) CHAT.openTpMenu();
+      return true;
+    }
+    if (cmd === 'me') {
+      if (window.CHAT) CHAT.sendMe(args);
+      return true;
+    }
+    if (cmd === 'do') {
+      if (window.CHAT) CHAT.sendDo(args);
+      return true;
+    }
+    if (cmd === 'try') {
+      if (window.CHAT) CHAT.sendTry(args);
+      return true;
+    }
+    return false;
   }
 };
 
+// Отрисовка персонажа
 const CHAR = {
   drawPerson: function(ctx, x, groundY, scale) {
     const p = ENGINE.player;
