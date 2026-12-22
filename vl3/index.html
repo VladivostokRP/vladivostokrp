@@ -8,17 +8,27 @@
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
     body, html { width: 100%; height: 100%; overflow: hidden; background: #020617; color: #F8FAFC; }
     #canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* HUD */
     #hud { position: fixed; top: 14px; right: 18px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
     .hud-logo { text-align: right; }
     .hud-title { font-size: 23px; font-weight: 900; letter-spacing: 1px; color: #FFF; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
     .hud-sub { font-size: 11px; font-weight: 800; letter-spacing: 4px; color: #38BDF8; text-shadow: 0 1px 6px rgba(0,0,0,0.85); }
     .hud-meta { background: rgba(15,23,42,0.72); border: 1px solid rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+
+    /* Toast */
     #toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.92); border: 1px solid #38BDF8; padding: 9px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 90; }
+
+    /* Interact hint */
     #interact-hint { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.88); border: 1px solid #38BDF8; color: #FFF; padding: 8px 18px; border-radius: 12px; font-size: 14px; font-weight: 700; display: none; z-index: 25; }
+
+    /* Location badge */
+    #loc-badge { position: fixed; bottom: 26px; right: 18px; background: rgba(15,23,42,0.85); border: 1px solid #475569; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; color: #94A3B8; z-index: 20; pointer-events: none; }
   </style>
 </head>
 <body>
   <canvas id="canvas"></canvas>
+
   <div id="hud">
     <div class="hud-logo">
       <div class="hud-title">ВЛАДИВОСТОК</div>
@@ -26,11 +36,28 @@
     </div>
     <div class="hud-meta" id="hud-meta">11:00 | 01.01.2026 | ЧТ | -9°C</div>
   </div>
+
   <div id="toast"></div>
   <div id="interact-hint"></div>
+  <div id="loc-badge">Загрузка...</div>
 
+  <!-- ==================== БАЗОВЫЕ СИСТЕМЫ ==================== -->
   <script src="engine.js?v=1"></script>
   <script src="world.js?v=1"></script>
+  <script src="chat_system.js?v=1"></script>
+
+  <!-- ==================== ЛОКАЦИИ (добавляй новые сюда) ==================== -->
+  <script src="loc_gov_street.js?v=1"></script>
+  <script src="loc_gov_floor1.js?v=1"></script>
+  <script src="loc_gov_floor2.js?v=1"></script>
+  <script src="loc_gov_floor3.js?v=1"></script>
+  <script src="loc_gov_floor4.js?v=1"></script>
+  <script src="loc_gov_roof.js?v=1"></script>
+  <!-- <script src="loc_station.js?v=1"></script> -->
+  <!-- <script src="loc_hospital.js?v=1"></script> -->
+  <!-- <script src="loc_shop.js?v=1"></script> -->
+
+  <!-- ==================== GAME LOOP ==================== -->
   <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -38,17 +65,29 @@
     window.addEventListener('resize', resize);
     resize();
 
+    // Игровое время
     setInterval(() => { ENGINE.advanceTime(1); }, 2000);
 
+    // Ввод
     window.addEventListener('keydown', e => {
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
       ENGINE.keys[e.code] = true;
+
+      // Чат на T (русская Е)
+      if (e.code === 'KeyT' && window.CHAT) { CHAT.open(); e.preventDefault(); return; }
+
+      // Телепорт на / (русская Б)
+      if (e.code === 'Slash' && window.CHAT) { CHAT.openWithPrefix('/'); e.preventDefault(); return; }
+
       if (e.code === 'ShiftLeft') ENGINE.player.isCrouching = true;
       if (e.code === 'ControlLeft' || e.code === 'ControlRight') ENGINE.player.isRunning = true;
       if (e.code === 'Space' && !ENGINE.player.isJumping) {
         ENGINE.player.isJumping = true; ENGINE.player.vy = 9.5;
       }
-      if (e.code === 'Escape') ENGINE.closeModal();
+      if (e.code === 'Escape') {
+        if (ENGINE.ui.activeModal) ENGINE.closeModal();
+        if (window.CHAT && CHAT.isOpen) CHAT.close();
+      }
       if (e.code === 'KeyE') {
         const inter = ENGINE.getNearbyInteractable(canvas.width);
         if (inter) inter.action();
@@ -61,9 +100,12 @@
       if (e.code === 'ControlLeft' || e.code === 'ControlRight') ENGINE.player.isRunning = false;
     });
 
+    // Главный цикл
     function gameLoop() {
       const p = ENGINE.player, w = canvas.width, h = canvas.height;
-      const locked = ENGINE.ui.activeModal;
+      const locked = ENGINE.ui.activeModal || (window.CHAT && CHAT.isOpen);
+
+      // Движение
       if (!locked) {
         let moving = false;
         const spd = p.isCrouching ? 1.5 : (p.isRunning && ENGINE.stats.energy > 2 ? 4.8 : 2.7);
@@ -73,13 +115,22 @@
         if (moving) { p.walkFrame += p.isRunning ? 0.25 : 0.16; } else p.walkFrame = 0;
       }
       if (p.isJumping) { p.y += p.vy; p.vy -= 0.55; if (p.y <= 0) { p.y = 0; p.vy = 0; p.isJumping = false; } }
+
+      // Рендер
       ctx.clearRect(0, 0, w, h);
       WORLD.render(ctx, w, h);
       CHAR.drawPerson(ctx, p.x, h * 0.74 + 16, 1.05);
+
+      // UI
       const hint = document.getElementById('interact-hint');
       const inter = !locked ? ENGINE.getNearbyInteractable(w) : null;
       if (inter) { hint.style.display = 'block'; hint.textContent = inter.label; } else hint.style.display = 'none';
+
       document.getElementById('hud-meta').textContent = `${ENGINE.formatTime()} | ${ENGINE.formatDate()} | ${ENGINE.getWeekDay()} | ${ENGINE.getTemp()}°C`;
+      document.getElementById('loc-badge').textContent = WORLD.getCurrentName();
+
+      if (window.CHAT) CHAT.render();
+
       requestAnimationFrame(gameLoop);
     }
     requestAnimationFrame(gameLoop);
