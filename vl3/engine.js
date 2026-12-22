@@ -1,4 +1,4 @@
-// engine.js — Движок, состояние, ввод, команды (ГЛОБАЛЬНЫЙ через window)
+// engine.js — Движок, состояние, ввод, команды
 window.ENGINE = {
   keys: {},
   player: { x: 460, y: 0, facing: 1, isCrouching: false, isRunning: false, isJumping: false, vy: 0, walkFrame: 0, firstName: 'Денис', lastName: 'Вишневский' },
