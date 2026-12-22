@@ -1,4 +1,4 @@
-// world.js — Роутер локаций (ГЛОБАЛЬНЫЙ через window)
+// world.js — Роутер локаций
 window.WORLD = {
   locations: {},
   current: 'government_floor_1',
